@@ -44,11 +44,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1794161100,
-        "narHash": "sha256-4sP73Fy16mWINQ3A8z7VeZEuqpj+H0Wh4oa44ouZNPg=",
+        "lastModified": 1795965745,
+        "narHash": "sha256-hNbWLXct9vIouYxOUnAYqjZUhYr/34W0ZVPBIK/LtAk=",
         "owner": "Spacecraft-Software",
         "repo": "Construct",
-        "rev": "16e1a3c9d2f409c51521178588d55bced5b4571e",
+        "rev": "afa1d90b8013cbd69c57e13065081faf91636d9c",
         "type": "github"
       },
       "original": {
