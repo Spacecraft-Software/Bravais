@@ -55,6 +55,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **`construct` bumped for the Antigravity review path.** The
+  `spacecraft-coding-orchestrator` skill can now send a diff to Antigravity
+  (`agy`) for a read-only review, and its Antigravity reference lists which
+  current models suit coding, routine review and security review. Only the
+  `construct` input moved; `.github/skills/` is unchanged.
 - **Rebuild flags take `upgrade` as well as `update`.** `preflight --full-upgrade` (and `--upgrade-all`) works like `--full-update`, `--upgrade-vendored`, `--upgrade-ai-tools`, `--upgrade-appimages` and `--upgrade-flatpaks` like their `--update-*` flags, and `--no-upgrade` like `--no-update`. `rebuild-classic` (Nushell and POSIX) takes `--no-upgrade` and `--upgrade-all`.
 - **The Steelbore OS logo now comes from the Branding repository.** The
   emblem (os-release logo, About pages, icons), the emblem-and-wordmark
