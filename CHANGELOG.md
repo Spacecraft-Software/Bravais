@@ -55,6 +55,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **`construct` bumped so Antigravity reviews default to Gemini 4 Hydrogen.**
+  The `spacecraft-coding-orchestrator` skill now sends routine reviews to
+  `gemini-4-hydrogen-medium` and keeps Gemini 4 Carbon for security-relevant
+  or thorough reviews. Its review prompt tells the model not to call tools,
+  and a run with denied actions, an empty response or no structured output
+  now counts as failed. Only the `construct` input moved; `.github/skills/`
+  is unchanged.
 - **`construct` bumped for the Antigravity review path.** The
   `spacecraft-coding-orchestrator` skill can now send a diff to Antigravity
   (`agy`) for a read-only review, and its Antigravity reference lists which
