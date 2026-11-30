@@ -415,6 +415,8 @@
                   (command: Execute, value: "wezterm start", modifier: ["modkey"], key: "Return"),
                   (command: Execute, value: "rlaunch", modifier: ["modkey"], key: "d"),
                   (command: Execute, value: "rofi -show drun", modifier: ["modkey", "Shift"], key: "d"),
+                  // Mod+A opens the wiremix audio mixer, as under Niri and Margo.
+                  (command: Execute, value: "wezterm start -- wiremix", modifier: ["modkey"], key: "a"),
 
                   // Window management
                   (command: CloseWindow, value: "", modifier: ["modkey"], key: "q"),
@@ -538,6 +540,7 @@
           Mod+Return            Terminal (WezTerm)
           Mod+D                 Launcher (rlaunch)
           Mod+Shift+D           Launcher (rofi)
+          Mod+A                 Audio mixer (wiremix)
 
           <b>Window management</b>
           Mod+Q                 Close focused window

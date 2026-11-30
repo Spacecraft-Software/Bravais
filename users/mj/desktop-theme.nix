@@ -118,6 +118,9 @@ in
     # Super+Shift+/ opens Settings on the Keyboard page, as the exit,
     # keyring and cheat-sheet keys do under Niri, LeftWM and Margo. COSMIC
     # binds none of the three by default.
+    # Super+A opens Settings on the Sound page, COSMIC's own mixer, as Mod+A
+    # opens a mixer in every session. COSMIC's stock Super+A is the App
+    # Library, which Super alone and Super+Shift+D still open.
     # Note: home-manager makes the file read-only, so future tweaks via the
     # Settings UI silently fail until the binding is also added/removed here.
     # force = true: before the first activation COSMIC may have written a real
@@ -152,6 +155,12 @@ in
               ],
               key: "d",
           ): System(AppLibrary),
+          (
+              modifiers: [
+                  Super,
+              ],
+              key: "a",
+          ): Spawn("cosmic-settings sound"),
           (
               modifiers: [
                   Super,

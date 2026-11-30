@@ -131,6 +131,22 @@ let
     X-KDE-Shortcuts=Meta+?
   '';
 
+  # Audio mixer: Meta+A, as Mod+A under Niri, LeftWM and Margo, opens System
+  # Settings on its Audio page (kcm_pulseaudio), Plasma's own mixer: devices,
+  # and the volume of every playing application. Shipped like Caffeine and
+  # also pinned in plasmaSharedShortcuts: plasmashell's "Walk through
+  # activities" had been given Meta+A in System Settings, and that recorded
+  # key would win over a desktop-file default. Unbound in stock Plasma.
+  mixerShortcut = ''
+    [Desktop Entry]
+    Type=Application
+    Name=Audio Mixer (Audio settings)
+    Exec=systemsettings kcm_pulseaudio
+    Icon=audio-volume-high
+    NoDisplay=true
+    X-KDE-Shortcuts=Meta+A
+  '';
+
   # Meta+N / Meta+Shift+N for desktops 1-9, as under Niri, LeftWM and Margo.
   # KWin ships keys for desktops 1-4 only (Meta+F1-F4 and Ctrl+F1-F4, kept
   # here); entries for desktops that do not exist are inert. A shifted digit
@@ -211,14 +227,18 @@ let
   };
 in
 {
-  xdg.dataFile = schemeFiles // gestureScript // {
-    "applications/steelbore-caffeine.desktop".text = caffeineShortcut;
-    "applications/steelbore-terminal.desktop".text = terminalShortcut;
-    "applications/steelbore-keyring.desktop".text = keyringShortcut;
-    "applications/steelbore-shortcuts.desktop".text = shortcutsPageShortcut;
-    "plasma/look-and-feel/${ksplash.packageId}".source =
-      "${ksplash}/share/plasma/look-and-feel/${ksplash.packageId}";
-  };
+  xdg.dataFile =
+    schemeFiles
+    // gestureScript
+    // {
+      "applications/steelbore-caffeine.desktop".text = caffeineShortcut;
+      "applications/steelbore-terminal.desktop".text = terminalShortcut;
+      "applications/steelbore-keyring.desktop".text = keyringShortcut;
+      "applications/steelbore-shortcuts.desktop".text = shortcutsPageShortcut;
+      "applications/steelbore-mixer.desktop".text = mixerShortcut;
+      "plasma/look-and-feel/${ksplash.packageId}".source =
+        "${ksplash}/share/plasma/look-and-feel/${ksplash.packageId}";
+    };
 
   # ═══════════════════════════════════════════════════════════════════════════
   # Splash screen — Fairing's look (pkgs/steelbore-ksplash)
@@ -343,6 +363,10 @@ in
         "$(printf 'Ctrl+Alt+Del\tMeta+Shift+E,Ctrl+Alt+Del,Show Logout Screen')"
       $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
         --group services --group steelbore-terminal.desktop --key _launch "Meta+Return"
+      $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
+        --group services --group steelbore-mixer.desktop --key _launch "Meta+A"
+      $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
+        --group plasmashell --key "next activity" "none,none,Walk through activities"
       $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
         --group kwin --key KrohnkiteSetMaster "none,Meta+Return,Krohnkite: Set master"
       $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
