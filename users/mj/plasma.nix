@@ -133,7 +133,9 @@ let
 
   # Meta+A wiremix and Meta+B bluetui, both in WezTerm, as in every session;
   # Meta+Shift+A opens System Settings on its Audio page (kcm_pulseaudio),
-  # Plasma's own mixer, where the WMs open pavucontrol. Shipped like Caffeine
+  # Plasma's own mixer, where the WMs open pavucontrol, and Meta+Shift+B its
+  # Bluetooth page (kcm_bluetooth), where they open overskride (unbound in
+  # stock Plasma). Shipped like Caffeine
   # and also pinned in plasmaSharedShortcuts, because a key kglobalaccel has
   # already recorded wins over a desktop-file default: plasmashell's "Walk
   # through activities" and its reverse had been given Meta+A and
@@ -165,6 +167,15 @@ let
     Icon=audio-volume-high
     NoDisplay=true
     X-KDE-Shortcuts=Meta+Shift+A
+  '';
+  bluetoothShortcut = ''
+    [Desktop Entry]
+    Type=Application
+    Name=Bluetooth Settings
+    Exec=systemsettings kcm_bluetooth
+    Icon=preferences-system-bluetooth
+    NoDisplay=true
+    X-KDE-Shortcuts=Meta+Shift+B
   '';
 
   # Meta+N / Meta+Shift+N for desktops 1-9, as under Niri, LeftWM and Margo.
@@ -258,6 +269,7 @@ in
       "applications/steelbore-wiremix.desktop".text = wiremixShortcut;
       "applications/steelbore-bluetui.desktop".text = bluetuiShortcut;
       "applications/steelbore-sound.desktop".text = soundShortcut;
+      "applications/steelbore-bluetooth.desktop".text = bluetoothShortcut;
       "plasma/look-and-feel/${ksplash.packageId}".source =
         "${ksplash}/share/plasma/look-and-feel/${ksplash.packageId}";
     };
@@ -391,6 +403,8 @@ in
         --group services --group steelbore-bluetui.desktop --key _launch "Meta+B"
       $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
         --group services --group steelbore-sound.desktop --key _launch "Meta+Shift+A"
+      $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
+        --group services --group steelbore-bluetooth.desktop --key _launch "Meta+Shift+B"
       $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
         --group plasmashell --key "next activity" "none,none,Walk through activities"
       $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
