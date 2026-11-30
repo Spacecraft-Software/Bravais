@@ -415,8 +415,9 @@
                   (command: Execute, value: "wezterm start", modifier: ["modkey"], key: "Return"),
                   (command: Execute, value: "rlaunch", modifier: ["modkey"], key: "d"),
                   (command: Execute, value: "rofi -show drun", modifier: ["modkey", "Shift"], key: "d"),
-                  // Mod+A opens the wiremix audio mixer, as under Niri and Margo.
+                  // Mod+A wiremix and Mod+B bluetui, as in every session.
                   (command: Execute, value: "wezterm start -- wiremix", modifier: ["modkey"], key: "a"),
+                  (command: Execute, value: "wezterm start -- bluetui", modifier: ["modkey"], key: "b"),
 
                   // Window management
                   (command: CloseWindow, value: "", modifier: ["modkey"], key: "q"),
@@ -541,6 +542,7 @@
           Mod+D                 Launcher (rlaunch)
           Mod+Shift+D           Launcher (rofi)
           Mod+A                 Audio mixer (wiremix)
+          Mod+B                 Bluetooth (bluetui)
 
           <b>Window management</b>
           Mod+Q                 Close focused window

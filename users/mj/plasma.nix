@@ -131,20 +131,40 @@ let
     X-KDE-Shortcuts=Meta+?
   '';
 
-  # Audio mixer: Meta+A, as Mod+A under Niri, LeftWM and Margo, opens System
-  # Settings on its Audio page (kcm_pulseaudio), Plasma's own mixer: devices,
-  # and the volume of every playing application. Shipped like Caffeine and
-  # also pinned in plasmaSharedShortcuts: plasmashell's "Walk through
-  # activities" had been given Meta+A in System Settings, and that recorded
-  # key would win over a desktop-file default. Unbound in stock Plasma.
-  mixerShortcut = ''
+  # Meta+A wiremix and Meta+B bluetui, both in WezTerm, as in every session;
+  # Meta+Shift+A opens System Settings on its Audio page (kcm_pulseaudio),
+  # Plasma's own mixer, where the WMs open pavucontrol. Shipped like Caffeine
+  # and also pinned in plasmaSharedShortcuts, because a key kglobalaccel has
+  # already recorded wins over a desktop-file default: plasmashell's "Walk
+  # through activities" and its reverse had been given Meta+A and
+  # Meta+Shift+A in System Settings, and PowerDevil's stock "Switch Power
+  # Profile" is Meta+B (its Battery key stays).
+  wiremixShortcut = ''
     [Desktop Entry]
     Type=Application
-    Name=Audio Mixer (Audio settings)
-    Exec=systemsettings kcm_pulseaudio
+    Name=Audio Mixer (wiremix)
+    Exec=wezterm start -- wiremix
     Icon=audio-volume-high
     NoDisplay=true
     X-KDE-Shortcuts=Meta+A
+  '';
+  bluetuiShortcut = ''
+    [Desktop Entry]
+    Type=Application
+    Name=Bluetooth (bluetui)
+    Exec=wezterm start -- bluetui
+    Icon=preferences-system-bluetooth
+    NoDisplay=true
+    X-KDE-Shortcuts=Meta+B
+  '';
+  soundShortcut = ''
+    [Desktop Entry]
+    Type=Application
+    Name=Audio Settings
+    Exec=systemsettings kcm_pulseaudio
+    Icon=audio-volume-high
+    NoDisplay=true
+    X-KDE-Shortcuts=Meta+Shift+A
   '';
 
   # Meta+N / Meta+Shift+N for desktops 1-9, as under Niri, LeftWM and Margo.
@@ -235,7 +255,9 @@ in
       "applications/steelbore-terminal.desktop".text = terminalShortcut;
       "applications/steelbore-keyring.desktop".text = keyringShortcut;
       "applications/steelbore-shortcuts.desktop".text = shortcutsPageShortcut;
-      "applications/steelbore-mixer.desktop".text = mixerShortcut;
+      "applications/steelbore-wiremix.desktop".text = wiremixShortcut;
+      "applications/steelbore-bluetui.desktop".text = bluetuiShortcut;
+      "applications/steelbore-sound.desktop".text = soundShortcut;
       "plasma/look-and-feel/${ksplash.packageId}".source =
         "${ksplash}/share/plasma/look-and-feel/${ksplash.packageId}";
     };
@@ -364,9 +386,18 @@ in
       $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
         --group services --group steelbore-terminal.desktop --key _launch "Meta+Return"
       $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
-        --group services --group steelbore-mixer.desktop --key _launch "Meta+A"
+        --group services --group steelbore-wiremix.desktop --key _launch "Meta+A"
+      $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
+        --group services --group steelbore-bluetui.desktop --key _launch "Meta+B"
+      $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
+        --group services --group steelbore-sound.desktop --key _launch "Meta+Shift+A"
       $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
         --group plasmashell --key "next activity" "none,none,Walk through activities"
+      $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
+        --group plasmashell --key "previous activity" "none,none,Walk through activities (Reverse)"
+      $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
+        --group org_kde_powerdevil --key powerProfile \
+        "$(printf 'Battery,Battery\tMeta+B,Switch Power Profile')"
       $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
         --group kwin --key KrohnkiteSetMaster "none,Meta+Return,Krohnkite: Set master"
       $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \

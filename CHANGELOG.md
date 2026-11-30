@@ -11,12 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **Super+A opens an audio mixer in every session.** Margo and LeftWM now
-  open wiremix with it, as Niri already did. GNOME, Plasma and COSMIC open
-  their own audio settings page, which lists devices and the volume of each
-  playing application. On GNOME and COSMIC, Super+A used to open the app
-  grid or App Library; Super alone and Super+Shift+D still open them. On
-  Plasma, the hand-set Meta+A for "Walk through activities" is cleared.
+- **Super+A opens wiremix and Super+B opens bluetui in every session.**
+  Both open in WezTerm, as under Niri, which had them already. Margo lacked
+  Super+A; LeftWM, GNOME, Plasma and COSMIC lacked both. Super+Shift+A
+  opens GNOME's, Plasma's and COSMIC's own sound settings, where Niri and
+  Margo open pavucontrol. Keys that gave way: the app grid and App Library
+  on Super+A (Super alone and Super+Shift+D still open them), COSMIC's web
+  browser on Super+B, Plasma's Meta+B power-profile switch (its Battery key
+  stays) and the Meta+A / Meta+Shift+A activity keys set by hand.
 - **Touchpad swipes on Plasma X11, LeftWM and COSMIC, from Escape Pod.**
   KWin's gestures exist only in its Wayland session and LeftWM has none, so
   three- and four-finger swipes did nothing there; COSMIC lacked the
