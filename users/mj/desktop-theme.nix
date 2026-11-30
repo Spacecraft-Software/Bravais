@@ -118,6 +118,12 @@ in
     # Super+Shift+/ opens Settings on the Keyboard page, as the exit,
     # keyring and cheat-sheet keys do under Niri, LeftWM and Margo. COSMIC
     # binds none of the three by default.
+    # Super+A opens wiremix and Super+B bluetui, both in WezTerm, as in
+    # every session; Super+Shift+A opens Settings on the Sound page,
+    # COSMIC's own mixer, where the WMs open pavucontrol, and Super+Shift+B
+    # its Bluetooth page, where they open overskride. COSMIC's stock
+    # Super+A is the App Library, which Super alone and Super+Shift+D still
+    # open; its stock Super+B opened the web browser and is gone.
     # Note: home-manager makes the file read-only, so future tweaks via the
     # Settings UI silently fail until the binding is also added/removed here.
     # force = true: before the first activation COSMIC may have written a real
@@ -152,6 +158,32 @@ in
               ],
               key: "d",
           ): System(AppLibrary),
+          (
+              modifiers: [
+                  Super,
+              ],
+              key: "a",
+          ): Spawn("wezterm start -- wiremix"),
+          (
+              modifiers: [
+                  Super,
+                  Shift,
+              ],
+              key: "a",
+          ): Spawn("cosmic-settings sound"),
+          (
+              modifiers: [
+                  Super,
+              ],
+              key: "b",
+          ): Spawn("wezterm start -- bluetui"),
+          (
+              modifiers: [
+                  Super,
+                  Shift,
+              ],
+              key: "b",
+          ): Spawn("cosmic-settings bluetooth"),
           (
               modifiers: [
                   Super,

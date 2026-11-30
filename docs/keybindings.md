@@ -19,7 +19,7 @@ they disagreed with each other. "Super", "Meta" and "Mod" are the same key.
 COSMIC is installed too but keeps its own defaults, which already share most of
 these keys; `users/mj/desktop-theme.nix` adds the few it lacks (Super+D,
 Super+Space, Super+Shift+C, Super+Shift+D, Super+L (lock), Super+F (fullscreen), Super+Shift+F (maximize), F9, Super+Shift+E
-(log out), Super+Shift+U (keyring), Super+Shift+/ (Keyboard settings), and Super+Return for
+(log out), Super+Shift+U (keyring), Super+Shift+/ (Keyboard settings), Super+A / Super+B (wiremix, bluetui), Super+Shift+A / Super+Shift+B (Sound and Bluetooth settings), and Super+Return for
 WezTerm).
 
 ## The shared keys
@@ -27,7 +27,9 @@ WezTerm).
 | Action | Key | Notes |
 |---|---|---|
 | Launcher / search | Super+D | GNOME: overview search. Plasma: KRunner. WMs: anyrun / rlaunch (LeftWM Mod+Shift+D: rofi) |
-| App grid / menu | Super alone · Super+Shift+D | GNOME (app grid), Plasma (Kickoff) and COSMIC (App Library) take both; the WMs have Super+Shift+D only (rofi drun) |
+| App grid / menu | Super alone · Super+Shift+D | GNOME (app grid), Plasma (Kickoff) and COSMIC (App Library) take both; the WMs have Super+Shift+D only (rofi drun). GNOME's and COSMIC's stock Super+A went to wiremix |
+| Audio mixer | Super+A = wiremix · Super+Shift+A = GUI mixer | wiremix in WezTerm everywhere. Super+Shift+A: pavucontrol under Niri and Margo; GNOME, Plasma and COSMIC open their own Sound / Audio settings page. LeftWM has no Super+Shift+A. Plasma's hand-set activity keys (Meta+A, Meta+Shift+A) are cleared |
+| Bluetooth | Super+B = bluetui · Super+Shift+B = GUI | bluetui in WezTerm everywhere. Super+Shift+B: overskride under Niri and Margo; GNOME, Plasma and COSMIC open their own Bluetooth settings page. LeftWM has no Super+Shift+B. Plasma's Switch Power Profile keeps its Battery key; COSMIC's stock Super+B (web browser) is gone |
 | Terminal | Super+Return | WezTerm everywhere, COSMIC included. Plasma's Ctrl+Alt+T still opens Konsole; COSMIC's Super+T still opens COSMIC Terminal |
 | Close window | Super+Q | Alt+F4 still works in GNOME and Plasma |
 | Fullscreen | Super+F | |
@@ -89,7 +91,7 @@ it, because a second launcher key would close the menu as it opens
 
 These are kept as they are; they do not collide with the shared keys.
 
-- **GNOME:** Super+A app grid, Super+S quick settings, Super+V / Super+M
+- **GNOME:** Super+S quick settings, Super+V / Super+M
   notifications, Super+N focus notification, Super+H minimize,
   Super+Left/Right half-tile, Super+Shift+arrows to another monitor,
   Super+PgUp/PgDn and Super+Alt+←/→ (and Ctrl+Alt+←/→) workspaces,
@@ -118,15 +120,13 @@ These are kept as they are; they do not collide with the shared keys.
   Keyboard Layout* gave up Meta+Alt+L (Meta+Space switches layouts).
 - **Niri:** Mod+O overview, Mod+R / Mod+Minus / Mod+Equal column widths,
   Mod+[ / Mod+] consume / expel, Mod+Tab previous workspace, Mod+wheel
-  workspaces, Mod+B / Mod+Shift+B Bluetooth, Mod+A / Mod+Shift+A audio,
-  Mod+Shift+Minus / Equal output scale.
+  workspaces, Mod+Shift+Minus / Equal output scale.
 - **LeftWM:** Mod+` scratchpad terminal, Mod+Minus / Mod+Equal main width,
   Mod+W overview (skippy-xd paging, as the hot corner).
 - **Margo:** Super+Ctrl+Return scratchpad, Super+T / S / M / Ctrl+G layouts,
   Super+R proportion presets, Super+W / E / Ctrl+E groups, Super+Ctrl+H/J/K/L
   move, Super+Ctrl+Shift+H/J/K/L resize, Super+Ctrl+R reload, Super+F10
-  monitors off, Super+B / Super+Shift+B Bluetooth, Super+Shift+A audio,
-  Super+wheel tags.
+  monitors off, Super+wheel tags.
 
 ## Known gaps
 

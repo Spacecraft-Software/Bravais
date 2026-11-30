@@ -152,6 +152,7 @@ in
       bind = super+shift,d,spawn,rofi -show drun
       bind = super,b,spawn,wezterm start -- bluetui
       bind = super+shift,b,spawn,overskride
+      bind = super,a,spawn,wezterm start -- wiremix
       bind = super+shift,a,spawn,pavucontrol
 
       # ── Windows ───────────────────────────────────────────────────────────
