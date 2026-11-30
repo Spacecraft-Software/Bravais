@@ -102,9 +102,19 @@ struct State {
     sub_progress: Option<u8>,
     auth_waiting: Option<String>,
     logs: VecDeque<String>,
+    /// One past the log line at the bottom of the Output pane, while the
+    /// view does not follow the tail.
     scroll: usize,
+    /// Screen rows of line `scroll - 1` hidden below the pane, so a line
+    /// that wraps to more rows than the pane holds can be read from its
+    /// first row. Always fewer than that line's rows; 0 at the tail.
+    scroll_rows: usize,
     /// Display columns that table rows are panned right by (←/→, h/l).
     hscroll: usize,
+    /// Inner width and height of the Output pane at the last frame; the
+    /// keys need it to count wrapped rows and to bound the pan. Zero until
+    /// the first frame.
+    out_size: (usize, usize),
     follow_tail: bool,
     selected_task: usize,
     focus_tasks: bool,
@@ -329,7 +339,9 @@ pub fn start(out: Out, opts: Options<'_>) -> Option<Session> {
         auth_waiting: None,
         logs: VecDeque::with_capacity(256),
         scroll: 0,
+        scroll_rows: 0,
         hscroll: 0,
+        out_size: (0, 0),
         follow_tail: true,
         selected_task: 0,
         focus_tasks: true,
@@ -1334,8 +1346,7 @@ fn handle_key(code: KeyCode, mods: KeyModifiers) -> bool {
             if st.focus_tasks {
                 st.selected_task = st.selected_task.saturating_sub(1);
             } else {
-                st.follow_tail = false;
-                st.scroll = st.scroll.saturating_sub(1);
+                scroll_up(st, 1);
             }
         }
         KeyCode::Down | KeyCode::Char('j') => {
@@ -1343,38 +1354,19 @@ fn handle_key(code: KeyCode, mods: KeyModifiers) -> bool {
                 if st.selected_task + 1 < st.tasks.len() {
                     st.selected_task += 1;
                 }
-            } else if st.scroll < st.logs.len() {
-                st.scroll += 1;
             } else {
-                st.follow_tail = true;
+                scroll_down(st, 1);
             }
         }
-        KeyCode::PageUp => {
-            st.follow_tail = false;
-            st.scroll = st.scroll.saturating_sub(10);
-        }
-        KeyCode::Char('b') if mods.contains(KeyModifiers::CONTROL) => {
-            st.follow_tail = false;
-            st.scroll = st.scroll.saturating_sub(10);
-        }
-        KeyCode::PageDown => {
-            st.scroll = (st.scroll + 10).min(st.logs.len());
-            if st.scroll >= st.logs.len() {
-                st.follow_tail = true;
-            }
-        }
-        KeyCode::Char('f') if mods.contains(KeyModifiers::CONTROL) => {
-            st.scroll = (st.scroll + 10).min(st.logs.len());
-            if st.scroll >= st.logs.len() {
-                st.follow_tail = true;
-            }
-        }
+        KeyCode::PageUp => scroll_up(st, PAGE_ROWS),
+        KeyCode::Char('b') if mods.contains(KeyModifiers::CONTROL) => scroll_up(st, PAGE_ROWS),
+        KeyCode::PageDown => scroll_down(st, PAGE_ROWS),
+        KeyCode::Char('f') if mods.contains(KeyModifiers::CONTROL) => scroll_down(st, PAGE_ROWS),
         KeyCode::Home | KeyCode::Char('g') => {
             if st.focus_tasks {
                 st.selected_task = 0;
             } else {
-                st.follow_tail = false;
-                st.scroll = 0;
+                scroll_to_top(st);
             }
         }
         KeyCode::End | KeyCode::Char('G') => {
@@ -1383,15 +1375,20 @@ fn handle_key(code: KeyCode, mods: KeyModifiers) -> bool {
             } else {
                 st.follow_tail = true;
                 st.scroll = st.logs.len();
+                st.scroll_rows = 0;
             }
         }
         KeyCode::Left | KeyCode::Char('h') => {
-            st.hscroll = st.hscroll.saturating_sub(PAN_STEP);
+            // Clamp first, so after the pane grew ← answers at once rather
+            // than after the over-shoot is undone.
+            let limit = pan_limit(&st.logs, st.out_size.0);
+            st.hscroll = st.hscroll.min(limit).saturating_sub(PAN_STEP);
         }
         KeyCode::Right | KeyCode::Char('l') => {
-            // Stop where the widest table row's last column is in view, so
-            // ← answers at once rather than after the over-shoot is undone.
-            st.hscroll = (st.hscroll + PAN_STEP).min(widest_table_row(&st.logs));
+            // Stop where the widest table row's last column reaches the
+            // pane's right edge; further would only show blank rows.
+            let limit = pan_limit(&st.logs, st.out_size.0);
+            st.hscroll = (st.hscroll + PAN_STEP).min(limit);
         }
         _ => {}
     }
@@ -1454,7 +1451,7 @@ fn copy_selection(st: &mut State) {
     push_log(st, &msg);
 }
 
-fn draw_tui(f: &mut ratatui::Frame<'_>, st: &State) {
+fn draw_tui(f: &mut ratatui::Frame<'_>, st: &mut State) {
     let pal = Palette::for_out(st.out);
     let area = f.area();
 
@@ -1488,6 +1485,12 @@ fn draw_tui(f: &mut ratatui::Frame<'_>, st: &State) {
         (rows[1], rows[0])
     };
 
+    // The pane's inner size, inside its border, as draw_logs computes it.
+    fit_view(
+        st,
+        usize::from(logs_area.width.saturating_sub(2)).max(1),
+        usize::from(logs_area.height.saturating_sub(2)).max(1),
+    );
     draw_tasks(f, tasks_area, st, &pal);
     draw_logs(f, logs_area, st, &pal);
     draw_footer(f, root[1], st, &pal);
@@ -1627,6 +1630,129 @@ fn widest_table_row(logs: &VecDeque<String>) -> usize {
         .unwrap_or(0)
 }
 
+/// The farthest table rows can be panned in a pane `width` columns wide:
+/// the widest row's last column at the right edge, and 0 when every table
+/// fits. A `width` of 0 (no frame drawn yet) allows the full row width.
+fn pan_limit(logs: &VecDeque<String>, width: usize) -> usize {
+    widest_table_row(logs).saturating_sub(width)
+}
+
+/// Screen rows PgUp/PgDn (and Ctrl+B/F) scroll the Output pane by; the
+/// same ten the pane moved by when it scrolled in whole log lines.
+const PAGE_ROWS: usize = 10;
+
+/// How many screen rows [`screen_rows`] lays `line` out as, without
+/// building them; the scroll keys count rows on every press.
+fn row_count(line: &str, width: usize) -> usize {
+    if is_table_row(line) {
+        return 1;
+    }
+    let width = width.max(1);
+    let (mut rows, mut used) = (1, 0);
+    for c in line.chars() {
+        let w = UnicodeWidthChar::width(c).unwrap_or(0);
+        if used + w > width {
+            rows += 1;
+            used = 0;
+        }
+        used += w;
+    }
+    rows
+}
+
+/// Whether the Output pane already shows the first row of the log: every
+/// row from the top down to the pane's bottom fits in its height.
+fn at_top(st: &State) -> bool {
+    let (width, height) = (st.out_size.0, st.out_size.1.max(1));
+    let budget = height + st.scroll_rows;
+    let mut rows = 0;
+    for l in st.logs.iter().take(st.scroll.min(st.logs.len())).rev() {
+        rows += row_count(l, width);
+        if rows > budget {
+            return false;
+        }
+    }
+    true
+}
+
+/// Move the Output view `n` screen rows toward older output. A line that
+/// wraps is walked a row at a time, so its first rows can be reached even
+/// when it is taller than the pane. Stops once the log's first row shows.
+fn scroll_up(st: &mut State, n: usize) {
+    if st.follow_tail {
+        st.follow_tail = false;
+        st.scroll = st.logs.len();
+        st.scroll_rows = 0;
+    }
+    let width = st.out_size.0;
+    for _ in 0..n {
+        let end = st.scroll.min(st.logs.len());
+        if end == 0 || at_top(st) {
+            return;
+        }
+        if st.scroll_rows + 1 < row_count(&st.logs[end - 1], width) {
+            st.scroll_rows += 1;
+        } else {
+            st.scroll = end - 1;
+            st.scroll_rows = 0;
+        }
+    }
+}
+
+/// Move the Output view `n` screen rows toward newer output, following
+/// the tail again once its last row is at the bottom.
+fn scroll_down(st: &mut State, n: usize) {
+    let width = st.out_size.0;
+    for _ in 0..n {
+        if st.follow_tail {
+            return;
+        }
+        let end = st.scroll.min(st.logs.len());
+        if st.scroll_rows > 0 {
+            st.scroll_rows -= 1;
+        } else if end < st.logs.len() {
+            // The next row is the first of line `end`: it becomes the
+            // bottom line with all but that row still hidden.
+            st.scroll = end + 1;
+            st.scroll_rows = row_count(&st.logs[end], width) - 1;
+        }
+        if st.scroll >= st.logs.len() && st.scroll_rows == 0 {
+            st.follow_tail = true;
+        }
+    }
+}
+
+/// Show the log from its first row: the bottom of the pane goes to the
+/// row `height` rows down. A log shorter than the pane shows whole.
+fn scroll_to_top(st: &mut State) {
+    let (width, height) = (st.out_size.0, st.out_size.1.max(1));
+    st.follow_tail = false;
+    st.scroll = st.logs.len();
+    st.scroll_rows = 0;
+    let mut rows = 0;
+    for (i, l) in st.logs.iter().enumerate() {
+        rows += row_count(l, width);
+        if rows >= height {
+            st.scroll = i + 1;
+            st.scroll_rows = rows - height;
+            return;
+        }
+    }
+}
+
+/// Record the Output pane's size for the keys, and bring the pan and the
+/// row offset back inside what this size and the current log allow: a
+/// wider pane needs less pan, and a resize re-wraps the bottom line.
+fn fit_view(st: &mut State, width: usize, height: usize) {
+    st.out_size = (width, height);
+    st.hscroll = st.hscroll.min(pan_limit(&st.logs, width));
+    let end = st.scroll.min(st.logs.len());
+    st.scroll_rows = match end.checked_sub(1) {
+        Some(i) if !st.follow_tail => st.scroll_rows.min(row_count(&st.logs[i], width) - 1),
+        _ => 0,
+    };
+}
+
 /// Lay one log line out as the screen rows it takes in a pane `width`
 /// columns wide: a table row is one row, starting `hscroll` columns in and
 /// clipped at the edge; any other line wraps at the edge. Wrapping here, not
@@ -1675,6 +1801,11 @@ fn draw_logs(f: &mut ratatui::Frame<'_>, area: Rect, st: &State, pal: &Palette) 
         st.scroll.min(total)
     };
 
+    // Within bounds even before `fit_view` has seen this size.
+    let hscroll = st.hscroll.min(pan_limit(&st.logs, inner_width));
+    // The bottom line's rows scrolled below the pane are left out.
+    let mut skip = if st.follow_tail { 0 } else { st.scroll_rows };
+
     // Fill the pane upwards from `end` with screen rows, so the newest line
     // is always the bottom one however many rows the lines above it wrap to.
     let mut lines: Vec<Line<'_>> = Vec::with_capacity(inner_height);
@@ -1695,9 +1826,13 @@ fn draw_logs(f: &mut ratatui::Frame<'_>, area: Rect, st: &State, pal: &Palette) 
         if is_table_row(l) && UnicodeWidthStr::width(l.as_str()) > inner_width {
             clipped = true;
         }
-        for row in screen_rows(l, inner_width, st.hscroll).into_iter().rev() {
+        for row in screen_rows(l, inner_width, hscroll).into_iter().rev() {
             if lines.len() >= inner_height {
                 break;
+            }
+            if skip > 0 {
+                skip -= 1;
+                continue;
             }
             lines.push(Line::from(Span::styled(row, Style::default().fg(color))));
         }
@@ -1709,7 +1844,7 @@ fn draw_logs(f: &mut ratatui::Frame<'_>, area: Rect, st: &State, pal: &Palette) 
     } else {
         pal.focus
     };
-    let pan = if clipped || st.hscroll > 0 {
+    let pan = if clipped || hscroll > 0 {
         " [←/→ pan]"
     } else {
         ""
@@ -1765,7 +1900,9 @@ mod tests {
             auth_waiting: None,
             logs: logs.iter().map(|l| (*l).to_owned()).collect(),
             scroll: 0,
+            scroll_rows: 0,
             hscroll: 0,
+            out_size: (0, 0),
             follow_tail: true,
             selected_task: 0,
             focus_tasks: true,
@@ -1815,6 +1952,96 @@ mod tests {
         assert!(row(5).starts_with("│  0 │ claude-desktop"));
         assert!(row(4).starts_with("╭────┬"));
         assert!(row(1).chars().all(|c| c == 'x'));
+    }
+
+    /// The rows the Output pane shows for `st`, drawn `w` x `h` inside its
+    /// border, after `fit_view` has seen that size.
+    fn pane_rows(st: &mut State, w: u16, h: u16) -> Vec<String> {
+        fit_view(st, usize::from(w), usize::from(h));
+        let mut term = Terminal::new(ratatui::backend::TestBackend::new(w + 2, h + 2)).unwrap();
+        term.draw(|f| draw_logs(f, f.area(), st, &Palette::for_out(st.out)))
+            .unwrap();
+        let buf = term.backend().buffer();
+        (1..=h)
+            .map(|y| (1..=w).map(|x| buf[(x, y)].symbol().to_owned()).collect())
+            .collect()
+    }
+
+    #[test]
+    fn row_count_matches_the_laid_out_rows() {
+        for line in [
+            "",
+            "abc",
+            "abcdefghij",
+            "│ table │ row │ wider than │ pane │",
+            "日本語のテキスト",
+        ] {
+            for width in [1, 3, 4, 10, 80] {
+                assert_eq!(
+                    row_count(line, width),
+                    screen_rows(line, width, 0).len(),
+                    "{line:?} at {width}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn a_line_taller_than_the_pane_scrolls_to_its_first_row() {
+        // One 12-row line in a 4-row pane, with a line after it.
+        let tall: String = ('a'..='l').map(|c| c.to_string().repeat(4)).collect();
+        let mut st = state_with(Vec::new(), &[tall.as_str(), "next"]);
+        st.focus_tasks = false;
+        assert_eq!(pane_rows(&mut st, 4, 4), ["jjjj", "kkkk", "llll", "next"]);
+
+        scroll_up(&mut st, 1);
+        assert_eq!(pane_rows(&mut st, 4, 4), ["iiii", "jjjj", "kkkk", "llll"]);
+        scroll_up(&mut st, 8);
+        assert_eq!(pane_rows(&mut st, 4, 4), ["aaaa", "bbbb", "cccc", "dddd"]);
+        // At the first row the view stops rather than scrolling into blanks.
+        scroll_up(&mut st, 5);
+        assert_eq!(pane_rows(&mut st, 4, 4), ["aaaa", "bbbb", "cccc", "dddd"]);
+
+        // Back down a row at a time, and onto the tail again.
+        scroll_down(&mut st, 1);
+        assert_eq!(pane_rows(&mut st, 4, 4), ["bbbb", "cccc", "dddd", "eeee"]);
+        scroll_down(&mut st, 100);
+        assert!(st.follow_tail);
+        assert_eq!(pane_rows(&mut st, 4, 4), ["jjjj", "kkkk", "llll", "next"]);
+    }
+
+    #[test]
+    fn home_shows_the_first_rows_and_new_lines_do_not_move_the_view() {
+        let lines: Vec<String> = (0..10).map(|i| format!("line {i}")).collect();
+        let refs: Vec<&str> = lines.iter().map(String::as_str).collect();
+        let mut st = state_with(Vec::new(), &refs);
+        st.focus_tasks = false;
+        pane_rows(&mut st, 10, 3);
+        scroll_to_top(&mut st);
+        assert_eq!(
+            pane_rows(&mut st, 10, 3),
+            ["line 0    ", "line 1    ", "line 2    "]
+        );
+        push_log(&mut st, "line 10");
+        assert_eq!(
+            pane_rows(&mut st, 10, 3),
+            ["line 0    ", "line 1    ", "line 2    "]
+        );
+    }
+
+    #[test]
+    fn panning_stops_with_the_widest_row_at_the_right_edge() {
+        let row = "│abcdefghijklmno";
+        let mut st = state_with(Vec::new(), &[row]);
+        st.focus_tasks = false;
+        pane_rows(&mut st, 10, 1);
+        // 16 columns in a 10-column pane: at most 6 to pan.
+        st.hscroll = 16;
+        assert_eq!(pane_rows(&mut st, 10, 1), ["fghijklmno"]);
+        assert_eq!(st.hscroll, 6);
+        // A pane the table fits in pans not at all.
+        assert_eq!(pane_rows(&mut st, 20, 1), [format!("{row}    ")]);
+        assert_eq!(st.hscroll, 0);
     }
 
     #[test]

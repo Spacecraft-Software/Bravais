@@ -795,9 +795,15 @@ mod tests {
                 .collect()
         };
         let full = names(&["preflight", "--full-update"]);
-        let at = |n: &str| full.iter().position(|t| *t == n);
-        assert_eq!(at("github-token").map(|i| i + 1), at("flake-update"));
-        assert_eq!(at("update-vendored").map(|i| i + 1), at("vendored-pins"));
+        // Every task must be planned at all, or two missing ones would
+        // compare equal (None == None) and pass.
+        let at = |n: &str| {
+            full.iter()
+                .position(|t| *t == n)
+                .unwrap_or_else(|| panic!("{n} is not planned for --full-update"))
+        };
+        assert_eq!(at("github-token") + 1, at("flake-update"));
+        assert_eq!(at("update-vendored") + 1, at("vendored-pins"));
         // --dry runs the update as a report only; it changes no pin files.
         let dry = names(&["preflight", "--full-update", "--dry"]);
         assert!(!dry.contains(&"vendored-pins"));
