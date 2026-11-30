@@ -226,6 +226,7 @@ One rule per trap. The full entry — the evidence, how it fails, how it was dia
 55. **Plasma opens Kickoff on a lone Super tap natively, on X11 as on Wayland** — keep `Meta` in the launcher binding and run no tap remapper (Escape Pod, xcape) that sends another launcher key: one tap would then toggle the menu open and shut. Never bind F13 to anything: XKB maps it to `XF86Tools` (the settings key).
 56. **On X11 the X server can skip Escape Pod's virtual keyboard at login** — libinput reads it before udev tags it and refuses it for good, so the side buttons go dead while the service runs; the unit's `ExecStartPost` waits for `xinput` to list the keyboard and fails the start otherwise. Check `Xorg.0.log`, not the journal.
 57. **Escape Pod's swipes go only to sessions whose desktop has none** — the touchpad is never grabbed, so the desktop sees every swipe; the session unit picks a configuration (all swipes on Plasma X11 and LeftWM, 3-finger left/right on COSMIC, none on GNOME or Plasma Wayland), and the flake check guards it.
+58. **Orca's own `orca-ide` registration cannot work under appimage-run** (it swallows `--appimage-extract`) — `users/mj/apps.nix` re-points `~/.cache/orca/appimage/launcher/installed` and ships an `orca-ide` wrapper; keep `programs.appimage` on.
 
 ## Delegating to OpenCode Go
 
