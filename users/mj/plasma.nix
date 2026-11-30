@@ -14,6 +14,44 @@
 
 let
   kwriteconfig = lib.getExe' pkgs.kdePackages.kconfig "kwriteconfig6";
+  kreadconfig = lib.getExe' pkgs.kdePackages.kconfig "kreadconfig6";
+
+  # Takes SHORTCUT off one kglobalshortcutsrc action and leaves the action's
+  # other keys alone, where pinning the whole entry would also wipe a key
+  # bound to it in System Settings. An entry reads "active,default,name",
+  # the active keys tab-separated. An action kglobalaccel has not recorded
+  # yet would come up with its stock keys, so FRESH, when given, is written
+  # in that case: the stock entry minus SHORTCUT. `|| true`: grep exits 1
+  # when it removes the only key, which pipefail would turn into an abort.
+  dropShortcut =
+    {
+      group,
+      key,
+      shortcut,
+      fresh ? null,
+    }:
+    let
+      file = "${config.xdg.configHome}/kglobalshortcutsrc";
+    in
+    ''
+      stbCur=$(${kreadconfig} --file "${file}" --group ${group} --key "${key}")
+      if [ -z "$stbCur" ]; then
+        ${lib.optionalString (fresh != null) ''
+          $DRY_RUN_CMD ${kwriteconfig} --file "${file}" --group ${group} --key "${key}" \
+            "$(printf '%b' '${fresh}')"
+        ''}
+        :
+      else
+        stbActive=''${stbCur%%,*}
+        stbNew=$(printf '%s\n' "$stbActive" | tr '\t' '\n' \
+          | { grep -vxF '${shortcut}' || true; } | paste -sd '\t' -)
+        [ -n "$stbNew" ] || stbNew=none
+        if [ "$stbNew" != "$stbActive" ]; then
+          $DRY_RUN_CMD ${kwriteconfig} --file "${file}" --group ${group} --key "${key}" \
+            "$stbNew,''${stbCur#*,}"
+        fi
+      fi
+    '';
 
   # The Plasma splash, drawn like Fairing's boot splash (pkgs/steelbore-ksplash)
   # from the same role tokens as the rest of the desktop, with the logo from
@@ -405,13 +443,22 @@ in
         --group services --group steelbore-sound.desktop --key _launch "Meta+Shift+A"
       $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
         --group services --group steelbore-bluetooth.desktop --key _launch "Meta+Shift+B"
-      $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
-        --group plasmashell --key "next activity" "none,none,Walk through activities"
-      $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
-        --group plasmashell --key "previous activity" "none,none,Walk through activities (Reverse)"
-      $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
-        --group org_kde_powerdevil --key powerProfile \
-        "$(printf 'Battery,Battery\tMeta+B,Switch Power Profile')"
+      ${dropShortcut {
+        group = "plasmashell";
+        key = "next activity";
+        shortcut = "Meta+A";
+      }}
+      ${dropShortcut {
+        group = "plasmashell";
+        key = "previous activity";
+        shortcut = "Meta+Shift+A";
+      }}
+      ${dropShortcut {
+        group = "org_kde_powerdevil";
+        key = "powerProfile";
+        shortcut = "Meta+B";
+        fresh = "Battery,Battery\\tMeta+B,Switch Power Profile";
+      }}
       $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
         --group kwin --key KrohnkiteSetMaster "none,Meta+Return,Krohnkite: Set master"
       $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
