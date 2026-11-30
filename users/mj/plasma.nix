@@ -14,6 +14,44 @@
 
 let
   kwriteconfig = lib.getExe' pkgs.kdePackages.kconfig "kwriteconfig6";
+  kreadconfig = lib.getExe' pkgs.kdePackages.kconfig "kreadconfig6";
+
+  # Takes SHORTCUT off one kglobalshortcutsrc action and leaves the action's
+  # other keys alone, where pinning the whole entry would also wipe a key
+  # bound to it in System Settings. An entry reads "active,default,name",
+  # the active keys tab-separated. An action kglobalaccel has not recorded
+  # yet would come up with its stock keys, so FRESH, when given, is written
+  # in that case: the stock entry minus SHORTCUT. `|| true`: grep exits 1
+  # when it removes the only key, which pipefail would turn into an abort.
+  dropShortcut =
+    {
+      group,
+      key,
+      shortcut,
+      fresh ? null,
+    }:
+    let
+      file = "${config.xdg.configHome}/kglobalshortcutsrc";
+    in
+    ''
+      stbCur=$(${kreadconfig} --file "${file}" --group ${group} --key "${key}")
+      if [ -z "$stbCur" ]; then
+        ${lib.optionalString (fresh != null) ''
+          $DRY_RUN_CMD ${kwriteconfig} --file "${file}" --group ${group} --key "${key}" \
+            "$(printf '%b' '${fresh}')"
+        ''}
+        :
+      else
+        stbActive=''${stbCur%%,*}
+        stbNew=$(printf '%s\n' "$stbActive" | tr '\t' '\n' \
+          | { grep -vxF '${shortcut}' || true; } | paste -sd '\t' -)
+        [ -n "$stbNew" ] || stbNew=none
+        if [ "$stbNew" != "$stbActive" ]; then
+          $DRY_RUN_CMD ${kwriteconfig} --file "${file}" --group ${group} --key "${key}" \
+            "$stbNew,''${stbCur#*,}"
+        fi
+      fi
+    '';
 
   # The Plasma splash, drawn like Fairing's boot splash (pkgs/steelbore-ksplash)
   # from the same role tokens as the rest of the desktop, with the logo from
@@ -131,6 +169,53 @@ let
     X-KDE-Shortcuts=Meta+?
   '';
 
+  # Meta+A wiremix and Meta+B bluetui, both in WezTerm, as in every session;
+  # Meta+Shift+A opens System Settings on its Audio page (kcm_pulseaudio),
+  # Plasma's own mixer, where the WMs open pavucontrol, and Meta+Shift+B its
+  # Bluetooth page (kcm_bluetooth), where they open overskride (unbound in
+  # stock Plasma). Shipped like Caffeine
+  # and also pinned in plasmaSharedShortcuts, because a key kglobalaccel has
+  # already recorded wins over a desktop-file default: plasmashell's "Walk
+  # through activities" and its reverse had been given Meta+A and
+  # Meta+Shift+A in System Settings, and PowerDevil's stock "Switch Power
+  # Profile" is Meta+B (its Battery key stays).
+  wiremixShortcut = ''
+    [Desktop Entry]
+    Type=Application
+    Name=Audio Mixer (wiremix)
+    Exec=wezterm start -- wiremix
+    Icon=audio-volume-high
+    NoDisplay=true
+    X-KDE-Shortcuts=Meta+A
+  '';
+  bluetuiShortcut = ''
+    [Desktop Entry]
+    Type=Application
+    Name=Bluetooth (bluetui)
+    Exec=wezterm start -- bluetui
+    Icon=preferences-system-bluetooth
+    NoDisplay=true
+    X-KDE-Shortcuts=Meta+B
+  '';
+  soundShortcut = ''
+    [Desktop Entry]
+    Type=Application
+    Name=Audio Settings
+    Exec=systemsettings kcm_pulseaudio
+    Icon=audio-volume-high
+    NoDisplay=true
+    X-KDE-Shortcuts=Meta+Shift+A
+  '';
+  bluetoothShortcut = ''
+    [Desktop Entry]
+    Type=Application
+    Name=Bluetooth Settings
+    Exec=systemsettings kcm_bluetooth
+    Icon=preferences-system-bluetooth
+    NoDisplay=true
+    X-KDE-Shortcuts=Meta+Shift+B
+  '';
+
   # Meta+N / Meta+Shift+N for desktops 1-9, as under Niri, LeftWM and Margo.
   # KWin ships keys for desktops 1-4 only (Meta+F1-F4 and Ctrl+F1-F4, kept
   # here); entries for desktops that do not exist are inert. A shifted digit
@@ -211,14 +296,21 @@ let
   };
 in
 {
-  xdg.dataFile = schemeFiles // gestureScript // {
-    "applications/steelbore-caffeine.desktop".text = caffeineShortcut;
-    "applications/steelbore-terminal.desktop".text = terminalShortcut;
-    "applications/steelbore-keyring.desktop".text = keyringShortcut;
-    "applications/steelbore-shortcuts.desktop".text = shortcutsPageShortcut;
-    "plasma/look-and-feel/${ksplash.packageId}".source =
-      "${ksplash}/share/plasma/look-and-feel/${ksplash.packageId}";
-  };
+  xdg.dataFile =
+    schemeFiles
+    // gestureScript
+    // {
+      "applications/steelbore-caffeine.desktop".text = caffeineShortcut;
+      "applications/steelbore-terminal.desktop".text = terminalShortcut;
+      "applications/steelbore-keyring.desktop".text = keyringShortcut;
+      "applications/steelbore-shortcuts.desktop".text = shortcutsPageShortcut;
+      "applications/steelbore-wiremix.desktop".text = wiremixShortcut;
+      "applications/steelbore-bluetui.desktop".text = bluetuiShortcut;
+      "applications/steelbore-sound.desktop".text = soundShortcut;
+      "applications/steelbore-bluetooth.desktop".text = bluetoothShortcut;
+      "plasma/look-and-feel/${ksplash.packageId}".source =
+        "${ksplash}/share/plasma/look-and-feel/${ksplash.packageId}";
+    };
 
   # ═══════════════════════════════════════════════════════════════════════════
   # Splash screen — Fairing's look (pkgs/steelbore-ksplash)
@@ -343,6 +435,30 @@ in
         "$(printf 'Ctrl+Alt+Del\tMeta+Shift+E,Ctrl+Alt+Del,Show Logout Screen')"
       $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
         --group services --group steelbore-terminal.desktop --key _launch "Meta+Return"
+      $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
+        --group services --group steelbore-wiremix.desktop --key _launch "Meta+A"
+      $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
+        --group services --group steelbore-bluetui.desktop --key _launch "Meta+B"
+      $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
+        --group services --group steelbore-sound.desktop --key _launch "Meta+Shift+A"
+      $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
+        --group services --group steelbore-bluetooth.desktop --key _launch "Meta+Shift+B"
+      ${dropShortcut {
+        group = "plasmashell";
+        key = "next activity";
+        shortcut = "Meta+A";
+      }}
+      ${dropShortcut {
+        group = "plasmashell";
+        key = "previous activity";
+        shortcut = "Meta+Shift+A";
+      }}
+      ${dropShortcut {
+        group = "org_kde_powerdevil";
+        key = "powerProfile";
+        shortcut = "Meta+B";
+        fresh = "Battery,Battery\\tMeta+B,Switch Power Profile";
+      }}
       $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
         --group kwin --key KrohnkiteSetMaster "none,Meta+Return,Krohnkite: Set master"
       $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \

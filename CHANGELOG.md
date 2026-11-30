@@ -11,6 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Super+A opens wiremix and Super+B opens bluetui in every session.**
+  Both open in WezTerm, as under Niri, which had them already. Margo lacked
+  Super+A; LeftWM, GNOME, Plasma and COSMIC lacked both. Super+Shift+A and
+  Super+Shift+B open GNOME's, Plasma's and COSMIC's own sound and Bluetooth
+  settings, where Niri and Margo open pavucontrol and overskride. Keys that gave way: the app grid and App Library
+  on Super+A (Super alone and Super+Shift+D still open them), COSMIC's web
+  browser on Super+B, Plasma's Meta+B power-profile switch (its Battery key
+  stays) and the Meta+A / Meta+Shift+A activity keys set by hand.
 - **Touchpad swipes on Plasma X11, LeftWM and COSMIC, from Escape Pod.**
   KWin's gestures exist only in its Wayland session and LeftWM has none, so
   three- and four-finger swipes did nothing there; COSMIC lacked the
@@ -124,6 +132,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   printed "Orca CLI is not ready". Home Manager now re-points Orca's
   `launcher/installed` link at the payload appimage-run already unpacked and
   puts an `orca-ide` wrapper on PATH.
+- **Tables in Preflight's TUI output stay readable.** A box-drawn table wider than the Output pane (such as `update-vendored`'s summary) was word-wrapped into broken columns. Table rows are now clipped at the pane edge and panned with ←/→ (or h/l). The pane also keeps the newest line in view when long lines wrap; before, wrapped lines pushed the newest ones off the bottom. Scrolling moves a screen row at a time, so the start of a line taller than the pane can be read, and panning stops once the widest table is fully in view.
+- **Preflight lists `vendored-pins` right after `update-vendored`**, not last. It is now part of the planned task list, and it is marked skipped if `update-vendored` fails.
 - **Preflight's TUI puts the output first and the progress gauge at the bottom**: output on the left with the task list on the right (on narrow terminals, output above the task list), then the key hints, then the gauge on the last rows, where `--cli`'s status bar also sits.
 - **Preflight's task list shows `github-token` where it runs**, just before `flake-update`, instead of last. It is now part of the planned schedule, and any step that is not scheduled is placed ahead of the first pending task rather than at the bottom.
 - **Browsers no longer open fullscreen under Margo.** Margo turns a window's maximize request into fullscreen, and Chrome and other browsers ask to maximize every new window when they last closed maximized. A patch makes Margo's `ignore_maximize` window rule work (the parser accepted it, but nothing used it), and a rule applies it to the installed browsers. F11 and Super+F still go fullscreen.

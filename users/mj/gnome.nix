@@ -30,6 +30,19 @@ let
   # under Niri, LeftWM and Margo. GNOME binds neither by default.
   keyringPath = customPath "steelbore-keyring";
   shortcutsPath = customPath "steelbore-shortcuts";
+  # Super+A → wiremix and Super+B → bluetui, both in WezTerm, the audio and
+  # Bluetooth TUIs every session opens with these keys. Stock GNOME gives
+  # Super+A to the app grid, which Super alone and Super+Shift+D still open
+  # (toggle-application-view below); Super+B is unbound.
+  wiremixPath = customPath "steelbore-wiremix";
+  bluetuiPath = customPath "steelbore-bluetui";
+  # Super+Shift+A → Settings' Sound page, GNOME's own mixer (devices, and
+  # Volume Levels per application), where the WMs open pavucontrol. GNOME
+  # ships no separate mixer application, and binds nothing to the key.
+  soundPath = customPath "steelbore-sound";
+  # Super+Shift+B → Settings' Bluetooth page, where the WMs open
+  # overskride. Unbound in stock GNOME.
+  bluetoothPath = customPath "steelbore-bluetooth";
 
   dconf = lib.getExe pkgs.dconf;
 
@@ -86,6 +99,30 @@ in
       binding = "<Super><Shift>slash";
     };
 
+    ${lib.removePrefix "/" (lib.removeSuffix "/" wiremixPath)} = {
+      name = "Audio Mixer (wiremix)";
+      command = "wezterm start -- wiremix";
+      binding = "<Super>a";
+    };
+
+    ${lib.removePrefix "/" (lib.removeSuffix "/" bluetuiPath)} = {
+      name = "Bluetooth (bluetui)";
+      command = "wezterm start -- bluetui";
+      binding = "<Super>b";
+    };
+
+    ${lib.removePrefix "/" (lib.removeSuffix "/" soundPath)} = {
+      name = "Sound Settings";
+      command = "gnome-control-center sound";
+      binding = "<Super><Shift>a";
+    };
+
+    ${lib.removePrefix "/" (lib.removeSuffix "/" bluetoothPath)} = {
+      name = "Bluetooth Settings";
+      command = "gnome-control-center bluetooth";
+      binding = "<Super><Shift>b";
+    };
+
     # The Forge tiling extension (installed by modules/desktops/gnome.nix)
     # ships defaults on four of the shared keys: Super+Return (swap with the
     # last active window), Super+V (vertical split), Super+Shift+C (always
@@ -138,12 +175,10 @@ in
           "<Super>Print"
         ];
         # Super+Shift+D opens the app grid, as it opens the app menu in
-        # every other session; Super+A (stock) and Super alone (the
-        # extension above) still do. Nothing in GNOME 50 claims it.
-        toggle-application-view = [
-          "<Super>a"
-          "<Super><Shift>d"
-        ];
+        # every other session; Super alone (the extension above) still
+        # does. Nothing in GNOME 50 claims it. Its stock Super+A went to the
+        # wiremix (wiremixPath above).
+        toggle-application-view = [ "<Super><Shift>d" ];
       };
 
     "org/gnome/desktop/wm/keybindings" =
@@ -208,7 +243,8 @@ in
   };
 
   # The app-grid extension has to be listed in `enabled-extensions` to load,
-  # and the custom shortcuts (terminal, keyring, shortcuts page) in
+  # and the custom shortcuts (terminal, keyring, shortcuts page, wiremix,
+  # bluetui, Sound and Bluetooth settings) in
   # `custom-keybindings`. Both lists also hold
   # what was added by hand (Extension Manager, Settings › Keyboard), so
   # neither can be a dconf.settings value (which would replace the whole
@@ -227,6 +263,10 @@ in
     ${appendToList "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings" terminalPath}
     ${appendToList "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings" keyringPath}
     ${appendToList "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings" shortcutsPath}
+    ${appendToList "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings" wiremixPath}
+    ${appendToList "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings" bluetuiPath}
+    ${appendToList "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings" soundPath}
+    ${appendToList "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings" bluetoothPath}
     unset stbDbus stbList
   '';
 }
