@@ -463,11 +463,24 @@ in
   # properly is never fought. See constraint #58.
   home.packages = [ orcaIde ];
 
+  # Only a missing or broken `installed`, or one this step made (it points
+  # into appimage-run's cache, maybe at an older payload), is re-pointed.
+  # One that works and points anywhere else is Orca's own registration.
   home.activation.orcaLauncherInstalled = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     launcher_dir="$HOME/.cache/orca/appimage/launcher"
+    installed="$launcher_dir/installed"
+    appimage_cache="''${XDG_CACHE_HOME:-$HOME/.cache}/appimage-run"
     if [ -d "$launcher_dir" ] && target=$(${orcaPayload}); then
-      run ${pkgs.coreutils}/bin/ln -sfn "$target" "$launcher_dir/installed"
+      if [ ! -e "$installed" ]; then
+        run ${pkgs.coreutils}/bin/ln -sfn "$target" "$installed"
+      else
+        case "$(${pkgs.coreutils}/bin/readlink "$installed" || true)" in
+          "$appimage_cache"/*)
+            run ${pkgs.coreutils}/bin/ln -sfn "$target" "$installed" ;;
+        esac
+      fi
     fi
+    unset launcher_dir installed appimage_cache target
   '';
 
   # ═══════════════════════════════════════════════════════════════════════════
