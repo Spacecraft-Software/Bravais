@@ -423,8 +423,65 @@ let
       PATH=/app/bin:/usr/bin:/run/wrappers/bin:/home/mj/.local/share/flatpak/exports/bin:/var/lib/flatpak/exports/bin:/home/mj/.nix-profile/bin:/nix/profile/bin:/home/mj/.local/state/nix/profile/bin:/etc/profiles/per-user/mj/bin:/nix/var/nix/profiles/default/bin:/run/current-system/sw/bin
     '';
   };
+
+  # ORCA CLI PAYLOAD — where `orca-ide` really lives under appimage-run.
+  # Orca registers its CLI by running `~/Applications/orca.appimage
+  # --appimage-extract` and pointing ~/.cache/orca/appimage/launcher/installed
+  # at the extracted resources/bin/orca-ide. On Bravais the AppImage binfmt
+  # handler (programs.appimage, appimage-run) runs the file instead, so the
+  # flag reaches Orca's own Electron app, nothing is extracted, and Orca
+  # reports "Could not extract the Orca AppImage" (constraint #58).
+  # appimage-run has already unpacked the same payload under
+  # ~/.cache/appimage-run/<hash>/, so this resolves the newest such tree.
+  orcaPayload = pkgs.writeShellScript "orca-payload" ''
+    cache="''${XDG_CACHE_HOME:-$HOME/.cache}/appimage-run"
+    for d in $(${pkgs.coreutils}/bin/ls -dt "$cache"/*/ 2>/dev/null); do
+      if [ -x "$d/resources/bin/orca-ide" ]; then
+        printf '%s\n' "''${d%/}/resources/bin/orca-ide"
+        exit 0
+      fi
+    done
+    exit 1
+  '';
+
+  # `orca-ide` for terminals, ahead of the stub in ~/.local/bin on PATH.
+  orcaIde = pkgs.writeShellScriptBin "orca-ide" ''
+    if target=$(${orcaPayload}); then
+      exec "$target" "$@"
+    fi
+    echo "orca-ide: no extracted Orca payload under ~/.cache/appimage-run; start Orca once." >&2
+    exit 1
+  '';
 in
 {
+
+  # ORCA — keep the CLI launcher Orca could not register itself
+  # Orca's stub ~/.cache/orca/appimage/launcher/orca-ide execs `installed` in
+  # that directory and fails with "Orca CLI is not ready" without it. Re-point
+  # it at the current appimage-run payload on every activation, but only once
+  # Orca has created the launcher directory, so an Orca that registers itself
+  # properly is never fought. See constraint #58.
+  home.packages = [ orcaIde ];
+
+  # Only a missing or broken `installed`, or one this step made (it points
+  # into appimage-run's cache, maybe at an older payload), is re-pointed.
+  # One that works and points anywhere else is Orca's own registration.
+  home.activation.orcaLauncherInstalled = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    launcher_dir="$HOME/.cache/orca/appimage/launcher"
+    installed="$launcher_dir/installed"
+    appimage_cache="''${XDG_CACHE_HOME:-$HOME/.cache}/appimage-run"
+    if [ -d "$launcher_dir" ] && target=$(${orcaPayload}); then
+      if [ ! -e "$installed" ]; then
+        run ${pkgs.coreutils}/bin/ln -sfn "$target" "$installed"
+      else
+        case "$(${pkgs.coreutils}/bin/readlink "$installed" || true)" in
+          "$appimage_cache"/*)
+            run ${pkgs.coreutils}/bin/ln -sfn "$target" "$installed" ;;
+        esac
+      fi
+    fi
+    unset launcher_dir installed appimage_cache target
+  '';
 
   # ═══════════════════════════════════════════════════════════════════════════
   # ORCA — re-install the three Orca skills after Orca prunes them
@@ -475,6 +532,7 @@ in
         # has to be spelled out at all.
         "PATH=${
           lib.makeBinPath [
+            orcaIde # ahead of the ~/.local/bin stub, which fails until Orca's `installed` link exists (#58)
             pkgs.bash
             pkgs.nodejs
             pkgs.git
