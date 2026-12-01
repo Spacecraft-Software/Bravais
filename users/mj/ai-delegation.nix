@@ -95,9 +95,8 @@ let
   '';
 in
 {
-  home.file =
-    lib.listToAttrs (
-      map (m: lib.nameValuePair ".claude/agents/oc-${m.slug}.md" { text = coder m; }) go.coders
-      ++ map (r: lib.nameValuePair ".claude/agents/oc-${r.slug}.md" { text = reviewer r; }) go.reviewers
-    );
+  home.file = lib.listToAttrs (
+    map (m: lib.nameValuePair ".claude/agents/oc-${m.slug}.md" { text = coder m; }) go.coders
+    ++ map (r: lib.nameValuePair ".claude/agents/oc-${r.slug}.md" { text = reviewer r; }) go.reviewers
+  );
 }

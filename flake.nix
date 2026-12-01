@@ -781,7 +781,9 @@
               escapepod.packages.${system}.default
             }/bin/escapepod config check --config ${rendered} --json > /dev/null
             for c in ${renderedX11} ${renderedCosmic}; do
-              ${escapepod.packages.${system}.default}/bin/escapepod config check --config "$c" --json > /dev/null
+              ${
+                escapepod.packages.${system}.default
+              }/bin/escapepod config check --config "$c" --json > /dev/null
             done
             # Swipes only where the desktop has none of its own: none in the
             # base (GNOME, Plasma Wayland) configuration, three-finger
@@ -804,6 +806,25 @@
           in
           checkPkgs.runCommand "reuse-lint" { } ''
             ${checkPkgs.reuse}/bin/reuse --root ${self} lint
+            touch $out
+          '';
+
+        # Every tracked .nix file is as `nix fmt` leaves it. The formatter is
+        # the flake's own, so the check and `nix fmt` cannot disagree on a
+        # nixfmt version. The legacy v0 home.nix and system.nix at the root
+        # are left out: nothing imports them and they are not edited
+        # (AGENTS.md). On failure the log names each unformatted file; run
+        # `nix fmt -- <file>` to fix it.
+        nixfmt =
+          let
+            checkPkgs = nixpkgs.legacyPackages.${system};
+          in
+          checkPkgs.runCommand "nixfmt-check" { } ''
+            cd ${self}
+            ${checkPkgs.findutils}/bin/find . -name '*.nix' -type f \
+              ! -path ./home.nix ! -path ./system.nix -print0 \
+              | ${checkPkgs.findutils}/bin/xargs -0 \
+                ${nixpkgs.lib.getExe self.formatter.${system}} --check
             touch $out
           '';
       };

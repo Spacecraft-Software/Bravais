@@ -325,7 +325,7 @@ CC BY-SA 4.0; the names and logo are covered by [`TRADEMARKS.md`](./TRADEMARKS.m
 # (bare `nix flake check` builds both channels' closures, >10 min — CONSTRAINTS.md #17)
 nix build --no-link '.#nixosConfigurations.steelbore-thinkpad.config.system.build.toplevel'
 nix eval --raw '.#nixosConfigurations.steelbore-thinkpad-unstable.config.system.build.toplevel.drvPath'
-nix build --no-link '.#checks.x86_64-linux.reuse-lint' '.#checks.x86_64-linux.niri-config'
+nix build --no-link '.#checks.x86_64-linux.reuse-lint' '.#checks.x86_64-linux.nixfmt' '.#checks.x86_64-linux.niri-config'
 
 # Show all flake outputs
 nix flake show

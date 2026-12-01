@@ -42,7 +42,7 @@ bounds set out below.
    ```sh
    nix build --no-link '.#nixosConfigurations.steelbore-thinkpad.config.system.build.toplevel'
    nix eval --raw '.#nixosConfigurations.steelbore-thinkpad-unstable.config.system.build.toplevel.drvPath'
-   nix build --no-link '.#checks.x86_64-linux.reuse-lint' '.#checks.x86_64-linux.niri-config'
+   nix build --no-link '.#checks.x86_64-linux.reuse-lint' '.#checks.x86_64-linux.nixfmt' '.#checks.x86_64-linux.niri-config'
    nixos-rebuild dry-build --flake .#steelbore-thinkpad-unstable --show-trace
    ```
 4. **Follow existing conventions.** Module namespace is `steelbore.*`. Add packages to
