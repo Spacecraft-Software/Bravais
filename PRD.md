@@ -2268,7 +2268,7 @@ Detailed analysis: `docs/luks.md`.
 # (bare `nix flake check` builds both channels' closures, >10 min — CONSTRAINTS.md #17)
 nix build --no-link '.#nixosConfigurations.steelbore-thinkpad.config.system.build.toplevel'
 nix eval --raw '.#nixosConfigurations.steelbore-thinkpad-unstable.config.system.build.toplevel.drvPath'
-nix build --no-link '.#checks.x86_64-linux.reuse-lint' '.#checks.x86_64-linux.niri-config'  # SPDX + niri KDL; seconds
+nix build --no-link '.#checks.x86_64-linux.reuse-lint' '.#checks.x86_64-linux.nixfmt' '.#checks.x86_64-linux.niri-config'  # SPDX + Nix formatting + niri KDL; seconds
 
 nix build .#<name>                                              # one in-tree package (after `git add -A`)
 nix flake show                                                  # list outputs
@@ -2294,7 +2294,7 @@ A `--version` call proves only that a binary is on PATH, not that a session star
 - `.#checks.x86_64-linux.niri-config` runs `niri validate` over the rendered `config.kdl`. The file is a generated string Nix cannot type-check, so a KDL or action-name error fails here instead of at session start.
 - `modules/desktops/assertions.nix` fails evaluation on a broken composition: LeftWM without `services.xserver`; Niri or COSMIC without greetd; GNOME or Plasma with neither greetd nor its native display manager (gdm / sddm). Enabling several desktops at once is intended and is not asserted against.
 - The `cosmicUnmax` / `niriUnmax` modules assert that their desktop is enabled.
-- `.#checks.x86_64-linux.reuse-lint` is the SPDX gate (§17.3). `checks` also holds both machine toplevels, which is why a bare `nix flake check` is too slow to gate on.
+- `.#checks.x86_64-linux.reuse-lint` is the SPDX gate (§17.3); `.#checks.x86_64-linux.nixfmt` checks every tracked `.nix` file against `nix fmt`. `checks` also holds both machine toplevels, which is why a bare `nix flake check` is too slow to gate on.
 
 **(b) Post-login — run inside the session** (a text check, but it needs a real login):
 

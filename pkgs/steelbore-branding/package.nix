@@ -76,7 +76,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
   ''
   # Each supplied SVG is single-colour: every hex fill in it carries the same
   # value, set on each path in both marks (an older export set it once on the
-# <g>, which the check accepts too). It
+  # <g>, which the check accepts too). It
   # is matched by shape (any 6-digit hex fill), never by value, so no colour
   # is named in Nix (§11.4) and a re-export in another colour still works.
   # The check fails the build if an asset ever carries no hex fill or two

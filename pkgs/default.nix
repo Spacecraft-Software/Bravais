@@ -16,7 +16,9 @@ let
   # Bound once so steelbore-plymouth builds with the same derivation the
   # flake exports, rather than a second callPackage of it.
   steelbore-quantize = pkgs.callPackage ./steelbore-quantize/package.nix { };
-  steelbore-plymouth = pkgs.callPackage ./steelbore-plymouth/package.nix { inherit steelbore-quantize; };
+  steelbore-plymouth = pkgs.callPackage ./steelbore-plymouth/package.nix {
+    inherit steelbore-quantize;
+  };
 in
 {
   inherit steelbore-quantize steelbore-plymouth;

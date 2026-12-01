@@ -44,8 +44,9 @@
   # ExecCondition: exit 1 means "skip, not a failure". Runs at boot before
   # greetd exists (keymap applies, font fails harmlessly), and is skipped for
   # the takeover re-run and for `reload-systemd-vconsole-setup` on a switch.
-  systemd.services.systemd-vconsole-setup.serviceConfig.ExecCondition = pkgs.writeShellScript "vconsole-not-under-greeter" ''
-    state=$(${config.systemd.package}/bin/systemctl is-active greetd.service)
-    [ "$state" != active ] && [ "$state" != activating ]
-  '';
+  systemd.services.systemd-vconsole-setup.serviceConfig.ExecCondition =
+    pkgs.writeShellScript "vconsole-not-under-greeter" ''
+      state=$(${config.systemd.package}/bin/systemctl is-active greetd.service)
+      [ "$state" != active ] && [ "$state" != activating ]
+    '';
 }

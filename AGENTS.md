@@ -14,7 +14,8 @@ A flake-based NixOS configuration implementing **The Spacecraft Software Standar
 # not a usable gate. Use the toplevel build + unstable eval (constraint #17).
 nix build --no-link '.#nixosConfigurations.steelbore-thinkpad.config.system.build.toplevel'
 nix eval --raw '.#nixosConfigurations.steelbore-thinkpad-unstable.config.system.build.toplevel.drvPath'
-nix build --no-link '.#checks.x86_64-linux.reuse-lint' '.#checks.x86_64-linux.niri-config' '.#checks.x86_64-linux.mouse-workspace-nav'  # SPDX, KDL, mouse config + LeftWM lifecycle; first run builds Escape Pod
+nix build --no-link '.#checks.x86_64-linux.reuse-lint' '.#checks.x86_64-linux.nixfmt' '.#checks.x86_64-linux.niri-config' '.#checks.x86_64-linux.mouse-workspace-nav'  # SPDX, Nix formatting, KDL, mouse config + LeftWM lifecycle; first run builds Escape Pod
+nix fmt -- <file.nix>                                  # Format a Nix file as checks.nixfmt expects
 nix build .#<name>                                      # One in-tree pkg (after `git add -A`)
 nix flake show                                          # List outputs
 nixos-rebuild dry-build --flake .#steelbore-thinkpad      # Dry run
@@ -135,6 +136,7 @@ The `app` commands, the role list, and how to add an app via `apps/<slug>.nix` a
 ## Key conventions
 
 - **SPDX / REUSE**: every hand-written source (`.nix`, `.rs`, `Cargo.toml`, `build.rs`, `.sh`, `.nu`) carries the `GPL-3.0-or-later` license tag inline as its first comment; the copyright tag comes from the copyright-only `aggregate` stanza at the bottom of `REUSE.toml` (globbed over `pkgs/*/`, `pkgs/*.nu`, `scripts/` and `users/mj/`). Header-less files (lockfiles, `.claude/**`, `.github/**`) go in the FIRST stanza, which carries both tags; third-party files keep their own stanza (the vendored protocol XML is HPND-sell-variant). Gate: `nix build --no-link '.#checks.x86_64-linux.reuse-lint'` — the same `reuse` CI builds — must pass (Standard §4.3).
+- **Nix formatting**: every tracked `.nix` file is as `nix fmt` (the flake's own nixfmt) leaves it, except the legacy root `home.nix` / `system.nix`. Gate: `nix build --no-link '.#checks.x86_64-linux.nixfmt'`, which CI builds (`.github/workflows/nixfmt.yml`).
 - **Rust-first**: Prefer memory-safe alternatives (sudo-rs over sudo, Sequoia over GnuPG, Nushell over bash, etc.)
 - **Shells**: User login shell = `mjsh` (Operator, out-of-band at `~/.local/bin/mjsh`, set in `users/mj/default.nix`), root shell = Brush; terminals still launch Nushell explicitly. Bash module stays enabled (PAM requirement) but is not assigned as any user's login shell.
 - **Default terminal**: WezTerm (`Mod+Return`) across GNOME, COSMIC, Plasma, Niri, LeftWM and Margo. LeftWM uses WezTerm's X11 backend; Rio stays installed and themed but its wgpu backend renders blank under startx-spawned Xorg.

@@ -50,7 +50,15 @@ let
   packageId = "steelbore-splash";
 
   hex = "#[0-9A-Fa-f]{6}";
-  roles = { inherit background accent surface border foreground; };
+  roles = {
+    inherit
+      background
+      accent
+      surface
+      border
+      foreground
+      ;
+  };
 
   # Text shown while each stage is the latest to have arrived.
   labels = [

@@ -62,6 +62,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `org.gnome.chrome_gnome_shell`) and a Flatpak relay that hands stdio to the
   new D-Bus-activated `org.gnome.BrowserConnector.FlatpakIntegrator` service on
   the host, matching the KDE Plasma Browser Integration path.
+- **CI checks Nix formatting.** A `nixfmt` flake check, built by a new
+  workflow, fails when a tracked `.nix` file is not as `nix fmt` leaves it.
+  The seven files that still failed it are formatted.
 
 ### Changed
 

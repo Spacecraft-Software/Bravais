@@ -27,8 +27,8 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v5
 
-      # Same pin as skills-drift.yml and copilot-setup-steps.yml; keep the
-      # three in step. copilot-setup-steps.yml explains why Nix 2.28+ is
+      # Same pin as nixfmt.yml, skills-drift.yml and copilot-setup-steps.yml;
+      # keep them in step. copilot-setup-steps.yml explains why Nix 2.28+ is
       # required to evaluate this flake at all (the `rapg` path input).
       - name: Install Nix
         uses: cachix/install-nix-action@v31
