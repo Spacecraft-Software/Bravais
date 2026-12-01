@@ -519,6 +519,7 @@ in
         # has to be spelled out at all.
         "PATH=${
           lib.makeBinPath [
+            orcaIde # ahead of the ~/.local/bin stub, which fails until Orca's `installed` link exists (#58)
             pkgs.bash
             pkgs.nodejs
             pkgs.git
