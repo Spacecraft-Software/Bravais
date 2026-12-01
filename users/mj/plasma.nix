@@ -169,16 +169,16 @@ let
     X-KDE-Shortcuts=Meta+?
   '';
 
-  # Meta+A wiremix and Meta+B bluetui, both in WezTerm, as in every session;
-  # Meta+Shift+A opens System Settings on its Audio page (kcm_pulseaudio),
-  # Plasma's own mixer, where the WMs open pavucontrol, and Meta+Shift+B its
-  # Bluetooth page (kcm_bluetooth), where they open overskride (unbound in
-  # stock Plasma). Shipped like Caffeine
-  # and also pinned in plasmaSharedShortcuts, because a key kglobalaccel has
-  # already recorded wins over a desktop-file default: plasmashell's "Walk
-  # through activities" and its reverse had been given Meta+A and
-  # Meta+Shift+A in System Settings, and PowerDevil's stock "Switch Power
-  # Profile" is Meta+B (its Battery key stays).
+  # Meta+Ctrl+A wiremix and Meta+Ctrl+B bluetui, both in WezTerm, as in every
+  # session; Meta+Shift+A opens System Settings on its Audio page
+  # (kcm_pulseaudio), Plasma's own mixer, where the WMs open pavucontrol, and
+  # Meta+Shift+B its Bluetooth page (kcm_bluetooth), where they open
+  # overskride. Shipped like Caffeine and also pinned in
+  # plasmaSharedShortcuts, because a key kglobalaccel has already recorded
+  # wins over a desktop-file default: KWin's stock "Activate Window
+  # Demanding Attention" is Meta+Ctrl+A, and plasmashell's "Walk through
+  # activities (Reverse)" had been given Meta+Shift+A in System Settings.
+  # Meta+B stays PowerDevil's stock "Switch Power Profile".
   wiremixShortcut = ''
     [Desktop Entry]
     Type=Application
@@ -186,7 +186,7 @@ let
     Exec=wezterm start -- wiremix
     Icon=audio-volume-high
     NoDisplay=true
-    X-KDE-Shortcuts=Meta+A
+    X-KDE-Shortcuts=Meta+Ctrl+A
   '';
   bluetuiShortcut = ''
     [Desktop Entry]
@@ -195,7 +195,7 @@ let
     Exec=wezterm start -- bluetui
     Icon=preferences-system-bluetooth
     NoDisplay=true
-    X-KDE-Shortcuts=Meta+B
+    X-KDE-Shortcuts=Meta+Ctrl+B
   '';
   soundShortcut = ''
     [Desktop Entry]
@@ -392,9 +392,10 @@ in
   # action is left with no key (Meta+Tab still cycles activities).
   # Meta alone is KWin's native launcher key in both sessions, and Alt+F1
   # and Meta+Shift+D remain available in both.
-  # Meta+Shift+D opens Kickoff beside Meta alone and Alt+F1, the app-menu
-  # key in every session. Meta+F, Meta+Shift+D and Meta+Shift+N are unbound
-  # in stock Plasma.
+  # Meta+A and Meta+Shift+D open Kickoff beside Meta alone and Alt+F1, the
+  # app-menu keys in every session. Meta+F, Meta+Shift+D and Meta+Shift+N
+  # are unbound in stock Plasma; Meta+A had been given to "Walk through
+  # activities" in System Settings, and is taken off it below.
   # The Krohnkite tiling script (desktop-theme.nix) ships defaults on four of
   # the shared keys: Meta+Return (set master), Meta+D (fewer master windows),
   # Meta+F (toggle float) and Meta+L (focus right). Those four actions are
@@ -426,7 +427,7 @@ in
         --group plasmashell --key "manage activities" "none,Meta+Q,Show Activity Switcher"
       $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
         --group plasmashell --key "activate application launcher" \
-        "$(printf 'Meta\tAlt+F1\tMeta+Shift+D,Meta\tAlt+F1,Activate Application Launcher')"
+        "$(printf 'Meta\tAlt+F1\tMeta+Shift+D\tMeta+A,Meta\tAlt+F1,Activate Application Launcher')"
       $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
         --group ksmserver --key "Lock Session" \
         "$(printf 'Meta+L\tScreensaver,Meta+L\tScreensaver,Lock Session')"
@@ -436,9 +437,9 @@ in
       $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
         --group services --group steelbore-terminal.desktop --key _launch "Meta+Return"
       $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
-        --group services --group steelbore-wiremix.desktop --key _launch "Meta+A"
+        --group services --group steelbore-wiremix.desktop --key _launch "Meta+Ctrl+A"
       $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
-        --group services --group steelbore-bluetui.desktop --key _launch "Meta+B"
+        --group services --group steelbore-bluetui.desktop --key _launch "Meta+Ctrl+B"
       $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
         --group services --group steelbore-sound.desktop --key _launch "Meta+Shift+A"
       $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
@@ -454,10 +455,10 @@ in
         shortcut = "Meta+Shift+A";
       }}
       ${dropShortcut {
-        group = "org_kde_powerdevil";
-        key = "powerProfile";
-        shortcut = "Meta+B";
-        fresh = "Battery,Battery\\tMeta+B,Switch Power Profile";
+        group = "kwin";
+        key = "Activate Window Demanding Attention";
+        shortcut = "Meta+Ctrl+A";
+        fresh = "none,Meta+Ctrl+A,Activate Window Demanding Attention";
       }}
       $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
         --group kwin --key KrohnkiteSetMaster "none,Meta+Return,Krohnkite: Set master"

@@ -829,7 +829,7 @@ on NixOS and static-library LTO breaks without them.
 **Option:** `steelbore.hardware.bluetooth.enable`
 
 Enables BlueZ with `powerOnBoot` and `Experimental` (battery levels). Ships two memory-safe (Rust), GPL-3.0 BlueZ clients — **bluetui** (TUI, default;
-Niri `Mod+B`) and **overskride** (GTK GUI + OBEX; Niri `Mod+Shift+B`) — which
+`Mod+Ctrl+B` in every session) and **overskride** (GTK GUI + OBEX; `Mod+Shift+B` under the WMs) — which
 coexist as D-Bus clients of one `bluetoothd`. Niri has no Bluetooth applet; the
 `XF86Bluetooth` key (`steelbore-bt-toggle`) only toggles the radio via `rfkill`
 and posts a dunst notification, so these clients are what actually pair/connect
@@ -1097,7 +1097,7 @@ When Plasma is also installed, an XDG autostart override adds `NotShowIn=GNOME`
 to the native KDE Connect daemon's entry, preserving its behavior in other
 sessions while avoiding a competing daemon in GNOME.
 
-**Keybindings (`users/mj/gnome.nix`):** Super alone opens the **app grid** rather than the window overview. GNOME has no setting for this (mutter's `overlay-key` only names the key; the shell always calls `Overview.toggle()`), so the start-overlay-in-application-view extension replaces `toggle()` with `showApps()`; the Activities button and hot corner follow. `Super+D` is media-keys `search` (Settings › Keyboard › Shortcuts › Launchers › Search), which opens the overview with search focused, matching `Mod+D` under Niri, LeftWM and Margo. `Super+S` (quick settings, GNOME 50) is left at its default. `Super+A` (stock: the app grid) opens wiremix and `Super+B` bluetui, as in every session, and `Super+Shift+A` opens Settings › Sound, GNOME's own mixer. The shared keys ([`docs/keybindings.md`](docs/keybindings.md)) are added beside the stock ones: Super+Return terminal (a custom shortcut, appended to `custom-keybindings` the same way as the extension), Super+Q close, Super+F fullscreen, Super+1…9 / Super+Shift+1…9 workspaces (the "open the Nth dock app" keys give way), Super+L lock (stock), Super+Shift+C Caffeine, Super+Print window capture. The side-button workspace keys (§9.1a) are restated there with every GNOME 50 stock accelerator.
+**Keybindings (`users/mj/gnome.nix`):** Super alone opens the **app grid** rather than the window overview. GNOME has no setting for this (mutter's `overlay-key` only names the key; the shell always calls `Overview.toggle()`), so the start-overlay-in-application-view extension replaces `toggle()` with `showApps()`; the Activities button and hot corner follow. `Super+D` is media-keys `search` (Settings › Keyboard › Shortcuts › Launchers › Search), which opens the overview with search focused, matching `Mod+D` under Niri, LeftWM and Margo. `Super+A` (the app grid) and `Super+S` (quick settings, GNOME 50) are left at their defaults; `Super+A` opens the app menu in every session. `Super+Ctrl+A` opens wiremix and `Super+Ctrl+B` bluetui, as in every session, and `Super+Shift+A` / `Super+Shift+B` open Settings › Sound and › Bluetooth. The shared keys ([`docs/keybindings.md`](docs/keybindings.md)) are added beside the stock ones: Super+Return terminal (a custom shortcut, appended to `custom-keybindings` the same way as the extension), Super+Q close, Super+F fullscreen, Super+1…9 / Super+Shift+1…9 workspaces (the "open the Nth dock app" keys give way), Super+L lock (stock), Super+Shift+C Caffeine, Super+Print window capture. The side-button workspace keys (§9.1a) are restated there with every GNOME 50 stock accelerator.
 
 **Tiling:** `forge` is *the* tiling extension. `tiling-shell`, `smart-tiling` and `simple-tiling` stay commented out because they conflict with forge; re-enabling one means disabling forge first. `ollama-indicator` is also commented out.
 
@@ -1198,7 +1198,7 @@ Key bindings (Mod = Super; primary binds carry `hotkey-overlay-title`, aliases a
 
 - **Session:** `Mod+Shift+E` quit, `Mod+L` lock (gtklock), `Mod+Shift+C` Caffeine (pauses swayidle), `Mod+Shift+Slash` hotkey overlay, `Mod+Shift+U` keyring unlock (rescue — `pam_gnome_keyring` normally unlocks at login)
 - **Idle:** swayidle locks at 5 min, powers off monitors at 6 min, locks before suspend
-- **Applications:** `Mod+Return` WezTerm, `Mod+D` anyrun; `Mod+B`/`Mod+Shift+B` bluetui/overskride, `Mod+A`/`Mod+Shift+A` wiremix/pavucontrol
+- **Applications:** `Mod+Return` WezTerm, `Mod+D` anyrun; `Mod+A` rofi app menu, `Mod+Ctrl+B`/`Mod+Shift+B` bluetui/overskride, `Mod+Ctrl+A`/`Mod+Shift+A` wiremix/pavucontrol
 - **Windows:** `Mod+Q` close, `Mod+F` fullscreen, `Mod+Shift+F` maximize column, `Mod+V` / `Mod+Shift+V` floating, `Mod+O` overview
 - **Focus / move:** `Mod+Arrows` or `Mod+Alt+H/J/K/L` focus; `Mod+Ctrl+Arrows` and `Mod+Shift+H/J/K/L` move (plain `Mod+L` is gtklock); `Mod+BracketLeft/Right` consume/expel
 - **Workspaces:** `Mod+1-9` focus, `Mod+Shift+1-9` move column, `Mod+Page_Down/Up` (+`Ctrl` to move), `Mod+Tab` previous
@@ -1575,7 +1575,7 @@ Enabled by `steelbore.packages.multimedia.enable`.
 - **Audio Players (Rust):** amberol, termusic, ncspot, psst, shortwave
 - **Image Viewers (Rust):** oculante (the active `imageViewer` role — §2.6), loupe, emulsion, viu (CLI)
 - **Audio Recognition:** mousai (Rust)
-- **Audio Mixers / Output Switchers:** wiremix (Rust TUI; `Mod+A` in every session, launched in WezTerm), pavucontrol (GTK GUI; `Mod+Shift+A` under Niri and Margo, where GNOME, Plasma and COSMIC open their own sound settings) — PipeWire sink/stream routing, since Niri has no audio applet. CLI equivalents `wpctl`/`pactl` ship with the PipeWire stack.
+- **Audio Mixers / Output Switchers:** wiremix (Rust TUI; `Mod+Ctrl+A` in every session, launched in WezTerm), pavucontrol (GTK GUI; `Mod+Shift+A` under Niri, LeftWM and Margo, where GNOME, Plasma and COSMIC open their own sound settings) — PipeWire sink/stream routing, since Niri has no audio applet. CLI equivalents `wpctl`/`pactl` ship with the PipeWire stack.
 - **Processing:** rav1e (Rust), gifski (Rust), oxipng (Rust), video-trimmer (Rust), ffmpeg, imagemagick (C), exiftool (Perl)
 - **Downloaders:** yt-dlp
 

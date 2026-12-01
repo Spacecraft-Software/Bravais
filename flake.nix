@@ -775,7 +775,7 @@
           # Plasma opens Kickoff on a lone Meta tap itself; a tap remapper sending a
           # second launcher key beside it closes the menu again (constraint #55).
           assert !(machine.systemd.user.services ? escapepod-plasma-super-tap);
-          assert nixpkgs.lib.hasInfix "Meta\\tAlt+F1\\tMeta+Shift+D,Meta" shortcuts;
+          assert nixpkgs.lib.hasInfix "Meta\\tAlt+F1\\tMeta+Shift+D\\tMeta+A,Meta" shortcuts;
           checkPkgs.runCommand "mouse-workspace-nav-validate" { } ''
             ${
               escapepod.packages.${system}.default

@@ -415,9 +415,15 @@
                   (command: Execute, value: "wezterm start", modifier: ["modkey"], key: "Return"),
                   (command: Execute, value: "rlaunch", modifier: ["modkey"], key: "d"),
                   (command: Execute, value: "rofi -show drun", modifier: ["modkey", "Shift"], key: "d"),
-                  // Mod+A wiremix and Mod+B bluetui, as in every session.
-                  (command: Execute, value: "wezterm start -- wiremix", modifier: ["modkey"], key: "a"),
-                  (command: Execute, value: "wezterm start -- bluetui", modifier: ["modkey"], key: "b"),
+                  // Mod+A is the app menu too, the app-grid key GNOME and
+                  // COSMIC ship.
+                  (command: Execute, value: "rofi -show drun", modifier: ["modkey"], key: "a"),
+                  // Audio and Bluetooth, as in every session: Mod+Ctrl for the
+                  // TUI in WezTerm, Mod+Shift for the GUI.
+                  (command: Execute, value: "wezterm start -- wiremix", modifier: ["modkey", "Control"], key: "a"),
+                  (command: Execute, value: "pavucontrol", modifier: ["modkey", "Shift"], key: "a"),
+                  (command: Execute, value: "wezterm start -- bluetui", modifier: ["modkey", "Control"], key: "b"),
+                  (command: Execute, value: "overskride", modifier: ["modkey", "Shift"], key: "b"),
 
                   // Window management
                   (command: CloseWindow, value: "", modifier: ["modkey"], key: "q"),
@@ -540,9 +546,11 @@
           <b>Applications</b>
           Mod+Return            Terminal (WezTerm)
           Mod+D                 Launcher (rlaunch)
-          Mod+Shift+D           Launcher (rofi)
-          Mod+A                 Audio mixer (wiremix)
-          Mod+B                 Bluetooth (bluetui)
+          Mod+A / Mod+Shift+D   App menu (rofi)
+          Mod+Ctrl+A            Audio mixer (wiremix)
+          Mod+Shift+A           Audio mixer (pavucontrol)
+          Mod+Ctrl+B            Bluetooth (bluetui)
+          Mod+Shift+B           Bluetooth (overskride)
 
           <b>Window management</b>
           Mod+Q                 Close focused window

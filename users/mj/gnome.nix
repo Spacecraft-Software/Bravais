@@ -30,10 +30,10 @@ let
   # under Niri, LeftWM and Margo. GNOME binds neither by default.
   keyringPath = customPath "steelbore-keyring";
   shortcutsPath = customPath "steelbore-shortcuts";
-  # Super+A → wiremix and Super+B → bluetui, both in WezTerm, the audio and
-  # Bluetooth TUIs every session opens with these keys. Stock GNOME gives
-  # Super+A to the app grid, which Super alone and Super+Shift+D still open
-  # (toggle-application-view below); Super+B is unbound.
+  # Super+Ctrl+A → wiremix and Super+Ctrl+B → bluetui, both in WezTerm, the
+  # audio and Bluetooth TUIs every session opens with these keys. GNOME
+  # binds neither. Super+A stays the app grid (toggle-application-view
+  # below), the key every session now uses for it.
   wiremixPath = customPath "steelbore-wiremix";
   bluetuiPath = customPath "steelbore-bluetui";
   # Super+Shift+A → Settings' Sound page, GNOME's own mixer (devices, and
@@ -102,13 +102,13 @@ in
     ${lib.removePrefix "/" (lib.removeSuffix "/" wiremixPath)} = {
       name = "Audio Mixer (wiremix)";
       command = "wezterm start -- wiremix";
-      binding = "<Super>a";
+      binding = "<Super><Control>a";
     };
 
     ${lib.removePrefix "/" (lib.removeSuffix "/" bluetuiPath)} = {
       name = "Bluetooth (bluetui)";
       command = "wezterm start -- bluetui";
-      binding = "<Super>b";
+      binding = "<Super><Control>b";
     };
 
     ${lib.removePrefix "/" (lib.removeSuffix "/" soundPath)} = {
@@ -174,11 +174,14 @@ in
           "<Alt>Print"
           "<Super>Print"
         ];
-        # Super+Shift+D opens the app grid, as it opens the app menu in
-        # every other session; Super alone (the extension above) still
-        # does. Nothing in GNOME 50 claims it. Its stock Super+A went to the
-        # wiremix (wiremixPath above).
-        toggle-application-view = [ "<Super><Shift>d" ];
+        # Super+A (stock) and Super+Shift+D open the app grid, as they
+        # open the app menu in every other session; Super alone (the
+        # extension above) still does. Nothing in GNOME 50 claims
+        # Super+Shift+D.
+        toggle-application-view = [
+          "<Super>a"
+          "<Super><Shift>d"
+        ];
       };
 
     "org/gnome/desktop/wm/keybindings" =
