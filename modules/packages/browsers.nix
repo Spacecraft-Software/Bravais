@@ -15,13 +15,17 @@ let
   # Update procedure: run `nu pkgs/update-vendored.nu browseros` (plan 5.1) —
   # or by hand: bump version, swap the URL, then refresh the hash with
   #   nix store prefetch-file --hash-type sha256 <url>
-  browserosVersion = "0.51.0";
+  # Since 2026-10 the browser ships as "BrowserOS neo" under `browserclaw/v…`
+  # tags, and a tag can carry a newer maintenance build than its name, so the
+  # release tag is pinned beside the build's version.
+  browserosVersion = "0.52.1.1";
+  browserosTag = "browserclaw/v0.52.0";
   browseros = pkgs.appimageTools.wrapType2 {
     pname = "browseros";
     version = browserosVersion;
     src = pkgs.fetchurl {
-      url = "https://github.com/browseros-ai/BrowserOS/releases/download/v${browserosVersion}/BrowserOS_v${browserosVersion}_x64.AppImage";
-      hash = "sha256-tYbfcgg8BG4uotHMG2RjMl7Uywwxl11I4JzBQhXj578=";
+      url = "https://github.com/browseros-ai/BrowserOS/releases/download/${browserosTag}/BrowserOS_neo_v${browserosVersion}_x64.AppImage";
+      hash = "sha256-xiwFDB/Wdih7EbIDKUqwXI7mrYrvojaarb2gs34aE3k=";
     };
   };
 in

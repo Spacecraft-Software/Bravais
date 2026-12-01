@@ -33,10 +33,16 @@
 # Rewrites are textual and idempotent — review with `git diff`, commit like
 # any other change. The `rebuild` command nags monthly to run --check.
 
+# Body of $url as text. `http get --raw` yields bytes or a string depending on
+# the response's Content-Type (CodeRabbit's VERSION switched to text/plain in
+# 2026-11, and `decode utf-8` refuses a string), so normalise to bytes first.
+def http-text [url: string] {
+  http get --raw $url | into binary | decode utf-8
+}
+
 # Newest stanza for $package in a Debian Packages index → {version, sha256}.
 def apt-latest [index_url: string, package: string] {
-  http get --raw $index_url
-  | decode utf-8
+  http-text $index_url
   | split row "\n\n"
   | where {|stanza| $stanza | lines | any {|l| $l == $"Package: ($package)" } }
   | each {|stanza| {
@@ -48,13 +54,25 @@ def apt-latest [index_url: string, package: string] {
 }
 
 # Newest non-prerelease GitHub tag matching $pattern, without the leading
-# "v". The BrowserOS repo interleaves unrelated product tags (agent-server/…)
-# so /releases/latest alone is not trustworthy — filter and take the newest.
+# "v". A repo can interleave unrelated product tags, so filter rather than
+# trust /releases/latest. Says what it looked for when nothing matches,
+# instead of `get 0` failing on an empty list ("Row number too large").
 def github-latest [repo: string, pattern: string = '^v[0-9]'] {
-  http get $"https://api.github.com/repos/($repo)/releases?per_page=30"
-  | where {|r| (not $r.prerelease) and (not $r.draft) and ($r.tag_name =~ $pattern) }
-  | get 0.tag_name
-  | str replace -r '^v' ''
+  let tags = (
+    http get $"https://api.github.com/repos/($repo)/releases?per_page=30"
+    | where {|r| (not $r.prerelease) and (not $r.draft) and ($r.tag_name =~ $pattern) }
+    | get tag_name
+  )
+  if ($tags | is-empty) {
+    error make {msg: $"no release of ($repo) among its newest 30 has a tag matching ($pattern)"}
+  }
+  $tags | first | str replace -r '^v' ''
+}
+
+# A dotted version as a string that sorts numerically: each part zero-padded,
+# so 0.52.1.1 sorts after 0.52.1 and 0.100 after 0.99.
+def version-key [v: string] {
+  $v | split row "." | each {|p| $p | fill -a right -c "0" -w 8 } | str join "."
 }
 
 # Download $url into the store and return its SRI hash (sha256-…).
@@ -303,16 +321,39 @@ def up-obscura [check: bool] {
   {package: "obscura", current: $cur, latest: $latest, action: "updated"}
 }
 
+# The browser ships as "BrowserOS neo" under `browserclaw/v…` tags since
+# 2026-10 (the plain `v…` tags stopped at 0.51.0), in a repo that also releases
+# agent-server, claw-server, ext-* and claw-onboard. A tag can also carry a
+# newer maintenance build than its own name (browserclaw/v0.52.0 ships
+# 0.52.1.1), so the version comes from the AppImage's file name, and the tag
+# is pinned beside it.
 def up-browseros [check: bool] {
   let file = "modules/packages/browsers.nix"
+  let repo = "browseros-ai/BrowserOS"
   let cur = (extract $file 'browserosVersion = "(?<x>[^"]+)"')
-  let latest = (github-latest "browseros-ai/BrowserOS")
+  let cur_tag = (extract $file 'browserosTag = "(?<x>[^"]+)"')
+  let builds = (
+    http get $"https://api.github.com/repos/($repo)/releases?per_page=100"
+    | where {|r| (not $r.prerelease) and (not $r.draft) }
+    | each {|r|
+        $r.assets.name
+        | parse -r '^BrowserOS_neo_v(?<version>[0-9][0-9.]*)_x64\.AppImage$'
+        | insert tag $r.tag_name
+      }
+    | flatten
+  )
+  if ($builds | is-empty) {
+    error make {msg: $"no BrowserOS_neo_v<version>_x64.AppImage among the newest 100 releases of ($repo) -- the asset name changed again"}
+  }
+  let newest = ($builds | sort-by {|b| version-key $b.version } | last)
+  let latest = $newest.version
   let result = (update-one "browseros" $file $cur $latest $check {||
     [
       {from: $'browserosVersion = "($cur)";', to: $'browserosVersion = "($latest)";'}
+      {from: $'browserosTag = "($cur_tag)";', to: $'browserosTag = "($newest.tag)";'}
       {
         from: (extract $file 'hash = "(?<x>sha256-[^"]+)"')
-        to: (prefetch-sri $"https://github.com/browseros-ai/BrowserOS/releases/download/v($latest)/BrowserOS_v($latest)_x64.AppImage")
+        to: (prefetch-sri $"https://github.com/($repo)/releases/download/($newest.tag)/BrowserOS_neo_v($latest)_x64.AppImage")
       }
     ]
   })
@@ -331,7 +372,7 @@ def up-coderabbit [check: bool] {
   let file = "pkgs/coderabbit-cli/package.nix"
   let base = "https://cli.coderabbit.ai/releases"
   let cur = (extract $file 'version = "(?<x>[^"]+)"')
-  let latest = (http get --raw $"($base)/latest/VERSION" | decode utf-8 | str trim)
+  let latest = (http-text $"($base)/latest/VERSION" | str trim)
   update-one "coderabbit-cli" $file $cur $latest $check {||
     [
       {from: $'version = "($cur)";', to: $'version = "($latest)";'}
