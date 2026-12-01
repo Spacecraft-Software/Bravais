@@ -150,9 +150,10 @@ in
       bind = super,Return,spawn,wezterm start
       bind = super,d,spawn,anyrun
       bind = super+shift,d,spawn,rofi -show drun
-      bind = super,b,spawn,wezterm start -- bluetui
+      bind = super,a,spawn,rofi -show drun
+      bind = super+ctrl,b,spawn,wezterm start -- bluetui
       bind = super+shift,b,spawn,overskride
-      bind = super,a,spawn,wezterm start -- wiremix
+      bind = super+ctrl,a,spawn,wezterm start -- wiremix
       bind = super+shift,a,spawn,pavucontrol
 
       # ── Windows ───────────────────────────────────────────────────────────

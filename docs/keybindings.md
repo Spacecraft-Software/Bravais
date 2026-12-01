@@ -19,7 +19,7 @@ they disagreed with each other. "Super", "Meta" and "Mod" are the same key.
 COSMIC is installed too but keeps its own defaults, which already share most of
 these keys; `users/mj/desktop-theme.nix` adds the few it lacks (Super+D,
 Super+Space, Super+Shift+C, Super+Shift+D, Super+L (lock), Super+F (fullscreen), Super+Shift+F (maximize), F9, Super+Shift+E
-(log out), Super+Shift+U (keyring), Super+Shift+/ (Keyboard settings), Super+A / Super+B (wiremix, bluetui), Super+Shift+A / Super+Shift+B (Sound and Bluetooth settings), and Super+Return for
+(log out), Super+Shift+U (keyring), Super+Shift+/ (Keyboard settings), Super+Ctrl+A / Super+Ctrl+B (wiremix, bluetui), Super+Shift+A / Super+Shift+B (Sound and Bluetooth settings), and Super+Return for
 WezTerm).
 
 ## The shared keys
@@ -27,9 +27,9 @@ WezTerm).
 | Action | Key | Notes |
 |---|---|---|
 | Launcher / search | Super+D | GNOME: overview search. Plasma: KRunner. WMs: anyrun / rlaunch (LeftWM Mod+Shift+D: rofi) |
-| App grid / menu | Super alone · Super+Shift+D | GNOME (app grid), Plasma (Kickoff) and COSMIC (App Library) take both; the WMs have Super+Shift+D only (rofi drun). GNOME's and COSMIC's stock Super+A went to wiremix |
-| Audio mixer | Super+A = wiremix · Super+Shift+A = GUI mixer | wiremix in WezTerm everywhere. Super+Shift+A: pavucontrol under Niri and Margo; GNOME, Plasma and COSMIC open their own Sound / Audio settings page. LeftWM has no Super+Shift+A. Plasma's hand-set activity keys (Meta+A, Meta+Shift+A) are cleared |
-| Bluetooth | Super+B = bluetui · Super+Shift+B = GUI | bluetui in WezTerm everywhere. Super+Shift+B: overskride under Niri and Margo; GNOME, Plasma and COSMIC open their own Bluetooth settings page. LeftWM has no Super+Shift+B. Plasma's Switch Power Profile keeps its Battery key; COSMIC's stock Super+B (web browser) is gone |
+| App grid / menu | Super alone · Super+A · Super+Shift+D | GNOME (app grid), Plasma (Kickoff) and COSMIC (App Library) take all three; Super+A is GNOME's and COSMIC's stock key. The WMs have Super+A and Super+Shift+D (rofi drun) |
+| Audio mixer | Super+Ctrl+A = wiremix · Super+Shift+A = GUI mixer | wiremix in WezTerm everywhere. Super+Shift+A: pavucontrol under the WMs; GNOME, Plasma and COSMIC open their own Sound / Audio settings page. Plasma: KWin's Activate Window Demanding Attention gives up Meta+Ctrl+A, and the hand-set activity keys (Meta+A, Meta+Shift+A) are cleared |
+| Bluetooth | Super+Ctrl+B = bluetui · Super+Shift+B = GUI | bluetui in WezTerm everywhere. Super+Shift+B: overskride under the WMs; GNOME, Plasma and COSMIC open their own Bluetooth settings page. Super+B keeps each desktop's stock action (COSMIC: web browser; Plasma: Switch Power Profile) |
 | Terminal | Super+Return | WezTerm everywhere, COSMIC included. Plasma's Ctrl+Alt+T still opens Konsole; COSMIC's Super+T still opens COSMIC Terminal |
 | Close window | Super+Q | Alt+F4 still works in GNOME and Plasma |
 | Fullscreen | Super+F | |
