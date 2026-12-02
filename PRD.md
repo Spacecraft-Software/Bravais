@@ -359,7 +359,7 @@ Every active input declared in `flake.nix` (commented-out inputs — `adit`, `ki
 | `mcp-servers`            | `github:Spacecraft-Software/mcp-servers`               | `nixpkgs-unstable` | `mcpctl` — generates and deploys each MCP host's config |
 | `vacuum`                 | `github:Spacecraft-Software/Vacuum`                    | `nixpkgs-unstable` | Disk-space recovery CLI + TUI (binary only; config in `users/mj/apps.nix`) |
 | `engram`                 | `github:Spacecraft-Software/Engram`                    | `nixpkgs-unstable` | Shared chat memory (CLI + MCP server), resolved by bare name on PATH (CONSTRAINTS.md #23) |
-| `pathfinder`             | `github:Spacecraft-Software/Pathfinder`                | `nixpkgs`          | jq 1.8.1-compatible jq with its own engine (no jaq since 0.2.0); follows stable |
+| `pathfinder`             | `github:Spacecraft-Software/Pathfinder`                | `nixpkgs`          | jq 1.8.1-compatible jq on its own engine (forked from jaq's, run in process; no separate jaq since 0.2.0); follows stable |
 
 **Why `github:` rather than local `git+file://` / `path:` for first-party inputs:** a `path:` input is content-addressed and drifts its NAR hash on every source edit (CONSTRAINTS.md #10), and a `git+file:///spacecraft-software/…` URL resolves on exactly one machine — CI, a fresh clone and the Copilot coding agent could not evaluate the flake. The consequence is that `github:` sees **pushed** content only: a change to `mcp-servers`, `vacuum` or `engram` must be committed *and* pushed before `nix flake update <input>` can pick it up.
 
@@ -2220,7 +2220,7 @@ isolation and the `obscura` bumper are in the `vendored-binaries` skill.
 | `mcpctl` — deploys MCP host configs from `mcp.toml` | `mcp-servers` input | `home.packages` (writes into `$HOME`) |
 | `vacuum` — disk-space recovery | `vacuum` input | `home.packages` |
 | `engram` — shared chat memory | `engram` input | `home.packages`; `ENGRAM_DB` in `users/mj/shell.nix` |
-| `pathfinder` — `jq` for mj (jq 1.8.1-compatible, its own engine) | `pathfinder` input | `home.packages` (`pathfinder-jq`) |
+| `pathfinder` — `jq` for mj (jq 1.8.1-compatible, its own engine forked from jaq's) | `pathfinder` input | `home.packages` (`pathfinder-jq`) |
 
 MCP hosts resolve servers **by bare name on PATH**, so they stay Nix-provided, and
 Engram needs an explicit `--db` (CONSTRAINTS.md #23). First-party inputs are
