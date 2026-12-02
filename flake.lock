@@ -386,11 +386,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1793553529,
-        "narHash": "sha256-wMEtSpKthSE0CQ4PJSC9taSKIGcbrYMfGAUoOLcLwEY=",
+        "lastModified": 1796208107,
+        "narHash": "sha256-riVEAnAQFIKtapi6qKJgZyH33hEW4UH7dtZ7joOug9A=",
         "owner": "Spacecraft-Software",
         "repo": "Pathfinder",
-        "rev": "ffe21807e5446e5a4d7c87518ebcbf4983530169",
+        "rev": "eb3da62bad41d736d6dfbf30d060b778636262f4",
         "type": "github"
       },
       "original": {
