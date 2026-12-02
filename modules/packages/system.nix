@@ -63,8 +63,8 @@
         # Text Processing (Rust preferred)
         jaq # Rust — jq replacement
         # No C jq: for mj, `jq` is Pathfinder (users/mj/home.nix, pathfinder-jq),
-        # a jq-compatible shim over jaq. Pathfinder ships no `jaq` command (it
-        # execs its own pinned jaq by store path), so jaq above stays.
+        # a jq 1.8.1-compatible jq with its own engine (no jaq inside since
+        # 0.2.0). It ships no `jaq` command, so jaq above stays.
         teip # Rust — Masking tool
         htmlq # Rust — HTML selector
         skim # Rust — Fuzzy finder

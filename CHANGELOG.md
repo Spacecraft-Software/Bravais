@@ -68,6 +68,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **`pathfinder` bumped to 0.2.0.** `jq` is now Pathfinder's own engine,
+  with no jaq inside: jq 1.8.1's answers to the last bit for its math
+  builtins (glibc 2.39's libm), regular expressions (Oniguruma, its retry
+  limit included), time builtins and number printing, and updates of
+  several paths as jq makes them. Pathfinder still ships no `jaq` command,
+  so the system jaq stays.
 - **`construct` bumped so Antigravity reviews default to Gemini 4 Hydrogen.**
   The `spacecraft-coding-orchestrator` skill now sends routine reviews to
   `gemini-4-hydrogen-medium` and keeps Gemini 4 Carbon for security-relevant
