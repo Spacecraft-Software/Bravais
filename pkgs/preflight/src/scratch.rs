@@ -58,6 +58,7 @@ impl Health {
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Entry {
     options: String,
+    fstype: String,
     source: String,
     super_options: String,
 }
@@ -110,13 +111,14 @@ fn parse(line: &str) -> Option<(String, Entry)> {
     let at = unescape(l.nth(4)?);
     let options = l.next()?.to_owned();
     let mut r = right.split(' ');
-    let _fstype = r.next()?;
+    let fstype = r.next()?.to_owned();
     let source = unescape(r.next()?);
     let super_options = r.next().unwrap_or_default().to_owned();
     Some((
         at,
         Entry {
             options,
+            fstype,
             source,
             super_options,
         },
@@ -176,16 +178,22 @@ fn classify(
              (usually the build drive disconnecting)"
         ));
     }
-    if let Some(file) = backing(&e.source) {
-        // The kernel marks an unlinked backing file; a vanished drive leaves a
-        // path that no longer resolves (it is relative to the dead mount).
-        let path = file.strip_suffix(" (deleted)").unwrap_or(&file);
-        if file.ends_with(" (deleted)") || !exists(path) {
-            return Health::Broken(format!(
-                "{PATH} is a loop over {path}, which no longer exists: the build drive \
-                 was disconnected and the old image is still attached"
-            ));
-        }
+    // Anything mounted here other than a loop image is not the build drive:
+    // a stray tmpfs would put a 50 GiB build in RAM.
+    let Some(file) = backing(&e.source) else {
+        return Health::Broken(format!(
+            "{PATH} has {} from {} mounted, not the build drive's loop image",
+            e.fstype, e.source
+        ));
+    };
+    // The kernel marks an unlinked backing file; a vanished drive leaves a
+    // path that no longer resolves (it is relative to the dead mount).
+    let path = file.strip_suffix(" (deleted)").unwrap_or(&file);
+    if file.ends_with(" (deleted)") || !exists(path) {
+        return Health::Broken(format!(
+            "{PATH} is a loop over {path}, which no longer exists: the build drive \
+             was disconnected and the old image is still attached"
+        ));
     }
     Health::Mounted
 }
@@ -229,6 +237,15 @@ mod tests {
         let e = find(info, PATH);
         assert!(
             matches!(classify(e.as_ref(), loop0, |_| true), Health::Broken(m) if m.contains("read-only"))
+        );
+    }
+
+    #[test]
+    fn a_mount_that_is_not_a_loop_image_is_broken() {
+        let info = "530 22 0:99 / /mnt/nix-tmp rw,relatime - tmpfs tmpfs rw,size=8g\n";
+        let e = find(info, PATH);
+        assert!(
+            matches!(classify(e.as_ref(), |_| None, |_| true), Health::Broken(m) if m.contains("tmpfs"))
         );
     }
 

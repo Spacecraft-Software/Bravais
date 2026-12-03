@@ -568,6 +568,9 @@ if scratch=$(findmnt -no SOURCE,OPTIONS --mountpoint /mnt/nix-tmp 2>/dev/null); 
                     scratch_why="/mnt/nix-tmp is a loop over $bf_path, which no longer exists"
                 fi
             fi ;;
+        *)
+            [ -n "$scratch_why" ] ||
+                scratch_why="/mnt/nix-tmp has $scratch_src mounted, not the build drive's loop image" ;;
     esac
 fi
 if [ -n "$scratch_why" ]; then

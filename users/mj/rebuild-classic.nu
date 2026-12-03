@@ -545,7 +545,9 @@ def rebuild-classic [topic?: string, --dry, --no-sync, --branch (-b): string, --
       if ($bf != "") and (($bf | str ends-with " (deleted)") or (not ($bf_path | path exists))) {
         $"/mnt/nix-tmp is a loop over ($bf_path), which no longer exists"
       } else { "" }
-    } else { "" }
+    } else {
+      $"/mnt/nix-tmp has ($src) mounted, not the build drive's loop image"
+    }
     if $why != "" {
       error make { msg: $"($why); fix: sudo systemctl restart nix-tmp-loop.service" }
     }
