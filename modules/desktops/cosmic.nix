@@ -134,7 +134,9 @@ in
     # wing of the top panel's plugin list. Only an id that is missing is
     # added, so every other applet the user placed (Settings → Desktop →
     # Panel) stays where it is; removing the banner there lasts until the next
-    # rebuild. cosmic-panel watches the file and reloads it live. The file is
+    # rebuild. cosmic-panel 1.2 does not pick an applet-list change up live
+    # (pop-os/cosmic-panel#674), so the banner appears at the next login, or
+    # at once after `pkill cosmic-panel` (cosmic-session restarts it). The file is
     # RON as cosmic-config writes it, `Some(([` on its own first line; any
     # other shape (no config yet, an empty left wing) is left alone rather
     # than guessed at — add the applet by hand there. (Set below, inside the
