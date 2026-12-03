@@ -147,7 +147,11 @@ in
           # mean "fixed", so only a genuine failure is worth reporting.
           ${pkgs.e2fsprogs}/bin/e2fsck -p "${imgPath}" || \
             echo "nix-tmp: e2fsck returned $? for ${imgPath}; mounting anyway" >&2
-          ${pkgs.util-linux}/bin/mount -o loop "${imgPath}" "${mountAt}"
+          # nosuid,nodev: the image sits on a user-writable drive and this
+          # unit mounts whatever image is there, so a crafted one must not
+          # carry a setuid binary or a device node into a root mount. Not
+          # noexec: builds run their own scripts (./configure) from here.
+          ${pkgs.util-linux}/bin/mount -o loop,nosuid,nodev "${imgPath}" "${mountAt}"
         fi
         ${pkgs.coreutils}/bin/chmod 0755 "${mountAt}"
       '';

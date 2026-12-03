@@ -560,7 +560,7 @@ if scratch=$(findmnt -no SOURCE,OPTIONS --mountpoint /mnt/nix-tmp 2>/dev/null); 
             scratch_why="/mnt/nix-tmp is read-only (I/O errors, usually the build drive disconnecting)" ;;
     esac
     case $scratch_src in
-        /dev/loop*)
+        /dev/loop[0-9]*)
             if [ -z "$scratch_why" ] &&
                 bf=$(cat "/sys/block/${scratch_src#/dev/}/loop/backing_file" 2>/dev/null); then
                 bf_path=${bf% (deleted)}

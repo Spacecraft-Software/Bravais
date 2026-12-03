@@ -506,9 +506,14 @@ fn build_scratch(r: &mut Runner, opts: Options) -> Option<scratch::Health> {
     }
     // The restart fails, harmlessly, when the drive is gone: the stop half
     // has already unmounted the dead image. The re-check decides.
-    let mut restart = r.privileged("systemctl");
+    // Absolute: doas keeps the caller's PATH.
+    let mut restart = r.privileged("/run/current-system/sw/bin/systemctl");
     restart.args(["restart", scratch::UNIT]);
-    let _ = crate::ui::run_logged(&mut restart, None, r.notify, None);
+    // With the prompt handling every privileged step gets: the sudo
+    // timestamp may have expired during the steps before this one.
+    let auth = auth_label_for("build-scratch", &restart);
+    let auth_ref = auth.as_ref().map(|(s, d)| (*s, d.as_str()));
+    let _ = crate::ui::run_logged(&mut restart, auth_ref, r.notify, None);
     let after = scratch::check();
     if let scratch::Health::Broken(still) = &after {
         r.record(

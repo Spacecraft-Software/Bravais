@@ -836,6 +836,9 @@ fn wait_guarded(
     // The watchdog's reason, when it fired, and whether SIGTERM followed.
     let mut fired: Option<(String, Instant)> = None;
     let mut termed = false;
+    // Set once the child refuses our signals (`doas` runs it as root): stop
+    // escalating and wait; Nix's max-silent-time ends a build that hangs.
+    let mut unsignalable = false;
     loop {
         if let Some(status) = child.try_wait()? {
             return Ok((status, fired.map(|(why, _)| why)));
@@ -850,19 +853,20 @@ fn wait_guarded(
                     if last_watch.elapsed() >= crate::scratch::WATCH_EVERY {
                         last_watch = Instant::now();
                         if let Some(why) = watch() {
-                            stop_child(&child, rustix::process::Signal::INT);
+                            unsignalable = !stop_child(&child, rustix::process::Signal::INT);
                             fired = Some((why, Instant::now()));
                         }
                     }
                 }
             }
+            Some(_) if unsignalable => {}
             Some((_, at)) => {
                 let since = at.elapsed();
                 if since >= STOP_GRACE * 2 {
-                    let _ = child.kill();
+                    unsignalable = child.kill().is_err();
                 } else if since >= STOP_GRACE && !termed {
                     termed = true;
-                    stop_child(&child, rustix::process::Signal::TERM);
+                    unsignalable = !stop_child(&child, rustix::process::Signal::TERM);
                 }
             }
         }
@@ -871,15 +875,13 @@ fn wait_guarded(
 }
 
 /// Ask a child to stop the way a terminal would: SIGINT first, so `sudo`
-/// relays it to `nixos-rebuild` and Nix cleans up its build. A child we may
-/// not signal (`doas` runs the command with root's real uid) gets the
-/// Ctrl-C treatment instead -- SIGINT to the whole process group, which
-/// ends this run too, through the same summary as a Ctrl-C.
-fn stop_child(child: &std::process::Child, sig: rustix::process::Signal) {
-    use rustix::process::{kill_current_process_group, kill_process, Pid};
-    if kill_process(Pid::from_child(child), sig).is_err() {
-        let _ = kill_current_process_group(rustix::process::Signal::INT);
-    }
+/// relays it to `nixos-rebuild` and Nix cleans up its build. Only the child
+/// is ever signalled, never a process group (which could be an agent
+/// harness's). `false` when the child refuses: `doas` runs the command with
+/// root's real uid, so it cannot be signalled from here at all.
+fn stop_child(child: &std::process::Child, sig: rustix::process::Signal) -> bool {
+    use rustix::process::{kill_process, Pid};
+    kill_process(Pid::from_child(child), sig).is_ok()
 }
 
 fn abort_requested() -> bool {

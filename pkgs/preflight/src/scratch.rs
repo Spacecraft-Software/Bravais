@@ -150,8 +150,11 @@ fn unescape(s: &str) -> String {
 /// The file behind `/dev/loopN`, from sysfs. `None` for anything that is not a
 /// loop device, or when the kernel does not say.
 fn backing_file(source: &str) -> Option<String> {
+    // Only `loop` + digits: whoever creates a mount picks its source string,
+    // and it is about to become part of a path.
     let dev = source.strip_prefix("/dev/")?;
-    if !dev.starts_with("loop") {
+    let n = dev.strip_prefix("loop")?;
+    if n.is_empty() || !n.bytes().all(|b| b.is_ascii_digit()) {
         return None;
     }
     let raw = std::fs::read_to_string(format!("/sys/block/{dev}/loop/backing_file")).ok()?;
