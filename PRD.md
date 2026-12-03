@@ -1086,7 +1086,9 @@ Margo's top-left hot corner opens the overview (`hot_corner_top_left = toggle_ov
 **Services:** `services.xserver.enable = true`; `services.desktopManager.gnome.enable = true`; `services.displayManager.gdm.enable = lib.mkDefault false` (greetd used instead). GNOME 50 is always Wayland, so `gdm.wayland` is no longer set.
 
 **Extensions:**
-  caffeine, just-perfection, window-gestures (where available), wayland-or-x11, toggler, vim-alt-tab, open-bar, tweaks-in-system-menu, launcher, window-title-is-back, yakuake, forge, warp-toggle, resource-monitor, start-overlay-in-application-view, gsconnect
+  caffeine, just-perfection, toggler, vim-alt-tab, tweaks-in-system-menu, yakuake, warp-toggle, resource-monitor, start-overlay-in-application-view, gsconnect
+
+Only extensions whose `metadata.json` lists the GNOME release in use are installed: GNOME refuses to load any other. forge, launcher, open-bar, wayland-or-x11, window-gestures and window-title-is-back were removed on 2026-12-03 for declaring GNOME 49 at most.
 
 Installed is not enabled: GNOME loads only the UUIDs in `org.gnome.shell enabled-extensions`, which Extension Manager edits. Bravais enables exactly one itself, start-overlay-in-application-view, by appending its UUID to that list on activation (`users/mj/gnome.nix`), so the rest of the list stays the user's.
 
@@ -1099,7 +1101,7 @@ sessions while avoiding a competing daemon in GNOME.
 
 **Keybindings (`users/mj/gnome.nix`):** Super alone opens the **app grid** rather than the window overview. GNOME has no setting for this (mutter's `overlay-key` only names the key; the shell always calls `Overview.toggle()`), so the start-overlay-in-application-view extension replaces `toggle()` with `showApps()`; the Activities button and hot corner follow. `Super+D` is media-keys `search` (Settings › Keyboard › Shortcuts › Launchers › Search), which opens the overview with search focused, matching `Mod+D` under Niri, LeftWM and Margo. `Super+A` (the app grid) and `Super+S` (quick settings, GNOME 50) are left at their defaults; `Super+A` opens the app menu in every session. `Super+Ctrl+A` opens wiremix and `Super+Ctrl+B` bluetui, as in every session, and `Super+Shift+A` / `Super+Shift+B` open Settings › Sound and › Bluetooth. The shared keys ([`docs/keybindings.md`](docs/keybindings.md)) are added beside the stock ones: Super+Return terminal (a custom shortcut, appended to `custom-keybindings` the same way as the extension), Super+Q close, Super+F fullscreen, Super+1…9 / Super+Shift+1…9 workspaces (the "open the Nth dock app" keys give way), Super+L lock (stock), Super+Shift+C Caffeine, Super+Print window capture. The side-button workspace keys (§9.1a) are restated there with every GNOME 50 stock accelerator.
 
-**Tiling:** `forge` is *the* tiling extension. `tiling-shell`, `smart-tiling` and `simple-tiling` stay commented out because they conflict with forge; re-enabling one means disabling forge first. `ollama-indicator` is also commented out.
+**Tiling:** none is installed since forge (GNOME 49 at most) was removed. `tiling-shell`, `smart-tiling` and `simple-tiling` stay commented out because they overlap one another; enable at most one. `ollama-indicator` is also commented out.
 
 **Utilities:** gnome-tweaks, dconf-editor, gnome-extension-manager, gnome-browser-connector. Firefox gets the system Mozilla manifest from the GNOME module; `users/mj/browser-integration.nix` registers Chrome, Brave, Edge and Opera (Flatpak) through a relay calling the D-Bus-activated `org.gnome.BrowserConnector.FlatpakIntegrator.Link` host service (`talk` permission in `modules/packages/flatpak.nix`), and BrowserOS directly.
 
@@ -2109,7 +2111,7 @@ All five sessions are enabled together in `hosts/common.nix` (`steelbore.desktop
 
 | Desktop | Protocol | Bar                          | Launcher                                | Notification         | Lock                              |
 |---------|----------|------------------------------|-----------------------------------------|----------------------|-----------------------------------|
-| GNOME   | Wayland  | GNOME Shell (+ `open-bar` ext.) | GNOME Shell (+ `launcher` ext.)      | GNOME Shell          | upstream (GNOME Shell)            |
+| GNOME   | Wayland  | GNOME Shell                     | GNOME Shell                          | GNOME Shell          | upstream (GNOME Shell)            |
 | COSMIC  | Wayland  | COSMIC Panel                 | cosmic-launcher                         | cosmic-notifications | upstream (COSMIC)                 |
 | Plasma 6| Wayland  | Plasma Panel                 | KRunner                                 | KDE Notifications    | upstream (Plasma)                 |
 | Niri    | Wayland  | eww                          | anyrun (`Mod+D`)                        | dunst                | gtklock + swayidle                |
@@ -2120,7 +2122,7 @@ Notes:
 - **Niri and LeftWM share a stack where it is cross-platform** — eww and dunst — and use Wayland-only tools (anyrun, gtklock, swayidle, swayosd, xwayland-satellite) where the X11 alternatives do not apply (`modules/desktops/niri.nix`). Niri starts the bar and notifier from `spawn-at-startup` in `users/mj/niri.nix` (`eww open bar`, `dunst`); LeftWM starts picom, dunst, the eww daemon and the bar (from `~/.config/eww-leftwm`) in its theme's `up` script (`modules/desktops/leftwm.nix`), which runs once LeftWM is managing the display. The session wrapper that launches LeftWM is `leftwm-session-inner` in `modules/login/default.nix`.
 - **Two eww configs, kept in step:** Niri's lives in `users/mj/eww.nix` (`~/.config/eww`), LeftWM's under `~/.config/eww-leftwm` in `modules/desktops/leftwm.nix` so the two never collide. Both draw their hardware indicators from `steelbore-beacon` (CONSTRAINTS.md #25) and obey the `eww.scss` comment rule (CONSTRAINTS.md #26).
 - **WezTerm is the default terminal** (`Mod+Return`) across every Bravais desktop; LeftWM uses its X11 backend, while Rio renders blank under startx-spawned Xorg.
-- COSMIC, Plasma and GNOME keep their upstream shell components (panel, launcher, notifications, lock). Bravais adds explicit per-DE portal routing plus a package set per module: GNOME's extension set (incl. forge tiling) in `modules/desktops/gnome.nix`, and Plasma's krohnkite tiling, KWallet tools and ksshaskpass in `modules/desktops/plasma.nix`.
+- COSMIC, Plasma and GNOME keep their upstream shell components (panel, launcher, notifications, lock). Bravais adds explicit per-DE portal routing plus a package set per module: GNOME's extension set in `modules/desktops/gnome.nix`, and Plasma's krohnkite tiling, KWallet tools and ksshaskpass in `modules/desktops/plasma.nix`.
 
 ---
 
