@@ -44,4 +44,22 @@
   # No kernel-module lists here — one owner per fact: machine-scan facts
   # (initrd modules) live in the generated hosts/<machine>/hardware.nix;
   # vendor modules (kvm-intel) live in modules/hardware/intel.nix.
+
+  # Checkers for the removable-media filesystems this machine meets, so a
+  # dirty drive can be repaired on the spot (and GNOME Disks' "Check
+  # Filesystem", which udisks2 runs through these, appears for them). ext2/3/4
+  # and FAT are already present: NixOS adds the checker for every filesystem
+  # in `fileSystems` (root and the ESP). These options only install the tools
+  # (`system.fsPackages`); udisks2 still mounts both with the kernel drivers.
+  #   exfat — exfatprogs (C): fsck.exfat, mkfs.exfat. The Expansion drive
+  #           holding the Nix build scratch is exFAT, and every unclean
+  #           unplug leaves it dirty (constraint #59).
+  #   ntfs  — ntfs3g (C): ntfsfix, mkfs.ntfs. External drives (Seagate's
+  #           included) ship NTFS; ntfsfix clears the dirty flag and repairs
+  #           basic damage — there is no full NTFS fsck on Linux.
+  # No Rust implementation of either exists to prefer.
+  boot.supportedFilesystems = {
+    exfat = true;
+    ntfs = true;
+  };
 }
