@@ -139,6 +139,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A stalled download no longer hangs a rebuild for hours.** All three
+  rebuild paths now pass `--option max-silent-time 1800` to
+  `nixos-rebuild`, so Nix kills a build that prints nothing for 30
+  minutes. A cargo-vendor fetch stuck on a dead connection held a
+  `--full-update` switch open for over three hours with no CPU use.
+
 - **`orca-ide` works in other terminals again.** Orca could not register its
   CLI because appimage-run swallows the `--appimage-extract` it relies on, so
   settings showed "Could not extract the Orca AppImage" and the launcher

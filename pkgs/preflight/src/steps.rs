@@ -39,6 +39,11 @@ use crate::progress;
 pub const FLAKE_DIR: &str = "/spacecraft-software/bravais";
 pub const HOST: &str = "steelbore-thinkpad";
 
+/// Seconds a build may print nothing before Nix kills it (`max-silent-time`).
+/// Every real compile in the closure prints well inside this; a hung
+/// download prints nothing at all.
+const MAX_SILENT_TIME: &str = "1800";
+
 /// The input `--skills-only` bumps.
 ///
 /// Skills come from `construct` and nothing else, so bumping the other inputs
@@ -182,6 +187,10 @@ impl Runner {
             .args(["--flake", &format!(".#{HOST}")])
             // nixos-rebuild-ng rejects nix's --no-warn-dirty passthrough.
             .args(["--option", "warn-dirty", "false"])
+            // Kill a build that prints nothing for this long: a fetcher stuck
+            // on a stalled download (no read timeout) otherwise holds the
+            // switch open indefinitely (2026-12-03, margo's cargo vendor).
+            .args(["--option", "max-silent-time", MAX_SILENT_TIME])
             .current_dir(FLAKE_DIR);
         if trace {
             cmd.args(["--show-trace", "--verbose"]);
@@ -1316,6 +1325,9 @@ mod auth_tests {
                 "--option",
                 "warn-dirty",
                 "false",
+                "--option",
+                "max-silent-time",
+                MAX_SILENT_TIME,
                 "--show-trace",
                 "--verbose"
             ]

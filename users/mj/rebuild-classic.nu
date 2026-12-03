@@ -533,8 +533,10 @@ def rebuild-classic [topic?: string, --dry, --no-sync, --branch (-b): string, --
   # the local flake eval (also set declaratively via nix.settings.warn-dirty;
   # this covers the rebuild run before that lands in /etc/nix/nix.conf).
   # nixos-rebuild-ng rejects nix's --no-warn-dirty passthrough, so use the
-  # forwarded --option form it does accept.
-  let extra = (["--option" "warn-dirty" "false"] | append (if $trace { ["--show-trace" "--verbose"] } else { [] }))
+  # forwarded --option form it does accept. max-silent-time kills a build
+  # that prints nothing for 30 minutes — a fetcher stuck on a stalled
+  # download otherwise holds the switch open indefinitely.
+  let extra = (["--option" "warn-dirty" "false" "--option" "max-silent-time" "1800"] | append (if $trace { ["--show-trace" "--verbose"] } else { [] }))
   if $dry {
     nixos-rebuild dry-build --flake .#steelbore-thinkpad ...$extra
   } else {
