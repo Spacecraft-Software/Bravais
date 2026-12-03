@@ -105,6 +105,7 @@ This document tracks the implementation status of the Bravais NixOS distribution
 - [✓] Configure XDG portals (gnome, gtk)
 - [✓] Shared keys from `docs/keybindings.md` beside GNOME's own (terminal, close, fullscreen, workspaces 1–9, lock, Caffeine, window capture)
 - [✓] Super alone opens the app grid (start-overlay-in-application-view, enabled by appending to `enabled-extensions`); `Super+D` opens search (`users/mj/gnome.nix`)
+- [✓] Identity banner in the top bar: in-tree extension `pkgs/steelbore-gnome-banner` (logo + `STEELBORE OS :: BRAVAIS` right of Activities), enabled the same way
 - [✓] Exclude bloatware (Tour, Music, Epiphany, Geary, Totem)
 
 ### COSMIC (`cosmic.nix`)

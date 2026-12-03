@@ -76,6 +76,9 @@
       gnomeExtensions.resource-monitor
       # Super alone opens the app grid; enabled from users/mj/gnome.nix.
       gnomeExtensions.start-overlay-in-application-view
+      # The identity banner beside the logo in the top bar, as the eww bars
+      # and Plasma's launcher show it; enabled from users/mj/gnome.nix.
+      (import ../../pkgs { inherit pkgs; }).steelbore-gnome-banner
     ];
 
     # Portal routing — NixOS's services.desktopManager.gnome.enable already

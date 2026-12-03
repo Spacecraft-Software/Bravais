@@ -1087,11 +1087,11 @@ Margo's top-left hot corner opens the overview (`hot_corner_top_left = toggle_ov
 **Services:** `services.xserver.enable = true`; `services.desktopManager.gnome.enable = true`; `services.displayManager.gdm.enable = lib.mkDefault false` (greetd used instead). GNOME 50 is always Wayland, so `gdm.wayland` is no longer set.
 
 **Extensions:**
-  caffeine, just-perfection, toggler, vim-alt-tab, tweaks-in-system-menu, yakuake, warp-toggle, resource-monitor, start-overlay-in-application-view, gsconnect
+  caffeine, just-perfection, toggler, vim-alt-tab, tweaks-in-system-menu, yakuake, warp-toggle, resource-monitor, start-overlay-in-application-view, gsconnect, and the in-tree steelbore-gnome-banner (`pkgs/steelbore-gnome-banner`)
 
 On the stable channel (GNOME 50), only extensions whose `metadata.json` lists that release are installed: GNOME refuses to load any other. The unstable channel (GNOME 51) is not held to this yet — toggler, vim-alt-tab, warp-toggle, resource-monitor and start-overlay-in-application-view still declare 50 at most there. forge, launcher, open-bar, wayland-or-x11, window-gestures and window-title-is-back were removed on 2026-12-03 for declaring GNOME 49 at most.
 
-Installed is not enabled: GNOME loads only the UUIDs in `org.gnome.shell enabled-extensions`, which Extension Manager edits. Bravais enables exactly one itself, start-overlay-in-application-view, by appending its UUID to that list on activation (`users/mj/gnome.nix`), so the rest of the list stays the user's.
+Installed is not enabled: GNOME loads only the UUIDs in `org.gnome.shell enabled-extensions`, which Extension Manager edits. Bravais enables exactly two itself, start-overlay-in-application-view and steelbore-gnome-banner, by appending their UUIDs to that list on activation (`users/mj/gnome.nix`), so the rest of the list stays the user's. The banner extension puts the identity `logo` and `banner` right of Activities, built from `lib/identity.nix` with `shell-version` taken from the pinned gnome-shell.
 
 **Phone integration:** GSConnect is installed with the GNOME extensions, and
 `programs.kdeconnect` opens TCP/UDP 1714–1764. Enable GSConnect in Extension
