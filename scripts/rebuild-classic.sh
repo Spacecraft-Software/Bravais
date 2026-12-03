@@ -551,8 +551,10 @@ fi
 # ── Build and switch ────────────────────────────────────────────────────────
 # --option warn-dirty false silences the "Git tree is dirty" warning on the
 # local flake eval. nixos-rebuild-ng rejects nix's --no-warn-dirty passthrough,
-# so use the forwarded --option form it does accept.
-set -- --option warn-dirty false
+# so use the forwarded --option form it does accept. max-silent-time kills a
+# build that prints nothing for 30 minutes — a fetcher stuck on a stalled
+# download otherwise holds the switch open indefinitely.
+set -- --option warn-dirty false --option max-silent-time 1800
 [ "$trace" -eq 1 ] && set -- "$@" --show-trace --verbose
 
 if [ "$dry" -eq 1 ]; then
