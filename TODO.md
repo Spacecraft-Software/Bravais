@@ -115,6 +115,7 @@ This document tracks the implementation status of the Bravais NixOS distribution
 - [✓] F9 (gear, `XF86Tools`) opens COSMIC Settings — Plasma and GNOME already bind it to their settings apps by default
 - [✓] Caffeine on `Super+Shift+C` — `steelbore-caffeine` holds a ScreenSaver inhibit via `kde-inhibit`; independent of the applet below
 - [✓] Caffeine applet (`cosmic-ext-applet-caffeine`, nixpkgs) — `steelbore-caffeine` cannot reach cosmic-idle, which honours only `org.freedesktop.ScreenSaver` inhibits; the applet takes exactly that. Added to the panel by hand (Settings → Desktop → Panel)
+- [✓] Identity banner applet (`pkgs/steelbore-cosmic-banner`, Rust/libcosmic) — logo + `STEELBORE OS :: BRAVAIS`, put first in the top panel's left wing on activation
 
 ### KDE Plasma 6 (`plasma.nix`)
 

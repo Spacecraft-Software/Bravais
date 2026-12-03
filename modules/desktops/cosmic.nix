@@ -15,6 +15,24 @@ let
   # reproduces cosmic-settings' own eight-digit formatting, so user-facing
   # diffs stay clean and the values can never drift from the palette.
   toRgb = steelborePalette.convert.srgbaFloat;
+  # The identity banner applet (pkgs/steelbore-cosmic-banner).
+  banner = (import ../../pkgs { inherit pkgs; }).steelbore-cosmic-banner;
+  # A Home Manager DAG entry written out: `lib.hm` exists only inside HM
+  # modules, and this is a NixOS module.
+  panelBannerActivation = {
+    after = [ "writeBoundary" ];
+    before = [ ];
+    data = ''
+      wings="${
+        config.home-manager.users.${primaryUser}.xdg.configHome
+      }/cosmic/com.system76.CosmicPanel.Panel/v1/plugins_wings"
+      if [ -f "$wings" ] \
+        && ! ${lib.getExe pkgs.gnugrep} -qF '"${banner.appletId}"' "$wings" \
+        && [ "$(${pkgs.coreutils}/bin/head -n 1 "$wings")" = 'Some(([' ]; then
+        $DRY_RUN_CMD ${lib.getExe pkgs.gnused} -i '1a\    "${banner.appletId}",' "$wings"
+      fi
+    '';
+  };
 
   # COSMIC switches between a Dark and a Light Builder by time of day, so it
   # needs BOTH polarities from one build. Each comes from a registered
@@ -108,38 +126,54 @@ in
     # its own toggle state.
     environment.systemPackages = [
       pkgs.cosmic-ext-applet-caffeine # Rust -- keep-awake panel applet
+      banner # Rust -- identity banner panel applet (logo + "STEELBORE OS :: BRAVAIS")
     ];
+
+    # The identity banner opens the panel, as the title opens the eww bars and
+    # the launcher label opens Plasma's: its applet id goes first in the left
+    # wing of the top panel's plugin list. Only an id that is missing is
+    # added, so every other applet the user placed (Settings → Desktop →
+    # Panel) stays where it is; removing the banner there lasts until the next
+    # rebuild. cosmic-panel watches the file and reloads it live. The file is
+    # RON as cosmic-config writes it, `Some(([` on its own first line; any
+    # other shape (no config yet, an empty left wing) is left alone rather
+    # than guessed at — add the applet by hand there. (Set below, inside the
+    # one home-manager.users.<user> block: Nix forbids defining that dynamic
+    # key twice in one attribute set.)
 
     # Steelbore-themed Builder overrides for cosmic-theme. cosmic-settings-daemon
     # watches these via inotify, so changes apply without logout. palette /
     # corner_radii / spacing / gaps / active_hint / is_frosted / window_hint /
     # primary_container_bg / secondary_container_bg are intentionally left to
     # defaults — they render correctly once the top-level colors below are set.
-    home-manager.users.${primaryUser}.xdg.configFile = {
-      # Dark Builder — active at night via auto_switch.
-      "${darkBuilderDir}/bg_color".text = bgColorDark;
-      "${darkBuilderDir}/accent".text = someRgb rgb.foreground;
-      "${darkBuilderDir}/success".text = someRgb rgb.success;
-      "${darkBuilderDir}/warning".text = someRgb rgb.foreground;
-      "${darkBuilderDir}/destructive".text = someRgb rgb.error;
-      "${darkBuilderDir}/text_tint".text = someRgb rgb.foreground;
-      "${darkBuilderDir}/neutral_tint".text = someRgb rgb.accent;
+    home-manager.users.${primaryUser} = {
+      home.activation.cosmicPanelBanner = panelBannerActivation;
+      xdg.configFile = {
+        # Dark Builder — active at night via auto_switch.
+        "${darkBuilderDir}/bg_color".text = bgColorDark;
+        "${darkBuilderDir}/accent".text = someRgb rgb.foreground;
+        "${darkBuilderDir}/success".text = someRgb rgb.success;
+        "${darkBuilderDir}/warning".text = someRgb rgb.foreground;
+        "${darkBuilderDir}/destructive".text = someRgb rgb.error;
+        "${darkBuilderDir}/text_tint".text = someRgb rgb.foreground;
+        "${darkBuilderDir}/neutral_tint".text = someRgb rgb.accent;
 
-      # Light Builder — active during the day via auto_switch. Every field is
-      # the light counterpart's own role, measured against its own canvas in
-      # steelbore.toml, so nothing here needs a hand-picked "on paper" shade.
-      "${lightBuilderDir}/bg_color".text = bgColorLight;
-      "${lightBuilderDir}/accent".text = someRgb rgbLight.accent;
-      "${lightBuilderDir}/success".text = someRgb rgbLight.success;
-      "${lightBuilderDir}/warning".text = someRgb rgbLight.warning;
-      "${lightBuilderDir}/destructive".text = someRgb rgbLight.error;
-      "${lightBuilderDir}/text_tint".text = someRgb rgbLight.foreground;
-      "${lightBuilderDir}/neutral_tint".text = someRgb rgbLight.structure;
+        # Light Builder — active during the day via auto_switch. Every field is
+        # the light counterpart's own role, measured against its own canvas in
+        # steelbore.toml, so nothing here needs a hand-picked "on paper" shade.
+        "${lightBuilderDir}/bg_color".text = bgColorLight;
+        "${lightBuilderDir}/accent".text = someRgb rgbLight.accent;
+        "${lightBuilderDir}/success".text = someRgb rgbLight.success;
+        "${lightBuilderDir}/warning".text = someRgb rgbLight.warning;
+        "${lightBuilderDir}/destructive".text = someRgb rgbLight.error;
+        "${lightBuilderDir}/text_tint".text = someRgb rgbLight.foreground;
+        "${lightBuilderDir}/neutral_tint".text = someRgb rgbLight.structure;
 
-      # Auto-switch dark/light by time of day. We deliberately do NOT manage
-      # is_dark — cosmic-settings-daemon needs to flip it on schedule, which
-      # it can't do if the file is a read-only Nix store symlink.
-      "${modeDir}/auto_switch".text = "true";
+        # Auto-switch dark/light by time of day. We deliberately do NOT manage
+        # is_dark — cosmic-settings-daemon needs to flip it on schedule, which
+        # it can't do if the file is a read-only Nix store symlink.
+        "${modeDir}/auto_switch".text = "true";
+      };
     };
   };
 }

@@ -11,6 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **The Steelbore OS banner on COSMIC's panel.** A small built-in panel
+  applet shows the Steelbore OS logo and `STEELBORE OS :: BRAVAIS`, the same
+  identity banner the eww bars open with, and is placed first on the top
+  panel automatically. Your other applets stay where they are; removing it
+  in Settings lasts until the next rebuild.
+
 - **Checkers for exFAT and NTFS drives.** `fsck.exfat` (exfatprogs) is
   installed, and for NTFS `ntfsfix` (ntfs3g) on the stable channel or a full
   `fsck.ntfs` (ntfsprogs-plus) on unstable, so a USB drive left dirty by an
