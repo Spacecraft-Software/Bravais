@@ -11,6 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **The Steelbore OS banner in GNOME's top bar.** A small built-in
+  extension shows the Steelbore OS logo and `STEELBORE OS :: BRAVAIS` right
+  of Activities, the same identity banner the eww bars open with. It is
+  enabled on activation alongside your own extensions; turning it off in
+  Extension Manager lasts until the next rebuild.
+
 - **The Steelbore OS banner on Plasma's panel.** The application-launcher
   button now shows the Steelbore OS logo and `STEELBORE OS :: BRAVAIS`, the
   same identity banner the Niri, Margo and LeftWM bars open with. Both come

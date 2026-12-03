@@ -18,6 +18,10 @@ let
   # Super+D (FocusSearch) calls show(), not toggle(), so it is unaffected.
   # Installed by modules/desktops/gnome.nix.
   appGridUuid = pkgs.gnomeExtensions.start-overlay-in-application-view.extensionUuid;
+  # The identity banner (logo + "STEELBORE OS :: BRAVAIS") right of
+  # Activities — pkgs/steelbore-gnome-banner, installed by
+  # modules/desktops/gnome.nix.
+  bannerUuid = (import ../../pkgs { inherit pkgs; }).steelbore-gnome-banner.extensionUuid;
 
   # Super+Return → terminal, as Mod+Return under Niri, LeftWM and Margo. A
   # custom shortcut lives at its own dconf path, which GNOME finds only
@@ -228,7 +232,8 @@ in
       };
   };
 
-  # The app-grid extension has to be listed in `enabled-extensions` to load,
+  # The app-grid and banner extensions have to be listed in
+  # `enabled-extensions` to load,
   # and the custom shortcuts (terminal, keyring, shortcuts page, wiremix,
   # bluetui, Sound and Bluetooth settings) in
   # `custom-keybindings`. Both lists also hold
@@ -246,6 +251,7 @@ in
       stbDbus="${pkgs.dbus}/bin/dbus-run-session --dbus-daemon=${pkgs.dbus}/bin/dbus-daemon"
     fi
     ${appendToList "/org/gnome/shell/enabled-extensions" appGridUuid}
+    ${appendToList "/org/gnome/shell/enabled-extensions" bannerUuid}
     ${appendToList "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings" terminalPath}
     ${appendToList "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings" keyringPath}
     ${appendToList "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings" shortcutsPath}
