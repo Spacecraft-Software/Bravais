@@ -11,10 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **Checkers for exFAT and NTFS drives.** `fsck.exfat` (exfatprogs) and
-  `ntfsfix` (ntfs3g) are installed, so a USB drive left dirty by an unclean
-  unplug can be repaired on the spot, and GNOME Disks offers "Check
-  Filesystem" for them. Drives still mount with the kernel's own drivers.
+- **Checkers for exFAT and NTFS drives.** `fsck.exfat` (exfatprogs) is
+  installed, and for NTFS `ntfsfix` (ntfs3g) on the stable channel or a full
+  `fsck.ntfs` (ntfsprogs-plus) on unstable, so a USB drive left dirty by an
+  unclean unplug can be repaired on the spot from a root shell. Drives still
+  mount with the kernel's own drivers.
 
 - **The Steelbore OS banner in GNOME's top bar.** A small built-in
   extension shows the Steelbore OS logo and `STEELBORE OS :: BRAVAIS` right

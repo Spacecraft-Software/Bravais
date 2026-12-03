@@ -1670,7 +1670,7 @@ their own modules.
   kondo (Rust), pipe-rename (Rust), ouch (Rust), spacedrive (Rust — added only while
   nixpkgs does not mark it `meta.broken`, so a broken upstream cannot fail the system build)
 - **Disk Management:** gptman (Rust), parted, tparted (TUI), gparted (GUI)
-- **Removable-media checkers:** exfatprogs (C, `fsck.exfat`) and ntfs3g (C, `ntfsfix`), via `boot.supportedFilesystems` in `modules/core/boot.nix`; ext2/3/4 and FAT checkers come with the configured root and ESP
+- **Removable-media checkers:** exfatprogs (C, `fsck.exfat`) and, for NTFS, ntfs3g (C, `ntfsfix`) on stable or ntfsprogs-plus (C, `fsck.ntfs`) on unstable, via `boot.supportedFilesystems` in `modules/core/boot.nix`; ext2/3/4 and FAT checkers come with the configured root and ESP
 - **System Monitoring:** bottom (Rust), kmon (Rust), macchina (Rust), bandwhich
   (Rust), mission-center (Rust), htop, btop, gotop, fastfetch, i7z, hw-probe
 - **Text Processing:** jaq (Rust; `jq` is Pathfinder, user-level — §11.9 table),
