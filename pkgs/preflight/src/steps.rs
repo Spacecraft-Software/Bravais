@@ -34,6 +34,7 @@ use crate::disk;
 use crate::git_sync;
 use crate::output::{Level, Out};
 use crate::progress;
+use crate::scratch;
 
 /// Where the flake lives and what host it builds.
 pub const FLAKE_DIR: &str = "/spacecraft-software/bravais";
@@ -132,6 +133,9 @@ pub struct Options<'a> {
     /// end at a terminal. Implied whenever the run is not live.
     pub detach_flatpak: bool,
     pub reclaim: bool,
+    /// Restart `nix-tmp-loop.service` when the build scratch is unusable,
+    /// instead of only stopping before the switch (`scratch`).
+    pub repair_scratch: bool,
     /// Collect EVERY old generation (`nix-collect-garbage -d`) rather than
     /// keeping a week. Frees far more; costs the ability to roll back.
     pub gc_all: bool,
@@ -438,10 +442,16 @@ pub fn run(out: Out, opts: Options) -> Result<(RunReport, bool), git_sync::Refus
     let reclaimed = maybe_reclaim(&mut r, &before, opts);
 
     // --- the switch ------------------------------------------------------
-    let switched = r.run(
-        "nixos-rebuild",
-        &mut r.rebuild_command(opts.dry, opts.trace),
-    );
+    let switched = if let Some(before) = build_scratch(&mut r, opts) {
+        rebuild(&mut r, opts, &before)
+    } else {
+        r.record(
+            "nixos-rebuild",
+            Outcome::Skipped,
+            Some("build scratch unusable".into()),
+        );
+        false
+    };
 
     postflight(&mut r, opts, switched);
 
@@ -470,6 +480,86 @@ pub fn run(out: Out, opts: Options) -> Result<(RunReport, bool), git_sync::Refus
         },
         switched,
     ))
+}
+
+/// Can a build use `/mnt/nix-tmp`? `Some(health)` to go ahead, `None` to
+/// skip the switch. A broken scratch is repaired only on `--repair-scratch`:
+/// restarting the unit unmounts the dead image and mounts the drive's current
+/// one, or leaves the system-disk fallback when the drive is gone.
+fn build_scratch(r: &mut Runner, opts: Options) -> Option<scratch::Health> {
+    crate::ui::begin_step(r.out, "build-scratch", None);
+    let health = scratch::check();
+    let scratch::Health::Broken(why) = &health else {
+        r.record("build-scratch", Outcome::Ok, Some(health.describe()));
+        return Some(health);
+    };
+    if !opts.repair_scratch || opts.dry {
+        r.record(
+            "build-scratch",
+            Outcome::Failed,
+            Some(format!(
+                "{why}; fix: sudo systemctl restart {} (or preflight --repair-scratch)",
+                scratch::UNIT
+            )),
+        );
+        return None;
+    }
+    // The restart fails, harmlessly, when the drive is gone: the stop half
+    // has already unmounted the dead image. The re-check decides.
+    let mut restart = r.privileged("systemctl");
+    restart.args(["restart", scratch::UNIT]);
+    let _ = crate::ui::run_logged(&mut restart, None, r.notify, None);
+    let after = scratch::check();
+    if let scratch::Health::Broken(still) = &after {
+        r.record(
+            "build-scratch",
+            Outcome::Failed,
+            Some(format!(
+                "{still} (a restart of {} did not fix it)",
+                scratch::UNIT
+            )),
+        );
+        return None;
+    }
+    r.record(
+        "build-scratch",
+        Outcome::Ok,
+        Some(format!("repaired: {}", after.describe())),
+    );
+    Some(after)
+}
+
+/// The switch, watched: when the scratch it started on stops being usable,
+/// the build is stopped at once instead of hanging on a vanished drive.
+fn rebuild(r: &mut Runner, opts: Options, before: &scratch::Health) -> bool {
+    const NAME: &str = "nixos-rebuild";
+    crate::ui::begin_step(r.out, NAME, None);
+    let mut cmd = r.rebuild_command(opts.dry, opts.trace);
+    let auth = auth_label_for(NAME, &cmd);
+    let auth_ref = auth.as_ref().map(|(s, d)| (*s, d.as_str()));
+    let watch = || scratch::lost(before, &scratch::check());
+    let guard = crate::ui::Guard {
+        limit: None,
+        watch: Some(&watch),
+    };
+    match crate::ui::run_guarded(&mut cmd, auth_ref, r.notify, guard) {
+        Ok((_, Some(why))) => {
+            r.record(NAME, Outcome::Failed, Some(format!("stopped: {why}")));
+            false
+        }
+        Ok((s, None)) if s.success() => {
+            r.record(NAME, Outcome::Ok, None);
+            true
+        }
+        Ok((s, None)) => {
+            r.record(NAME, Outcome::Failed, Some(s.to_string()));
+            false
+        }
+        Err(e) => {
+            r.record(NAME, Outcome::Failed, Some(e.to_string()));
+            false
+        }
+    }
 }
 
 /// Free space plus what is reclaimable. `vacuum` walks the caches for the

@@ -4,20 +4,19 @@
 # Move Nix's working set off the system disk and onto a 40 GiB ext4
 # loop image on the user's Expansion external drive. udisks2 mounts
 # the drive at /run/media/mj/Expansion after login (no UUID-based
-# fileSystems entry available — the drive is removable). A systemd
-# path unit watches that directory; when it appears, a oneshot
-# service creates the .img if missing, mkfs.ext4's it, mounts it
-# loop-back at /mnt/nix-tmp, and chmods 1777.
+# fileSystems entry available — the drive is removable). The oneshot
+# service is bound to that mount's own unit: when udisks mounts the
+# drive it creates the .img if missing, mkfs.ext4's it and mounts it
+# loop-back at /mnt/nix-tmp; when the drive goes away it unmounts it.
 #
 # nix-daemon's TMPDIR is set to /mnt/nix-tmp unconditionally. With
 # the drive unplugged, /mnt/nix-tmp is the empty local tmpfiles dir
 # and builds fall back to the system disk transparently. With the
 # drive plugged in, the same path resolves to the loop ext4.
 #
-# The path unit triggers on a DIRECTORY existing, which does not imply
-# anything is mounted there — so the service verifies the mount itself
-# before creating an 80 GiB image. See the guard in ExecStart: without
-# it, a stale udisks mountpoint puts the whole build scratch in RAM.
+# The service still verifies the mount itself before creating an
+# 80 GiB image (the guard in ExecStart): a stale udisks mountpoint
+# would otherwise put the whole build scratch in RAM.
 #
 # Mode is 0755 root:root (NOT 1777). Nix 2.31+ refuses a world-writable
 # `build-dir` for security; only nix-daemon (root) needs to write here,
@@ -26,11 +25,16 @@
 {
   primaryUser,
   pkgs,
+  utils,
   ...
 }:
 
 let
-  imgPath = "/run/media/${primaryUser}/Expansion/nix-tmp.img";
+  drive = "/run/media/${primaryUser}/Expansion";
+  # The unit systemd generates for the drive's udisks mount (from
+  # /proc/self/mountinfo) — it exists exactly while the drive is mounted.
+  driveMount = "${utils.escapeSystemdPath drive}.mount";
+  imgPath = "${drive}/nix-tmp.img";
   mountAt = "/mnt/nix-tmp";
   # 80 GiB chosen because 40 GiB couldn't fit deno-2.7.13 + LTO +
   # codegen-units=1 + parallel cargo for sibling crates
@@ -60,27 +64,38 @@ in
   # external drive.
   systemd.tmpfiles.rules = [ "d ${mountAt} 0755 root root 10d" ];
 
-  systemd.paths.nix-tmp-loop = {
-    description = "Watch for Expansion drive auto-mount, then bring up nix-tmp loop";
-    pathConfig = {
-      PathExists = "/run/media/${primaryUser}/Expansion";
-      Unit = "nix-tmp-loop.service";
-    };
-    wantedBy = [ "multi-user.target" ];
-  };
-
+  # Bound to the drive's mount unit, not triggered by a path unit
+  # (constraint #59). On 2026-12-02 the Expansion drive dropped off USB
+  # mid-build; udisks re-mounted it under a new device minutes later, but
+  # nothing stopped this service, so ${mountAt} stayed a loop over the
+  # vanished drive's image. The build blocked on it for hours, and the next
+  # rebuild failed on an ext4 the kernel had remounted read-only. Now:
+  #   - wantedBy the mount: started when udisks mounts the drive (the old
+  #     PathExists watch also fired on a leftover empty directory);
+  #   - bindsTo + after it: stopped the moment the mount goes away, and
+  #     ExecStop unmounts ${mountAt}, so builds fall back to the system
+  #     disk instead of a dead device.
+  # Re-plugging mounts the drive again, which starts the service again.
   systemd.services.nix-tmp-loop = {
     description = "Create and mount Nix builder loop image at ${mountAt}";
+    wantedBy = [ driveMount ];
+    bindsTo = [ driveMount ];
+    after = [ driveMount ];
+    # A restart on switch would unmount the scratch under any build running
+    # at that moment; the dependency changes above take effect at the
+    # daemon-reload anyway, and the script changes at the next plug-in.
+    restartIfChanged = false;
     serviceConfig = {
       Type = "oneshot";
       RemainAfterExit = true;
       ExecStart = pkgs.writeShellScript "nix-tmp-loop-up" ''
         set -eu
-        drive="/run/media/${primaryUser}/Expansion"
+        drive="${drive}"
 
         # ── Guard: the drive must actually be MOUNTED ────────────────────
-        # PathExists is satisfied by a leftover empty DIRECTORY just as
-        # readily as by a real mount. udisks2 leaves the mountpoint behind
+        # The mount unit starts this service, but a manual start must not
+        # be trusted (nor could the path unit this replaced, which fired on
+        # a leftover empty DIRECTORY): udisks2 leaves the mountpoint behind
         # after an unclean removal, and on the next plug-in it finds that
         # name taken and mounts the drive at "Expansion1" instead — so the
         # decoy can outlive the drive indefinitely.
@@ -136,9 +151,15 @@ in
         fi
         ${pkgs.coreutils}/bin/chmod 0755 "${mountAt}"
       '';
+      # A build still holding files open on a vanished drive keeps a plain
+      # umount busy; detach lazily then, so new builds see the fallback
+      # directory at once (the loop device autoclears when the last user
+      # lets go).
       ExecStop = pkgs.writeShellScript "nix-tmp-loop-down" ''
-        ${pkgs.util-linux}/bin/mountpoint -q "${mountAt}" && \
-          ${pkgs.util-linux}/bin/umount "${mountAt}" || true
+        if ${pkgs.util-linux}/bin/mountpoint -q "${mountAt}"; then
+          ${pkgs.util-linux}/bin/umount "${mountAt}" || \
+            ${pkgs.util-linux}/bin/umount --lazy "${mountAt}" || true
+        fi
       '';
     };
   };
