@@ -293,6 +293,24 @@ in
       switch-monitor-right = keys [ ];
       switch-monitor-above = keys [ ];
       switch-monitor-below = keys [ ];
+      # Its swap-monitor keys sit on Super+Alt+arrows, its move-space-monitor
+      # keys on Ctrl+Alt+Shift+arrows and its scratch switcher on
+      # Ctrl+Alt+Tab — accelerators of GNOME's workspace switching (which
+      # the mouse side buttons drive), move-to-workspace and panel cycling,
+      # each of which PaperWM would drop whole.
+      swap-monitor-left = keys [ ];
+      swap-monitor-right = keys [ ];
+      swap-monitor-above = keys [ ];
+      swap-monitor-below = keys [ ];
+      move-space-monitor-left = keys [ ];
+      move-space-monitor-right = keys [ ];
+      move-space-monitor-above = keys [ ];
+      move-space-monitor-below = keys [ ];
+      live-alt-tab-scratch = keys [ ];
+      live-alt-tab-scratch-backward = keys [ ];
+      # Super+Shift+Escape is mutter's cancel-input-capture — the way out of
+      # a remote-desktop input capture — which must keep working.
+      toggle-scratch-layer = keys [ ];
       # Workspace switching stays GNOME's own (org/gnome/desktop/wm below):
       # PaperWM drops a whole GNOME key when any of its accelerators
       # collides, so binding Super+PgUp/PgDn or Super+Ctrl+←/→ here would

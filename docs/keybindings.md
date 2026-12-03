@@ -105,11 +105,15 @@ These are kept as they are; they do not collide with the shared keys.
   close, the 3-finger strip swipe — except those on shared or kept GNOME
   keys: *new window* (Super+Return, Super+N), *focus mode* (Super+Shift+C),
   *toggle bars* (Super+Ctrl+B), *first / last window* (Super+Home / End),
-  the *live switcher* (Alt+Tab, Super+Tab), *previous workspace* (Super+`)
-  and its *workspace switching* have no key. Because PaperWM drops a whole
+  the *live switcher* (Alt+Tab, Super+Tab), *previous workspace* (Super+`),
+  its *workspace switching*, *swap monitor* (Super+Alt+arrows), *move
+  space to monitor* (Ctrl+Alt+Shift+arrows), *scratch switcher*
+  (Ctrl+Alt+Tab) and *toggle scratch layer* (Super+Shift+Escape, mutter's
+  cancel-input-capture) have no key. Because PaperWM drops a whole
   GNOME key when any of its accelerators collides, its Super+←/→ and
-  Super+Shift+arrows end GNOME's half-tile and move-to-monitor keys, and
-  GNOME's maximize keeps only Alt+F10.
+  Super+Shift+arrows end GNOME's half-tile and move-to-monitor keys, its
+  Super+Up/Down focus ends GNOME's Super+Down unmaximize, and GNOME's
+  maximize keeps only Alt+F10.
   When O-Tiling tiles instead: *enter tiling mode* (Super+Return,
   Super+KP_Enter) and *toggle floating* (Super+F) have no key.
 - **Plasma:** Meta+W overview, Meta+G desktop grid, Meta+PgDown minimize,
