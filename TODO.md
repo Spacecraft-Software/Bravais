@@ -329,6 +329,7 @@ This document tracks the implementation status of the Bravais NixOS distribution
 - [✓] Install uutils (coreutils, diffutils, findutils)
 - [✓] Install file managers (yazi, broot, superfile, spacedrive, fclones, kondo, pipe-rename, ouch)
 - [✓] Install disk tools (gptman, parted, tparted, gparted)
+- [✓] Filesystem checkers for removable media via `boot.supportedFilesystems`: exFAT (`fsck.exfat`) and NTFS (`ntfsfix` from ntfs3g on stable, `fsck.ntfs` from ntfsprogs-plus on unstable)
 - [✓] Install monitoring (bottom, kmon, macchina, bandwhich, mission-center, htop, btop, gotop, fastfetch, i7z, hw-probe)
 - [✓] Install text processing (jaq, teip, htmlq, skim, tealdeer, mdcat, difftastic, texinfo, pandoc, reuse, hunspell)
 - [✓] Install Rust shells (nushell, brush, ion, starship, atuin, carapace, pipr, moor, powershell)
