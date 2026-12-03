@@ -100,7 +100,8 @@ This document tracks the implementation status of the Bravais NixOS distribution
 - [✓] Install extension manager and browser connector
 - [✓] Register GNOME Browser Connector hosts (`org.gnome.browser_connector` and `org.gnome.chrome_gnome_shell`) for Chrome, Brave, Edge and Opera (Flatpak relay + `org.gnome.BrowserConnector.FlatpakIntegrator` D-Bus host service + `talk` permission) and BrowserOS (`users/mj/browser-integration.nix`)
 - [✓] Install curated extensions (Caffeine, Just Perfection, etc.) — only ones declaring stable's GNOME 50; six GNOME-49-only ones, Forge included, dropped 2026-12-03 (unstable's GNOME 51 not yet checked)
-- [✓] O-Tiling replaces Forge (`unstablePkgs.gnomeExtensions.o-tiling`), enabled on activation
+- [✓] O-Tiling replaces Forge (`unstablePkgs.gnomeExtensions.o-tiling`) — since switched off for PaperWM
+- [✓] PaperWM tiling (Niri's scrolling model): geometry, selection colour and keys matched to Niri and `docs/keybindings.md`; O-Tiling disabled on activation
 - [✓] Parity extensions enabled on activation: AppIndicator (tray), Clipboard Indicator (Super+Ctrl+V), Space Bar (workspace buttons)
 - [✓] Install GSConnect, use `programs.kdeconnect` for the protocol's TCP/UDP ports and exclude Plasma's native daemon from GNOME autostart
 - [ ] Enable GSConnect in Extension Manager and pair a phone in GNOME

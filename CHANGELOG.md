@@ -99,6 +99,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **GNOME tiles like Niri, with PaperWM.** Windows sit on a scrolling strip
+  of columns, with Niri's gaps, focus-ring colour and column widths, and the
+  shared keys: Super+F fullscreen, Super+Shift+F full-width column, Super+V
+  floating, Super+arrows / Super+Alt+H/J/K/L focus, Super+Shift+arrows /
+  H/J/K/L move, Super+R widths; GNOME keeps its own workspace keys,
+  Alt+Tab switcher and Super+Home/End. O-Tiling stays installed but is switched off — except on
+  the unstable channel's GNOME 51, which PaperWM does not support yet, where
+  O-Tiling tiles instead.
+
 - **GNOME tiles with O-Tiling, installed by Bravais.** It replaces Forge,
   which no longer loads on GNOME 50. If you installed O-Tiling yourself,
   remove that copy (`gnome-extensions uninstall o-tiling@oliwebd.github.com`)
