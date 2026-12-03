@@ -41,46 +41,42 @@
     };
 
     # GNOME packages
-    environment.systemPackages =
-      with pkgs;
-      [
-        # Core GNOME utilities
-        gnome-tweaks
-        dconf-editor
+    environment.systemPackages = with pkgs; [
+      # Core GNOME utilities
+      gnome-tweaks
+      dconf-editor
 
-        # Extension management
-        gnome-extension-manager
-        gnome-browser-connector
+      # Extension management
+      gnome-extension-manager
+      gnome-browser-connector
 
-        # Extensions
-        gnomeExtensions.gsconnect
-        gnomeExtensions.caffeine
-        gnomeExtensions.just-perfection
-        gnomeExtensions.wayland-or-x11
-        gnomeExtensions.toggler
-        gnomeExtensions.vim-alt-tab
-        gnomeExtensions.open-bar
-        gnomeExtensions.tweaks-in-system-menu
-        gnomeExtensions.launcher
-        gnomeExtensions.window-title-is-back
-        gnomeExtensions.yakuake
-        gnomeExtensions.forge
-        # Tiling: forge is THE tiling extension — the three below overlap and
-        # conflict when enabled together (elegance plan 4.3). Re-enable one by
-        # uncommenting, but disable forge first.
-        # gnomeExtensions.tiling-shell   # DISABLED — overlaps forge
-        # gnomeExtensions.smart-tiling   # DISABLED — overlaps forge
-        # gnomeExtensions.ollama-indicator   # DISABLED — re-enable by uncommenting (Ollama status indicator)
-        # gnomeExtensions.simple-tiling   # DISABLED — overlaps forge
-        gnomeExtensions.warp-toggle
-        gnomeExtensions.resource-monitor
-        # Super alone opens the app grid; enabled from users/mj/gnome.nix.
-        gnomeExtensions.start-overlay-in-application-view
-      ]
-      # window-gestures only ever shipped for GNOME 45-48; nixpkgs-unstable now
-      # carries 49-51 extensions only, so the attribute is gone there. Include it
-      # wherever it still exists (stable) and skip it where it does not.
-      ++ lib.optional (pkgs.gnomeExtensions ? window-gestures) pkgs.gnomeExtensions.window-gestures;
+      # Extensions. Only ones whose metadata lists the GNOME the stable
+      # channel ships (50): GNOME refuses to load any other, and Extension
+      # Manager marks it with an error. Not yet checked against unstable's
+      # GNOME 51, where toggler, vim-alt-tab, warp-toggle, resource-monitor and
+      # start-overlay-in-application-view still declare 50 at most. Dropped 2026-12-03 for declaring GNOME 49 at most
+      # on GNOME 50: forge, launcher, open-bar, wayland-or-x11,
+      # window-gestures, window-title-is-back. Check a candidate with
+      #   jaq '."shell-version"' <ext>/share/gnome-shell/extensions/*/metadata.json
+      gnomeExtensions.gsconnect
+      gnomeExtensions.caffeine
+      gnomeExtensions.just-perfection
+      gnomeExtensions.toggler
+      gnomeExtensions.vim-alt-tab
+      gnomeExtensions.tweaks-in-system-menu
+      gnomeExtensions.yakuake
+      # Tiling: no tiling extension is installed while Forge (GNOME 49 at
+      # most) has no replacement here. The three below overlap one another
+      # (elegance plan 4.3); enable at most one.
+      # gnomeExtensions.tiling-shell   # DISABLED — overlaps other tilers
+      # gnomeExtensions.smart-tiling   # DISABLED — overlaps other tilers
+      # gnomeExtensions.ollama-indicator   # DISABLED — re-enable by uncommenting (Ollama status indicator)
+      # gnomeExtensions.simple-tiling   # DISABLED — overlaps other tilers
+      gnomeExtensions.warp-toggle
+      gnomeExtensions.resource-monitor
+      # Super alone opens the app grid; enabled from users/mj/gnome.nix.
+      gnomeExtensions.start-overlay-in-application-view
+    ];
 
     # Portal routing — NixOS's services.desktopManager.gnome.enable already
     # registers xdg-desktop-portal-gnome + -gtk in xdg.portal.extraPortals.

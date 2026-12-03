@@ -97,12 +97,7 @@ These are kept as they are; they do not collide with the shared keys.
   Super+PgUp/PgDn and Super+Alt+←/→ (and Ctrl+Alt+←/→) workspaces,
   Super+Home / Super+End first / last workspace, Super+Ctrl+1…9 new window of
   the Nth dock app, Alt+Tab / Super+Tab app switcher, Alt+F2 run.
-  The Forge tiling extension keeps its own keys (Super+H/J/K focus,
-  Super+Ctrl+H/J/K/L swap, Super+W, …) except the five it shipped on shared
-  keys: *swap with last active* (Super+Return), *split vertical* (Super+V),
-  *always float* (Super+Shift+C), *move right* (Super+Shift+L) and *focus
-  right* (Super+L, the lock key) have no key.
-  The same goes for O-tiling (installed by hand): *enter tiling mode*
+  O-tiling (installed by hand): *enter tiling mode*
   (Super+Return, Super+KP_Enter) and *toggle floating* (Super+F) have no key.
 - **Plasma:** Meta+W overview, Meta+G desktop grid, Meta+PgDown minimize,
   Meta+arrows quick tile, Meta+Alt+arrows focus, Meta+Ctrl+Shift+←/→ window to
@@ -130,8 +125,8 @@ These are kept as they are; they do not collide with the shared keys.
 
 ## Known gaps
 
-- **Forge does not load on GNOME 50** (the nixpkgs build declares GNOME 45–49),
-  so GNOME has no tiling keys.
+- **No tiling extension is installed on GNOME** since Forge (GNOME 49 at
+  most) was removed.
 - GNOME workspaces are dynamic: Super+5 does nothing until a fifth workspace
   exists.
 - Plasma registers keys for desktops that exist; keys for desktops 5–9 are

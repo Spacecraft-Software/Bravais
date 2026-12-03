@@ -137,6 +137,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `~/.local/state/preflight-last-run.log`, and the summary ends with its
   path.
 
+### Removed
+
+- **Six GNOME extensions that cannot load on GNOME 50**: Forge, Launcher,
+  Open Bar, Wayland or X11, Window Gestures and Window title is back. Each
+  declares GNOME 49 at most, so GNOME refused them and Extension Manager
+  flagged them with an error. Forge's key overrides went with it.
+
 ### Fixed
 
 - **A build drive that drops off USB no longer hangs or breaks the
