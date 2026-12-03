@@ -1088,7 +1088,7 @@ Margo's top-left hot corner opens the overview (`hot_corner_top_left = toggle_ov
 **Extensions:**
   caffeine, just-perfection, toggler, vim-alt-tab, tweaks-in-system-menu, yakuake, warp-toggle, resource-monitor, start-overlay-in-application-view, gsconnect
 
-Only extensions whose `metadata.json` lists the GNOME release in use are installed: GNOME refuses to load any other. forge, launcher, open-bar, wayland-or-x11, window-gestures and window-title-is-back were removed on 2026-12-03 for declaring GNOME 49 at most.
+On the stable channel (GNOME 50), only extensions whose `metadata.json` lists that release are installed: GNOME refuses to load any other. The unstable channel (GNOME 51) is not held to this yet — toggler, vim-alt-tab, warp-toggle, resource-monitor and start-overlay-in-application-view still declare 50 at most there. forge, launcher, open-bar, wayland-or-x11, window-gestures and window-title-is-back were removed on 2026-12-03 for declaring GNOME 49 at most.
 
 Installed is not enabled: GNOME loads only the UUIDs in `org.gnome.shell enabled-extensions`, which Extension Manager edits. Bravais enables exactly one itself, start-overlay-in-application-view, by appending its UUID to that list on activation (`users/mj/gnome.nix`), so the rest of the list stays the user's.
 

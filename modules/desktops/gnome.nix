@@ -50,9 +50,11 @@
       gnome-extension-manager
       gnome-browser-connector
 
-      # Extensions. Only ones whose metadata lists the GNOME this channel
-      # ships: GNOME refuses to load any other, and Extension Manager marks
-      # it with an error. Dropped 2026-12-03 for declaring GNOME 49 at most
+      # Extensions. Only ones whose metadata lists the GNOME the stable
+      # channel ships (50): GNOME refuses to load any other, and Extension
+      # Manager marks it with an error. Not yet checked against unstable's
+      # GNOME 51, where toggler, vim-alt-tab, warp-toggle, resource-monitor and
+      # start-overlay-in-application-view still declare 50 at most. Dropped 2026-12-03 for declaring GNOME 49 at most
       # on GNOME 50: forge, launcher, open-bar, wayland-or-x11,
       # window-gestures, window-title-is-back. Check a candidate with
       #   jaq '."shell-version"' <ext>/share/gnome-shell/extensions/*/metadata.json
