@@ -80,6 +80,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **GNOME tiles with O-Tiling, installed by Bravais.** It replaces Forge,
+  which no longer loads on GNOME 50. If you installed O-Tiling yourself,
+  remove that copy (`gnome-extensions uninstall o-tiling@oliwebd.github.com`)
+  or it keeps shadowing the system one.
+
 - **`pathfinder` bumped to its 0.2.0 release** (from `ffe2180`, already
   0.2.0's in-process engine): the math builtins now compute as jq 1.8.1's
   glibc libm does, to the last bit; an update of several paths deletes as

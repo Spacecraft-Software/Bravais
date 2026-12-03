@@ -4,6 +4,7 @@
   config,
   lib,
   pkgs,
+  unstablePkgs,
   ...
 }:
 
@@ -54,9 +55,10 @@
       # channel ships (50): GNOME refuses to load any other, and Extension
       # Manager marks it with an error. Not yet checked against unstable's
       # GNOME 51, where toggler, vim-alt-tab, warp-toggle, resource-monitor and
-      # start-overlay-in-application-view still declare 50 at most. Dropped 2026-12-03 for declaring GNOME 49 at most
-      # on GNOME 50: forge, launcher, open-bar, wayland-or-x11,
-      # window-gestures, window-title-is-back. Check a candidate with
+      # start-overlay-in-application-view still declare 50 at most. Dropped
+      # 2026-12-03 for declaring GNOME 49 at most on GNOME 50: forge,
+      # launcher, open-bar, wayland-or-x11, window-gestures,
+      # window-title-is-back. Check a candidate with
       #   jaq '."shell-version"' <ext>/share/gnome-shell/extensions/*/metadata.json
       gnomeExtensions.gsconnect
       gnomeExtensions.caffeine
@@ -65,13 +67,17 @@
       gnomeExtensions.vim-alt-tab
       gnomeExtensions.tweaks-in-system-menu
       gnomeExtensions.yakuake
-      # Tiling: no tiling extension is installed while Forge (GNOME 49 at
-      # most) has no replacement here. The three below overlap one another
-      # (elegance plan 4.3); enable at most one.
-      # gnomeExtensions.tiling-shell   # DISABLED — overlaps other tilers
-      # gnomeExtensions.smart-tiling   # DISABLED — overlaps other tilers
+      # Tiling: O-Tiling is THE tiling extension (it replaced Forge, which
+      # stopped at GNOME 49), enabled from users/mj/gnome.nix. Only
+      # nixpkgs-unstable packages it; an extension is plain JavaScript, so
+      # taking it from there builds nothing against the other channel. The
+      # three below overlap and conflict with it (elegance plan 4.3) —
+      # disable O-Tiling before uncommenting one.
+      unstablePkgs.gnomeExtensions.o-tiling
+      # gnomeExtensions.tiling-shell   # DISABLED — overlaps o-tiling
+      # gnomeExtensions.smart-tiling   # DISABLED — overlaps o-tiling
       # gnomeExtensions.ollama-indicator   # DISABLED — re-enable by uncommenting (Ollama status indicator)
-      # gnomeExtensions.simple-tiling   # DISABLED — overlaps other tilers
+      # gnomeExtensions.simple-tiling   # DISABLED — overlaps o-tiling
       gnomeExtensions.warp-toggle
       gnomeExtensions.resource-monitor
       # Super alone opens the app grid; enabled from users/mj/gnome.nix.
