@@ -65,6 +65,30 @@ let
         run $stbDbus ${dconf} write "${key}" "''${stbList%]}, '${item}']" ;;
     esac
   '';
+
+  # Removes ITEM from the string-list key KEY if it is there, leaving every
+  # other entry alone. Literal (quoted) bash patterns, so the dots and `@` in
+  # an extension UUID need no escaping.
+  removeFromList = key: item: ''
+    stbList=$(${dconf} read "${key}" || true)
+    case "$stbList" in
+      *"'${item}'"*)
+        stbList=''${stbList//", '${item}'"/}
+        stbList=''${stbList//"'${item}', "/}
+        stbList=''${stbList//"'${item}'"/}
+        [ "$stbList" = "[]" ] && stbList="@as []"
+        run $stbDbus ${dconf} write "${key}" "$stbList" ;;
+    esac
+  '';
+
+  # Turns an extension on: listed in `enabled-extensions` AND absent from
+  # `disabled-extensions`. Switching one off in Extension Manager records it
+  # in the second list, which GNOME lets override the first — appending alone
+  # left it off for good.
+  enableExtension = uuid: ''
+    ${appendToList "/org/gnome/shell/enabled-extensions" uuid}
+    ${removeFromList "/org/gnome/shell/disabled-extensions" uuid}
+  '';
 in
 {
   dconf.settings = {
@@ -240,8 +264,8 @@ in
   # what was added by hand (Extension Manager, Settings › Keyboard), so
   # neither can be a dconf.settings value (which would replace the whole
   # list): this appends the one entry each when it is missing and leaves the
-  # rest alone. Turning the extension off in Extension Manager lasts until the
-  # next rebuild. A write goes through the session bus when there is one and
+  # rest alone. Turning an extension off in Extension Manager lasts until the
+  # next rebuild, which also takes it back out of `disabled-extensions`. A write goes through the session bus when there is one and
   # dbus-run-session otherwise, as HM's own dconfSettings step does; a read
   # needs no bus, as dconf reads the database file directly.
   home.activation.gnomeListEntries = lib.hm.dag.entryAfter [ "dconfSettings" ] ''
@@ -250,8 +274,8 @@ in
     else
       stbDbus="${pkgs.dbus}/bin/dbus-run-session --dbus-daemon=${pkgs.dbus}/bin/dbus-daemon"
     fi
-    ${appendToList "/org/gnome/shell/enabled-extensions" appGridUuid}
-    ${appendToList "/org/gnome/shell/enabled-extensions" bannerUuid}
+    ${enableExtension appGridUuid}
+    ${enableExtension bannerUuid}
     ${appendToList "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings" terminalPath}
     ${appendToList "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings" keyringPath}
     ${appendToList "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings" shortcutsPath}
