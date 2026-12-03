@@ -5,6 +5,7 @@
 {
   lib,
   pkgs,
+  unstablePkgs,
   ...
 }:
 
@@ -22,6 +23,9 @@ let
   # Activities — pkgs/steelbore-gnome-banner, installed by
   # modules/desktops/gnome.nix.
   bannerUuid = (import ../../pkgs { inherit pkgs; }).steelbore-gnome-banner.extensionUuid;
+  # The tiling extension (installed by modules/desktops/gnome.nix, from
+  # nixpkgs-unstable — the only channel that packages it).
+  tilingUuid = unstablePkgs.gnomeExtensions.o-tiling.extensionUuid;
 
   # Super+Return → terminal, as Mod+Return under Niri, LeftWM and Margo. A
   # custom shortcut lives at its own dconf path, which GNOME finds only
@@ -151,8 +155,8 @@ in
       binding = "<Super><Shift>b";
     };
 
-    # O-tiling (installed by hand from extensions.gnome.org, not by this
-    # flake) ships "enter tiling mode" on Super+Return and Super+KP_Enter and
+    # O-Tiling (installed and enabled by this flake; it replaced Forge) ships
+    # "enter tiling mode" on Super+Return and Super+KP_Enter and
     # "toggle floating" on Super+F. Its grab wins over gnome-settings-daemon's,
     # so Super+Return never reached WezTerm and Super+F never went
     # fullscreen. Both are left with no key; its other keys stay. Writing the
@@ -256,7 +260,7 @@ in
       };
   };
 
-  # The app-grid and banner extensions have to be listed in
+  # The app-grid, tiling and banner extensions have to be listed in
   # `enabled-extensions` to load,
   # and the custom shortcuts (terminal, keyring, shortcuts page, wiremix,
   # bluetui, Sound and Bluetooth settings) in
@@ -276,6 +280,7 @@ in
     fi
     ${enableExtension appGridUuid}
     ${enableExtension bannerUuid}
+    ${enableExtension tilingUuid}
     ${appendToList "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings" terminalPath}
     ${appendToList "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings" keyringPath}
     ${appendToList "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings" shortcutsPath}

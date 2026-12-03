@@ -34,7 +34,7 @@ WezTerm).
 | Close window | Super+Q | Alt+F4 still works in GNOME and Plasma |
 | Fullscreen | Super+F | |
 | Maximize | Super+Shift+F | Niri: maximize column. Margo: monocle layout (Super+T returns to tile). GNOME, Plasma keep Super+Up / Meta+PgUp too. LeftWM has none |
-| Toggle floating | Super+V | Niri, LeftWM, Margo, and Plasma (Krohnkite; Klipper's clipboard popup moved to Meta+Ctrl+V). GNOME does not tile; there Super+V is notifications |
+| Toggle floating | Super+V | Niri, LeftWM, Margo, and Plasma (Krohnkite; Klipper's clipboard popup moved to Meta+Ctrl+V). GNOME tiles with O-Tiling, whose *toggle floating* key is cleared, so Super+V stays notifications there |
 | Focus | Super+arrows, Super+Alt+H/J/K/L | WMs. Plasma: Super+Alt+H/J/K/L (Krohnkite, beside its Meta+H/J/K); Super+arrows stay quick tile. LeftWM has up/down only (lefthk limit). Plain Super+H/J/K/L no longer focus: Super+L locks |
 | Move / swap window | Super+Shift+arrows, Super+Shift+H/J/K/L | WMs, and Plasma (Krohnkite). LeftWM has up/down only |
 | Workspace 1–9 | Super+1…9 | GNOME and Plasma give up "open the Nth dock / task-bar app" for this |
@@ -97,7 +97,8 @@ These are kept as they are; they do not collide with the shared keys.
   Super+PgUp/PgDn and Super+Alt+←/→ (and Ctrl+Alt+←/→) workspaces,
   Super+Home / Super+End first / last workspace, Super+Ctrl+1…9 new window of
   the Nth dock app, Alt+Tab / Super+Tab app switcher, Alt+F2 run.
-  O-tiling (installed by hand): *enter tiling mode*
+  The O-Tiling tiling extension (installed and enabled by Bravais) keeps its
+  own keys except the two it shipped on shared keys: *enter tiling mode*
   (Super+Return, Super+KP_Enter) and *toggle floating* (Super+F) have no key.
 - **Plasma:** Meta+W overview, Meta+G desktop grid, Meta+PgDown minimize,
   Meta+arrows quick tile, Meta+Alt+arrows focus, Meta+Ctrl+Shift+←/→ window to
@@ -125,8 +126,6 @@ These are kept as they are; they do not collide with the shared keys.
 
 ## Known gaps
 
-- **No tiling extension is installed on GNOME** since Forge (GNOME 49 at
-  most) was removed.
 - GNOME workspaces are dynamic: Super+5 does nothing until a fifth workspace
   exists.
 - Plasma registers keys for desktops that exist; keys for desktops 5–9 are
