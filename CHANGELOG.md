@@ -11,6 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **The Steelbore OS banner on Plasma's panel.** The application-launcher
+  button now shows the Steelbore OS logo and `STEELBORE OS :: BRAVAIS`, the
+  same identity banner the Niri, Margo and LeftWM bars open with. Both come
+  from `lib/identity.nix`; it appears after the next Plasma shell restart or
+  login.
+
 - **One set of app-menu, audio and Bluetooth keys in every session.**
   Super+A opens the app menu everywhere, as it already did on GNOME and
   COSMIC: Kickoff on Plasma, rofi on Niri, LeftWM and Margo. Super+Ctrl+A

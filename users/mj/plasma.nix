@@ -6,6 +6,7 @@
   lib,
   pkgs,
   steelborePalette,
+  steelboreIdentity,
   themeAssets,
   # The Spacecraft-Software/Branding source (flake input), via extraSpecialArgs.
   brandingSrc,
@@ -618,6 +619,51 @@ in
           --group PlasmaViews --group "Panel $panel" --key panelOpacity 1
         $DRY_RUN_CMD ${kwriteconfig} --file "$shellrc" \
           --group PlasmaViews --group "Panel $panel" --group Defaults --key thickness 32
+      done
+    fi
+  '';
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  # Launcher banner — the identity banner beside the logo, like the eww bar
+  # ═══════════════════════════════════════════════════════════════════════════
+  # The Niri, Margo and LeftWM bars open with the identity banner
+  # (`steelboreIdentity.banner`) as their title. Plasma's equivalent spot is
+  # the Kickoff button at the panel's start: Kickoff has its own text label
+  # (`[General] menuLabel`, the "Type here to add a text label" field in its
+  # settings) and icon, so the button becomes the OS logo plus the banner.
+  # Both are read from lib/identity.nix, never typed here. Kickoff hides the
+  # label on a vertical panel by itself.
+  #
+  # Every Kickoff applet is found the way the clock's are above (the applet
+  # index is runtime-generated) and written with kwriteconfig6, which leaves
+  # the applet's other keys alone. Like the clock format, a rebuild re-forces
+  # both: change lib/identity.nix, not Kickoff's settings. A running
+  # plasmashell picks them up at the next
+  # `systemctl --user restart plasma-plasmashell.service` or login.
+  home.activation.plasmaLauncherBanner = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    rc="${config.xdg.configHome}/plasma-org.kde.plasma.desktop-appletsrc"
+    if [ -f "$rc" ]; then
+      ${pkgs.gawk}/bin/awk '
+        /^\[/ {
+          group = ""
+          n = split($0, parts, /\]\[/)
+          for (i = 1; i <= n; i++) {
+            p = parts[i]
+            gsub(/^\[|\]$/, "", p)
+            group = group " --group " p
+          }
+          next
+        }
+        /^plugin=org\.kde\.plasma\.kickoff$/ { print group }
+      ' "$rc" | while IFS= read -r groupArgs; do
+        # shellcheck disable=SC2086
+        $DRY_RUN_CMD ${kwriteconfig} --file "$rc" $groupArgs \
+          --group Configuration --group General \
+          --key menuLabel ${lib.escapeShellArg steelboreIdentity.banner}
+        # shellcheck disable=SC2086
+        $DRY_RUN_CMD ${kwriteconfig} --file "$rc" $groupArgs \
+          --group Configuration --group General \
+          --key icon ${lib.escapeShellArg steelboreIdentity.logo}
       done
     fi
   '';
