@@ -96,7 +96,9 @@ These are kept as they are; they do not collide with the shared keys.
   Super+Left/Right half-tile, Super+Shift+arrows to another monitor,
   Super+PgUp/PgDn and Super+Alt+←/→ (and Ctrl+Alt+←/→) workspaces,
   Super+Home / Super+End first / last workspace, Super+Ctrl+1…9 new window of
-  the Nth dock app, Alt+Tab / Super+Tab app switcher, Alt+F2 run.
+  the Nth dock app, Alt+Tab / Super+Tab app switcher, Alt+F2 run,
+  Super+Ctrl+V clipboard history (Clipboard Indicator, as Plasma's
+  Meta+Ctrl+V; its own Ctrl+F9 stays).
   The O-Tiling tiling extension (installed and enabled by Bravais) keeps its
   own keys except the two it shipped on shared keys: *enter tiling mode*
   (Super+Return, Super+KP_Enter) and *toggle floating* (Super+F) have no key.

@@ -80,6 +80,15 @@
       # gnomeExtensions.simple-tiling   # DISABLED — overlaps o-tiling
       gnomeExtensions.warp-toggle
       gnomeExtensions.resource-monitor
+      # Parity with the other sessions, all enabled from users/mj/gnome.nix:
+      # a system tray (the eww bars' systray, Plasma's and COSMIC's status
+      # areas — without it nm-applet and many Flatpak apps have no icon on
+      # GNOME), clipboard history (COSMIC's clipboard-manager applet, Plasma's
+      # Klipper) and numbered workspace buttons (the bars' and COSMIC's
+      # workspace widgets).
+      gnomeExtensions.appindicator
+      gnomeExtensions.clipboard-indicator
+      gnomeExtensions.space-bar
       # Super alone opens the app grid; enabled from users/mj/gnome.nix.
       gnomeExtensions.start-overlay-in-application-view
       # The identity banner beside the logo in the top bar, as the eww bars

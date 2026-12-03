@@ -11,6 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A tray, clipboard history and workspace buttons on GNOME.** AppIndicator
+  Support gives GNOME the system tray the other sessions have (nm-applet and
+  many Flatpak apps show their icons again), Clipboard Indicator keeps a
+  clipboard history on Super+Ctrl+V as Plasma does, and Space Bar shows
+  numbered workspace buttons in the top bar. All three are enabled for you.
+
 - **The Steelbore OS banner on COSMIC's panel.** A small built-in panel
   applet shows the Steelbore OS logo and `STEELBORE OS :: BRAVAIS`, the same
   identity banner the eww bars open with, and is placed first on the top

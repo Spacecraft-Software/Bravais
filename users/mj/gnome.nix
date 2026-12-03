@@ -26,6 +26,15 @@ let
   # The tiling extension (installed by modules/desktops/gnome.nix, from
   # nixpkgs-unstable — the only channel that packages it).
   tilingUuid = unstablePkgs.gnomeExtensions.o-tiling.extensionUuid;
+  # Tray, clipboard history and workspace buttons (modules/desktops/gnome.nix).
+  parityUuids = map (e: e.extensionUuid) (
+    with pkgs.gnomeExtensions;
+    [
+      appindicator
+      clipboard-indicator
+      space-bar
+    ]
+  );
 
   # Super+Return → terminal, as Mod+Return under Niri, LeftWM and Margo. A
   # custom shortcut lives at its own dconf path, which GNOME finds only
@@ -166,6 +175,27 @@ in
       toggle-floating = lib.hm.gvariant.mkEmptyArray lib.hm.gvariant.type.string;
     };
 
+    # Space Bar's own keys collide with GNOME's: on stable (v37) it binds
+    # Super+N (GNOME's focus-active-notification) to "first empty
+    # workspace", Super+` (GNOME's switch-windows-of-an-app) to "previous
+    # workspace", and Super+1…0, which the workspace keys below already own
+    # (and its version pops the Overview on an empty workspace). Clear the
+    # two and turn the digit set off; the buttons and their clicks stay.
+    "org/gnome/shell/extensions/space-bar/shortcuts" = {
+      enable-activate-workspace-shortcuts = false;
+      activate-empty-key = lib.hm.gvariant.mkEmptyArray lib.hm.gvariant.type.string;
+      activate-previous-key = lib.hm.gvariant.mkEmptyArray lib.hm.gvariant.type.string;
+    };
+
+    # Clipboard history pops up on Super+Ctrl+V, as Plasma's Klipper does
+    # (Meta+Ctrl+V); the extension's own Ctrl+F9 stays beside it.
+    "org/gnome/shell/extensions/clipboard-indicator" = {
+      toggle-menu = [
+        "<Super><Control>v"
+        "<Control>F9"
+      ];
+    };
+
     # Caffeine: Super+Shift+C, as in every other session. The extension ships
     # the key unbound.
     "org/gnome/shell/extensions/caffeine" = {
@@ -260,8 +290,8 @@ in
       };
   };
 
-  # The app-grid, tiling and banner extensions have to be listed in
-  # `enabled-extensions` to load,
+  # The app-grid, tiling, banner, tray, clipboard and workspace-bar
+  # extensions have to be listed in `enabled-extensions` to load,
   # and the custom shortcuts (terminal, keyring, shortcuts page, wiremix,
   # bluetui, Sound and Bluetooth settings) in
   # `custom-keybindings`. Both lists also hold
@@ -281,6 +311,7 @@ in
     ${enableExtension appGridUuid}
     ${enableExtension bannerUuid}
     ${enableExtension tilingUuid}
+    ${lib.concatMapStrings enableExtension parityUuids}
     ${appendToList "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings" terminalPath}
     ${appendToList "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings" keyringPath}
     ${appendToList "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings" shortcutsPath}
