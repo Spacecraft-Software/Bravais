@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+[package]
+name = "steelbore-cosmic-banner"
+version = "0.1.0"
+edition = "2024"
+description = "COSMIC panel applet showing the Steelbore OS identity banner"
+license = "GPL-3.0-or-later"
+publish = false
+
+[dependencies]
+# Pinned through Cargo.lock to the libcosmic revision nixpkgs' COSMIC applets
+# build against (the lock was seeded from cosmic-ext-applet-caffeine's). Bump
+# with `cargo update -p libcosmic` together with nixpkgs' COSMIC, never alone.
+libcosmic = { git = "https://github.com/pop-os/libcosmic", default-features = false, features = [
+    "applet",
+    "tokio",
+    "wayland",
+] }
+
+# libcosmic's iced fork names sctk by git; the released crate is the same code.
+[patch."https://github.com/smithay/client-toolkit.git"]
+sctk = { package = "smithay-client-toolkit", version = "0.20.0" }
+
+[profile.release]
+opt-level = 3
+panic = "abort"
+lto = "thin"
