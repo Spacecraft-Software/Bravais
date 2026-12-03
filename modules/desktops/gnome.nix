@@ -67,17 +67,19 @@
       gnomeExtensions.vim-alt-tab
       gnomeExtensions.tweaks-in-system-menu
       gnomeExtensions.yakuake
-      # Tiling: O-Tiling is THE tiling extension (it replaced Forge, which
-      # stopped at GNOME 49), enabled from users/mj/gnome.nix. Only
-      # nixpkgs-unstable packages it; an extension is plain JavaScript, so
-      # taking it from there builds nothing against the other channel. The
-      # three below overlap and conflict with it (elegance plan 4.3) —
-      # disable O-Tiling before uncommenting one.
+      # Tiling: PaperWM is THE tiler — a scrolling strip of columns, the
+      # model Niri uses, set up to match it and the shared keys
+      # (users/mj/gnome.nix). O-Tiling (which replaced Forge) stays installed
+      # but switched off: two tilers fight over the same windows. Only
+      # nixpkgs-unstable packages O-Tiling; an extension is plain JavaScript,
+      # so taking it from there builds nothing against the other channel. The
+      # three below overlap and conflict with PaperWM (elegance plan 4.3).
+      gnomeExtensions.paperwm
       unstablePkgs.gnomeExtensions.o-tiling
-      # gnomeExtensions.tiling-shell   # DISABLED — overlaps o-tiling
-      # gnomeExtensions.smart-tiling   # DISABLED — overlaps o-tiling
+      # gnomeExtensions.tiling-shell   # DISABLED — overlaps paperwm
+      # gnomeExtensions.smart-tiling   # DISABLED — overlaps paperwm
       # gnomeExtensions.ollama-indicator   # DISABLED — re-enable by uncommenting (Ollama status indicator)
-      # gnomeExtensions.simple-tiling   # DISABLED — overlaps o-tiling
+      # gnomeExtensions.simple-tiling   # DISABLED — overlaps paperwm
       gnomeExtensions.warp-toggle
       gnomeExtensions.resource-monitor
       # Parity with the other sessions, all enabled from users/mj/gnome.nix:

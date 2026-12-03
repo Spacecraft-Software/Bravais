@@ -6,6 +6,7 @@
   lib,
   pkgs,
   unstablePkgs,
+  steelborePalette,
   ...
 }:
 
@@ -26,6 +27,12 @@ let
   # The tiling extension (installed by modules/desktops/gnome.nix, from
   # nixpkgs-unstable — the only channel that packages it).
   tilingUuid = unstablePkgs.gnomeExtensions.o-tiling.extensionUuid;
+  # The tiler in use: PaperWM, Niri's scrolling model (modules/desktops/gnome.nix).
+  paperwmUuid = pkgs.gnomeExtensions.paperwm.extensionUuid;
+
+  # A PaperWM key list. `none` clears an action whose default sits on a
+  # shared key; GNOME and PaperWM read `as` for every binding.
+  keys = list: if list == [ ] then lib.hm.gvariant.mkEmptyArray lib.hm.gvariant.type.string else list;
   # Tray, clipboard history and workspace buttons (modules/desktops/gnome.nix).
   parityUuids = map (e: e.extensionUuid) (
     with pkgs.gnomeExtensions;
@@ -102,8 +109,22 @@ let
     ${appendToList "/org/gnome/shell/enabled-extensions" uuid}
     ${removeFromList "/org/gnome/shell/disabled-extensions" uuid}
   '';
+
+  # The reverse: off for good, whatever Extension Manager last recorded.
+  disableExtension = uuid: ''
+    ${removeFromList "/org/gnome/shell/enabled-extensions" uuid}
+    ${appendToList "/org/gnome/shell/disabled-extensions" uuid}
+  '';
 in
 {
+  # PaperWM draws its selection border as this element's background: the
+  # palette's `foreground` role, as Niri's active focus ring.
+  xdg.configFile."paperwm/user.css".text = ''
+    .paperwm-selection {
+      background-color: ${steelborePalette.foreground};
+    }
+  '';
+
   dconf.settings = {
     "org/gnome/settings-daemon/plugins/media-keys" = {
       # ── Super+D → search, as Mod+D is the launcher everywhere else. This is
@@ -175,6 +196,120 @@ in
       toggle-floating = lib.hm.gvariant.mkEmptyArray lib.hm.gvariant.type.string;
     };
 
+    # ── PaperWM, shaped like Niri and the shared keys (docs/keybindings.md) ──
+    # Geometry as Niri's layout block (users/mj/niri.nix): 8 px gaps and
+    # margins, a 2 px focus ring (the selection border, coloured in
+    # xdg.configFile below), and the ⅓ / ½ / ⅔ column widths Mod+R cycles.
+    "org/gnome/shell/extensions/paperwm" = {
+      window-gap = 8;
+      horizontal-margin = 8;
+      vertical-margin = 8;
+      vertical-margin-bottom = 8;
+      selection-border-size = 2;
+      cycle-width-steps = [
+        0.33333
+        0.5
+        0.66667
+      ];
+    };
+    # PaperWM's defaults sit on several shared keys; each such action moves
+    # to the shared key for the same idea, or loses its key. Everything not
+    # listed keeps PaperWM's default (Super+, / . neighbours, Super+T take
+    # window, Super+Home/End first/last, Super+Backspace close, Super+Escape
+    # scratch, Super+Tab live switcher, the 3-finger strip swipe — which is
+    # Niri's gesture too).
+    "org/gnome/shell/extensions/paperwm/keybindings" = {
+      # Super+Return is the terminal everywhere; Super+N is GNOME's focus
+      # notification. Opening another window of the app has no shared key.
+      new-window = keys [ ];
+      # Super+F fullscreen, Super+Shift+F maximize — for PaperWM the full-
+      # width column, as Niri's Mod+Shift+F maximizes the column.
+      paper-toggle-fullscreen = keys [ "<Super>f" ];
+      toggle-maximize-width = keys [ "<Super><Shift>f" ];
+      # Super+V toggles floating everywhere; PaperWM's floating layer is the
+      # scratch layer. Its Super+V centre-vertically goes.
+      toggle-scratch-window = keys [
+        "<Super>v"
+        "<Super>Escape"
+      ];
+      center-vertically = keys [ ];
+      # Focus: Super+arrows (PaperWM's own) and Super+Alt+H/J/K/L.
+      switch-left = keys [
+        "<Super>Left"
+        "<Super><Alt>h"
+      ];
+      switch-right = keys [
+        "<Super>Right"
+        "<Super><Alt>l"
+      ];
+      switch-up = keys [
+        "<Super>Up"
+        "<Super><Alt>k"
+      ];
+      switch-down = keys [
+        "<Super>Down"
+        "<Super><Alt>j"
+      ];
+      # Move: Super+Shift+arrows and Super+Shift+H/J/K/L, which PaperWM gave
+      # to "focus the next monitor"; its Super+Ctrl+Left/Right move goes too,
+      # since Super+Ctrl+←/→ switches workspace everywhere.
+      move-left = keys [
+        "<Super><Shift>Left"
+        "<Super><Shift>h"
+        "<Super><Ctrl>comma"
+        "<Super><Shift>comma"
+      ];
+      move-right = keys [
+        "<Super><Shift>Right"
+        "<Super><Shift>l"
+        "<Super><Ctrl>period"
+        "<Super><Shift>period"
+      ];
+      move-up = keys [
+        "<Super><Shift>Up"
+        "<Super><Shift>k"
+        "<Super><Ctrl>Up"
+      ];
+      move-down = keys [
+        "<Super><Shift>Down"
+        "<Super><Shift>j"
+        "<Super><Ctrl>Down"
+      ];
+      switch-monitor-left = keys [ ];
+      switch-monitor-right = keys [ ];
+      switch-monitor-above = keys [ ];
+      switch-monitor-below = keys [ ];
+      # Workspaces stack vertically, as in Niri: Super+PgUp/PgDn (Niri's
+      # Mod+PgUp/PgDn) and the shared Super+Ctrl+←/→.
+      switch-up-workspace = keys [
+        "<Super>Page_Up"
+        "<Super><Ctrl>Left"
+      ];
+      switch-down-workspace = keys [
+        "<Super>Page_Down"
+        "<Super><Ctrl>Right"
+      ];
+      # Niri's Mod+Minus / Mod+Equal widths and Mod+[ / Mod+] consume /
+      # expel (PaperWM's slurp / barf); its drift keys give the brackets up.
+      resize-w-inc = keys [
+        "<Super>plus"
+        "<Super>equal"
+      ];
+      slurp-in = keys [
+        "<Super>i"
+        "<Super>bracketleft"
+      ];
+      barf-out = keys [
+        "<Super>o"
+        "<Super>bracketright"
+      ];
+      drift-left = keys [ ];
+      drift-right = keys [ ];
+      # Super+Shift+C is Caffeine and Super+Ctrl+B bluetui in every session.
+      switch-focus-mode = keys [ ];
+      toggle-top-and-position-bar = keys [ ];
+    };
+
     # Space Bar's own keys collide with GNOME's: on stable (v37) it binds
     # Super+N (GNOME's focus-active-notification) to "first empty
     # workspace", Super+` (GNOME's switch-windows-of-an-app) to "previous
@@ -213,6 +348,9 @@ in
         value = lib.hm.gvariant.mkEmptyArray lib.hm.gvariant.type.string;
       })
       // {
+        # Super+V is PaperWM's floating (scratch) layer, the shared toggle-
+        # floating key; the notification list keeps its other stock key.
+        toggle-message-tray = [ "<Super>m" ];
         # Super+Print captures the focused window, as under Niri and Plasma;
         # Alt+Print (stock) still does.
         screenshot-window = [
@@ -290,8 +428,9 @@ in
       };
   };
 
-  # The app-grid, tiling, banner, tray, clipboard and workspace-bar
-  # extensions have to be listed in `enabled-extensions` to load,
+  # The app-grid, tiling (PaperWM; O-Tiling is switched off), banner, tray,
+  # clipboard and workspace-bar extensions have to be listed in
+  # `enabled-extensions` to load,
   # and the custom shortcuts (terminal, keyring, shortcuts page, wiremix,
   # bluetui, Sound and Bluetooth settings) in
   # `custom-keybindings`. Both lists also hold
@@ -310,7 +449,8 @@ in
     fi
     ${enableExtension appGridUuid}
     ${enableExtension bannerUuid}
-    ${enableExtension tilingUuid}
+    ${enableExtension paperwmUuid}
+    ${disableExtension tilingUuid}
     ${lib.concatMapStrings enableExtension parityUuids}
     ${appendToList "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings" terminalPath}
     ${appendToList "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings" keyringPath}

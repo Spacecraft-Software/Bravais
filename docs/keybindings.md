@@ -33,13 +33,13 @@ WezTerm).
 | Terminal | Super+Return | WezTerm everywhere, COSMIC included. Plasma's Ctrl+Alt+T still opens Konsole; COSMIC's Super+T still opens COSMIC Terminal |
 | Close window | Super+Q | Alt+F4 still works in GNOME and Plasma |
 | Fullscreen | Super+F | |
-| Maximize | Super+Shift+F | Niri: maximize column. Margo: monocle layout (Super+T returns to tile). GNOME, Plasma keep Super+Up / Meta+PgUp too. LeftWM has none |
-| Toggle floating | Super+V | Niri, LeftWM, Margo, and Plasma (Krohnkite; Klipper's clipboard popup moved to Meta+Ctrl+V). GNOME tiles with O-Tiling, whose *toggle floating* key is cleared, so Super+V stays notifications there |
-| Focus | Super+arrows, Super+Alt+H/J/K/L | WMs. Plasma: Super+Alt+H/J/K/L (Krohnkite, beside its Meta+H/J/K); Super+arrows stay quick tile. LeftWM has up/down only (lefthk limit). Plain Super+H/J/K/L no longer focus: Super+L locks |
-| Move / swap window | Super+Shift+arrows, Super+Shift+H/J/K/L | WMs, and Plasma (Krohnkite). LeftWM has up/down only |
+| Maximize | Super+Shift+F | Niri: maximize column. GNOME: PaperWM's full-width column. Margo: monocle layout (Super+T returns to tile). GNOME, Plasma keep Super+Up / Meta+PgUp too. LeftWM has none |
+| Toggle floating | Super+V | Niri, LeftWM, Margo, and Plasma (Krohnkite; Klipper's clipboard popup moved to Meta+Ctrl+V). GNOME: PaperWM's scratch (floating) layer, which also keeps its Super+Escape; GNOME's notification list keeps only its other stock key, Super+M |
+| Focus | Super+arrows, Super+Alt+H/J/K/L | WMs, and GNOME (PaperWM). Plasma: Super+Alt+H/J/K/L (Krohnkite, beside its Meta+H/J/K); Super+arrows stay quick tile. LeftWM has up/down only (lefthk limit). Plain Super+H/J/K/L no longer focus: Super+L locks |
+| Move / swap window | Super+Shift+arrows, Super+Shift+H/J/K/L | WMs, Plasma (Krohnkite) and GNOME (PaperWM, which gives up its monitor-focus keys for this). LeftWM has up/down only |
 | Workspace 1–9 | Super+1…9 | GNOME and Plasma give up "open the Nth dock / task-bar app" for this |
 | Send window to 1–9 | Super+Shift+1…9 | |
-| Previous / next workspace | Super+Ctrl+←/→ | Niri's workspaces are vertical: Mod+PgUp/PgDn there |
+| Previous / next workspace | Super+Ctrl+←/→ | Niri's workspaces are vertical: Mod+PgUp/PgDn there. GNOME (PaperWM, vertical too) has both |
 | Workspace overview | Top-left hot corner | GNOME: Activities. Plasma: Overview (Meta+W too). Niri: overview (Mod+O too). Margo: `toggle_overview`. LeftWM: skippy-xd paging (Mod+W too) |
 | Mouse thumb buttons | workspace ←/→ | Niri: column ←/→. Niri and Margo bind them natively, so apps lose back/forward there |
 | Keyboard layout (us/ara) | Super+Space | Ctrl+Space too in Plasma, LeftWM and Margo |
@@ -91,17 +91,22 @@ it, because a second launcher key would close the menu as it opens
 
 These are kept as they are; they do not collide with the shared keys.
 
-- **GNOME:** Super+S quick settings, Super+V / Super+M
-  notifications, Super+N focus notification, Super+H minimize,
+- **GNOME:** Super+S quick settings, Super+M notifications, Super+N focus notification, Super+H minimize,
   Super+Left/Right half-tile, Super+Shift+arrows to another monitor,
   Super+PgUp/PgDn and Super+Alt+←/→ (and Ctrl+Alt+←/→) workspaces,
   Super+Home / Super+End first / last workspace, Super+Ctrl+1…9 new window of
   the Nth dock app, Alt+Tab / Super+Tab app switcher, Alt+F2 run,
   Super+Ctrl+V clipboard history (Clipboard Indicator, as Plasma's
   Meta+Ctrl+V; its own Ctrl+F9 stays).
-  The O-Tiling tiling extension (installed and enabled by Bravais) keeps its
-  own keys except the two it shipped on shared keys: *enter tiling mode*
-  (Super+Return, Super+KP_Enter) and *toggle floating* (Super+F) have no key.
+  The PaperWM tiling extension (Niri's scrolling model, enabled by
+  Bravais; O-Tiling is installed but switched off) keeps its own keys —
+  Super+,/. neighbours, Super+R widths, Super+C centre, Super+T take window,
+  Super+I/O and Super+[/] slurp/barf (Niri's consume/expel), Super+Minus /
+  Super+Equal width, Super+Home/End, Super+Backspace close, Super+Tab live
+  switcher, the 3-finger strip swipe — except those that sat on shared keys:
+  *new window* (Super+Return, Super+N) and *focus mode* (Super+Shift+C) and
+  *toggle bars* (Super+Ctrl+B) have no key; fullscreen, maximize width,
+  floating, focus, move and workspace switching follow the table above.
 - **Plasma:** Meta+W overview, Meta+G desktop grid, Meta+PgDown minimize,
   Meta+arrows quick tile, Meta+Alt+arrows focus, Meta+Ctrl+Shift+←/→ window to
   desktop, Meta+F1–F4 and Ctrl+F1–F4 desktops 1–4, Meta+Ctrl+V clipboard,
