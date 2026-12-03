@@ -139,6 +139,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A build drive that drops off USB no longer hangs or breaks the
+  rebuild.** `/mnt/nix-tmp` now unmounts as soon as the Expansion drive
+  goes away, so builds fall back to the system disk instead of a dead
+  device, and mounts again when it is plugged back in. Preflight checks the
+  build scratch before switching (stopping with the fix command when it is
+  read-only or its drive is gone; `--repair-scratch` fixes it in place) and
+  stops a build at once if the scratch breaks under it. The two older
+  rebuild scripts carry the pre-build check.
+
 - **A stalled download no longer hangs a rebuild for hours.** All three
   rebuild paths now pass `--option max-silent-time 1800` to
   `nixos-rebuild`, so Nix kills a build that prints nothing for 30

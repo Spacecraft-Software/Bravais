@@ -529,6 +529,29 @@ def rebuild-classic [topic?: string, --dry, --no-sync, --branch (-b): string, --
     # holding /nix and /mnt/nix-tmp was at 100% and builds were failing.
     print $"(ansi blue)── disk before ──(ansi reset)"; df -h /nix
   }
+  # Build scratch (constraint #59): stop before building on a /mnt/nix-tmp
+  # the kernel made read-only, or one still looping over the image of a
+  # build drive that went away. `preflight` also repairs and watches it.
+  let scratch = (do { ^findmnt -no SOURCE,OPTIONS --mountpoint /mnt/nix-tmp } | complete)
+  if $scratch.exit_code == 0 {
+    let fields = ($scratch.stdout | str trim | split row -r '\s+')
+    let src = ($fields | first)
+    let mount_opts = ($fields | last | split row ",")
+    let why = if ("ro" in $mount_opts) or ("emergency_ro" in $mount_opts) {
+      "/mnt/nix-tmp is read-only (I/O errors, usually the build drive disconnecting)"
+    } else if ($src | str starts-with "/dev/loop") {
+      let bf = (try { open --raw $"/sys/block/($src | path basename)/loop/backing_file" | str trim } catch { "" })
+      let bf_path = ($bf | str replace " (deleted)" "")
+      if ($bf != "") and (($bf | str ends-with " (deleted)") or (not ($bf_path | path exists))) {
+        $"/mnt/nix-tmp is a loop over ($bf_path), which no longer exists"
+      } else { "" }
+    } else {
+      $"/mnt/nix-tmp has ($src) mounted, not the build drive's loop image"
+    }
+    if $why != "" {
+      error make { msg: $"($why); fix: sudo systemctl restart nix-tmp-loop.service" }
+    }
+  }
   # --option warn-dirty false silences the "Git tree is dirty" warning on
   # the local flake eval (also set declaratively via nix.settings.warn-dirty;
   # this covers the rebuild run before that lands in /etc/nix/nix.conf).

@@ -548,6 +548,36 @@ fi
 # /mnt/nix-tmp fills and builds fail. See CONSTRAINTS.md #28.
 [ "$skills_only" -eq 0 ] && { say "$C_INFO" "── disk before ──"; df -h /nix; }
 
+# ── Build scratch (constraint #59) ──────────────────────────────────────────
+# Stop before building on a /mnt/nix-tmp the kernel made read-only, or one
+# still looping over the image of a build drive that went away: either fails
+# the build, the second by hanging it. `preflight` also repairs and watches.
+scratch_why=
+if scratch=$(findmnt -no SOURCE,OPTIONS --mountpoint /mnt/nix-tmp 2>/dev/null); then
+    scratch_src=${scratch%% *}
+    case ",${scratch##* }," in
+        *,ro,* | *,emergency_ro,*)
+            scratch_why="/mnt/nix-tmp is read-only (I/O errors, usually the build drive disconnecting)" ;;
+    esac
+    case $scratch_src in
+        /dev/loop[0-9]*)
+            if [ -z "$scratch_why" ] &&
+                bf=$(cat "/sys/block/${scratch_src#/dev/}/loop/backing_file" 2>/dev/null); then
+                bf_path=${bf% (deleted)}
+                if [ "$bf_path" != "$bf" ] || [ ! -e "$bf_path" ]; then
+                    scratch_why="/mnt/nix-tmp is a loop over $bf_path, which no longer exists"
+                fi
+            fi ;;
+        *)
+            [ -n "$scratch_why" ] ||
+                scratch_why="/mnt/nix-tmp has $scratch_src mounted, not the build drive's loop image" ;;
+    esac
+fi
+if [ -n "$scratch_why" ]; then
+    say "$C_ERR" "$scratch_why; fix: sudo systemctl restart nix-tmp-loop.service"
+    exit 1
+fi
+
 # ── Build and switch ────────────────────────────────────────────────────────
 # --option warn-dirty false silences the "Git tree is dirty" warning on the
 # local flake eval. nixos-rebuild-ng rejects nix's --no-warn-dirty passthrough,

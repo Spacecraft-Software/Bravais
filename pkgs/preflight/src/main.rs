@@ -33,6 +33,7 @@ mod git_sync;
 mod notify;
 mod output;
 mod progress;
+mod scratch;
 mod steps;
 mod term;
 mod ui;
@@ -79,6 +80,7 @@ const ABOUT: &str = concat!(
         "  preflight --update-flatpaks   Also update Flatpaks after the system switch\n",
         "  preflight --no-commit         Leave the bumps uncommitted instead of committing them\n",
         "  preflight --reclaim           Reclaim safe caches before the switch\n",
+        "  preflight --repair-scratch    Remount a broken /mnt/nix-tmp (dead build drive) instead of stopping\n",
         "  preflight --gc-all            Collect every old generation (no rollback)\n",
         "  preflight --mcp-deploy        Also deploy MCP host configs after the switch\n",
         "  preflight --cli               Line output with a status bar instead of the full-screen TUI\n",
@@ -206,6 +208,10 @@ struct Cli {
     /// Reclaim safe caches before the switch (implied when /nix is low)
     #[arg(long)]
     reclaim: bool,
+
+    /// When /mnt/nix-tmp is unusable (read-only, or its drive gone), restart nix-tmp-loop.service instead of stopping before the switch
+    #[arg(long)]
+    repair_scratch: bool,
 
     /// Collect every old generation (nix-collect-garbage -d) instead of keeping a week
     #[arg(long)]
@@ -407,6 +413,7 @@ fn options(cli: &Cli) -> steps::Options<'_> {
             && !cli.no_flatpak,
         detach_flatpak: cli.detach_flatpak,
         reclaim: cli.reclaim,
+        repair_scratch: cli.repair_scratch,
         gc_all: cli.gc_all,
         journal_days: cli.journal_days,
         mcp_deploy: cli.mcp_deploy,
@@ -637,6 +644,7 @@ fn cmd_schema(out: Out) -> i32 {
                     "--no-flatpak": "skip Flatpak work implied by --update-all",
                     "--detach-flatpak": "start a requested Flatpak update and return; it implies --update-flatpaks; without it a live (terminal, non-agent) run follows the update to its end with a progress bar, and Ctrl-C stops following without stopping the update; conflicts with --no-flatpak",
                     "--reclaim": "reclaim safe caches before the switch",
+                    "--repair-scratch": "before the switch, /mnt/nix-tmp (the build scratch, a loop image on a removable drive) is checked: read-only, or a loop over an image that no longer exists, stops the run before nixos-rebuild with the fix command; this flag runs `systemctl restart nix-tmp-loop.service` instead and re-checks (the system-disk fallback is fine). While nixos-rebuild runs, the scratch is re-checked every 2 s, and a mounted scratch that breaks or disappears stops the build (SIGINT, then SIGTERM, then kill) with the reason",
                     "--gc-all": "nix-collect-garbage -d; deletes every old generation",
                     "--journal-days": "journalctl --vacuum-time, in days (default 7)",
                     "--mcp-deploy": "run mcpctl deploy --yes after the switch; blocked hosts are warned about individually",

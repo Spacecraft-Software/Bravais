@@ -36,8 +36,8 @@
 // Rust guideline compliant 2026-05-18
 
 use std::collections::VecDeque;
-use std::io::{BufReader, IsTerminal, Read, Write};
 use std::fs::File;
+use std::io::{BufReader, IsTerminal, Read, Write};
 use std::path::PathBuf;
 use std::process::{Command, ExitStatus, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -294,6 +294,7 @@ pub(crate) fn planned_tasks(opts: Options<'_>) -> Vec<TaskEntry> {
             names.push("vendored-pins");
         }
     }
+    names.push("build-scratch");
     names.push("nixos-rebuild");
     if !opts.dry && !opts.skills_only {
         names.push("mirror-etc-nixos");
@@ -714,13 +715,51 @@ pub fn run_logged(
     notify_enabled: bool,
     limit: Option<Duration>,
 ) -> std::io::Result<ExitStatus> {
+    run_guarded(
+        cmd,
+        auth_label,
+        notify_enabled,
+        Guard { limit, watch: None },
+    )
+    .map(|(s, _)| s)
+}
+
+/// Polled every [`crate::scratch::WATCH_EVERY`] while a child runs; a reason
+/// stops the child ([`stop_child`]) and is handed back to the caller.
+pub type Watch<'a> = &'a dyn Fn() -> Option<String>;
+
+/// What may end a child early: a time limit, a watchdog, or neither.
+#[derive(Clone, Copy, Default)]
+pub struct Guard<'a> {
+    pub limit: Option<Duration>,
+    pub watch: Option<Watch<'a>>,
+}
+
+impl Guard<'_> {
+    const fn is_none(&self) -> bool {
+        self.limit.is_none() && self.watch.is_none()
+    }
+}
+
+/// [`run_logged`] that also reports why a watchdog stopped the child: the
+/// status, and the watchdog's reason when it fired.
+pub fn run_guarded(
+    cmd: &mut Command,
+    auth_label: Option<(&str, &str)>,
+    notify_enabled: bool,
+    guard: Guard<'_>,
+) -> std::io::Result<(ExitStatus, Option<String>)> {
+    let wait = |cmd: &mut Command| -> std::io::Result<(ExitStatus, Option<String>)> {
+        if guard.is_none() {
+            cmd.status().map(|s| (s, None))
+        } else {
+            wait_guarded(cmd.spawn()?, guard)
+        }
+    };
     if !active() {
         let _watch = auth_label
             .map(|(step, detail)| crate::notify::AuthWatch::start(step, detail, notify_enabled));
-        return match limit {
-            None => cmd.status(),
-            Some(max) => wait_with_limit(cmd.spawn()?, max),
-        };
+        return wait(cmd);
     }
 
     // If this command requires interactive credentials (`sudo` or `gitway-add`),
@@ -745,10 +784,7 @@ pub fn run_logged(
             // do not insert an extra authentication or timestamp refresh.
             return suspend_for(|| {
                 let _watch = crate::notify::AuthWatch::start(step, detail, notify_enabled);
-                match limit {
-                    None => cmd.status(),
-                    Some(max) => wait_with_limit(cmd.spawn()?, max),
-                }
+                wait(cmd)
             });
         }
     }
@@ -768,9 +804,10 @@ pub fn run_logged(
         if let Some(p) = err_pipe {
             s.spawn(move || forward_stream(p));
         }
-        match limit {
-            None => child.wait(),
-            Some(max) => wait_with_limit(child, max),
+        if guard.is_none() {
+            child.wait().map(|s| (s, None))
+        } else {
+            wait_guarded(child, guard)
         }
     })
 }
@@ -785,22 +822,66 @@ fn sudo_cached() -> bool {
         .is_ok_and(|s| s.success())
 }
 
-fn wait_with_limit(mut child: std::process::Child, limit: Duration) -> std::io::Result<ExitStatus> {
+/// How long a child stopped by a watchdog gets after SIGINT before SIGTERM,
+/// and after SIGTERM before it is killed outright. Nix cleans up its build
+/// directories on SIGINT, which takes a moment on a slow drive.
+const STOP_GRACE: Duration = Duration::from_secs(20);
+
+fn wait_guarded(
+    mut child: std::process::Child,
+    guard: Guard<'_>,
+) -> std::io::Result<(ExitStatus, Option<String>)> {
     let start = Instant::now();
+    let mut last_watch = Instant::now();
+    // The watchdog's reason, when it fired, and whether SIGTERM followed.
+    let mut fired: Option<(String, Instant)> = None;
+    let mut termed = false;
+    // Set once the child refuses our signals (`doas` runs it as root): stop
+    // escalating and wait; Nix's max-silent-time ends a build that hangs.
+    let mut unsignalable = false;
     loop {
         if let Some(status) = child.try_wait()? {
-            return Ok(status);
+            return Ok((status, fired.map(|(why, _)| why)));
         }
-        if start.elapsed() >= limit {
+        if guard.limit.is_some_and(|max| start.elapsed() >= max) || abort_requested() {
             let _ = child.kill();
-            return child.wait();
+            return child.wait().map(|s| (s, fired.map(|(why, _)| why)));
         }
-        if abort_requested() {
-            let _ = child.kill();
-            return child.wait();
+        match &fired {
+            None => {
+                if let Some(watch) = guard.watch {
+                    if last_watch.elapsed() >= crate::scratch::WATCH_EVERY {
+                        last_watch = Instant::now();
+                        if let Some(why) = watch() {
+                            unsignalable = !stop_child(&child, rustix::process::Signal::INT);
+                            fired = Some((why, Instant::now()));
+                        }
+                    }
+                }
+            }
+            Some(_) if unsignalable => {}
+            Some((_, at)) => {
+                let since = at.elapsed();
+                if since >= STOP_GRACE * 2 {
+                    unsignalable = child.kill().is_err();
+                } else if since >= STOP_GRACE && !termed {
+                    termed = true;
+                    unsignalable = !stop_child(&child, rustix::process::Signal::TERM);
+                }
+            }
         }
         std::thread::sleep(Duration::from_millis(100));
     }
+}
+
+/// Ask a child to stop the way a terminal would: SIGINT first, so `sudo`
+/// relays it to `nixos-rebuild` and Nix cleans up its build. Only the child
+/// is ever signalled, never a process group (which could be an agent
+/// harness's). `false` when the child refuses: `doas` runs the command with
+/// root's real uid, so it cannot be signalled from here at all.
+fn stop_child(child: &std::process::Child, sig: rustix::process::Signal) -> bool {
+    use rustix::process::{kill_process, Pid};
+    kill_process(Pid::from_child(child), sig).is_ok()
 }
 
 fn abort_requested() -> bool {
@@ -835,7 +916,12 @@ const REDRAW_FINALS: &[u8] = b"GHfDAF";
 fn returns_over_text(params: &[u8], fin: u8, written: usize) -> bool {
     let nums: Vec<usize> = params
         .split(|&c| c == b';')
-        .map(|p| std::str::from_utf8(p).ok().and_then(|s| s.parse().ok()).unwrap_or(0))
+        .map(|p| {
+            std::str::from_utf8(p)
+                .ok()
+                .and_then(|s| s.parse().ok())
+                .unwrap_or(0)
+        })
         .collect();
     let arg = |i: usize| nums.get(i).copied().filter(|&n| n > 0).unwrap_or(1);
     match fin {
@@ -2103,7 +2189,10 @@ mod tests {
     fn cursor_moves_end_a_redraw_frame_like_cr() {
         // Clack's spinner: back to column 1, erase down, next frame.
         let got = segments(b"\x1b[999D\x1b[JUpgrading.\x1b[999D\x1b[JUpgrading..\x1b[999D\x1b[J\xe2\x97\x87 Upgraded\n");
-        let logged: Vec<_> = got.iter().filter(|(t, r)| !r && !t.trim().is_empty()).collect();
+        let logged: Vec<_> = got
+            .iter()
+            .filter(|(t, r)| !r && !t.trim().is_empty())
+            .collect();
         assert_eq!(logged.len(), 1);
         assert_eq!(logged[0].0, "\u{25c7} Upgraded");
         assert!(got.iter().any(|(t, r)| *r && t == "Upgrading."));
