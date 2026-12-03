@@ -29,6 +29,13 @@ let
   tilingUuid = unstablePkgs.gnomeExtensions.o-tiling.extensionUuid;
   # The tiler in use: PaperWM, Niri's scrolling model (modules/desktops/gnome.nix).
   paperwmUuid = pkgs.gnomeExtensions.paperwm.extensionUuid;
+  # PaperWM (v148) declares GNOME 45–50, so on a channel with GNOME 51
+  # (unstable today) the shell refuses it; O-Tiling (48–51) tiles there
+  # instead. nixpkgs exposes no shell-version list without building the
+  # extension, hence an explicit bound — raise it when PaperWM declares 51.
+  # This `pkgs` is the channel's own (useGlobalPkgs), so each build chooses
+  # for itself.
+  paperwmLoads = lib.versionOlder pkgs.gnome-shell.version "51";
 
   # A PaperWM key list. `none` clears an action whose default sits on a
   # shared key; GNOME and PaperWM read `as` for every binding.
@@ -119,6 +126,10 @@ in
 {
   # PaperWM draws its selection border as this element's background: the
   # palette's `foreground` role, as Niri's active focus ring.
+  # `force`: PaperWM writes its own template here when the file is missing,
+  # and a real file in the way fails the whole Home Manager activation
+  # (constraint #30).
+  xdg.configFile."paperwm/user.css".force = true;
   xdg.configFile."paperwm/user.css".text = ''
     .paperwm-selection {
       background-color: ${steelborePalette.foreground};
@@ -185,7 +196,8 @@ in
       binding = "<Super><Shift>b";
     };
 
-    # O-Tiling (installed and enabled by this flake; it replaced Forge) ships
+    # O-Tiling (installed by this flake; switched off while PaperWM tiles,
+    # on where PaperWM cannot load — see paperwmLoads) ships
     # "enter tiling mode" on Super+Return and Super+KP_Enter and
     # "toggle floating" on Super+F. Its grab wins over gnome-settings-daemon's,
     # so Super+Return never reached WezTerm and Super+F never went
@@ -226,11 +238,13 @@ in
       # width column, as Niri's Mod+Shift+F maximizes the column.
       paper-toggle-fullscreen = keys [ "<Super>f" ];
       toggle-maximize-width = keys [ "<Super><Shift>f" ];
-      # Super+V toggles floating everywhere; PaperWM's floating layer is the
-      # scratch layer. Its Super+V centre-vertically goes.
-      toggle-scratch-window = keys [
+      # Super+V toggles floating everywhere: here, moving the focused window
+      # into or out of the scratch (floating) layer — `toggle-scratch`, not
+      # `toggle-scratch-window`, which only shows the most recent scratch
+      # window and keeps its Super+Escape. Its Super+V centre-vertically goes.
+      toggle-scratch = keys [
         "<Super>v"
-        "<Super>Escape"
+        "<Super><Ctrl>Escape"
       ];
       center-vertically = keys [ ];
       # Focus: Super+arrows (PaperWM's own) and Super+Alt+H/J/K/L.
@@ -279,16 +293,24 @@ in
       switch-monitor-right = keys [ ];
       switch-monitor-above = keys [ ];
       switch-monitor-below = keys [ ];
-      # Workspaces stack vertically, as in Niri: Super+PgUp/PgDn (Niri's
-      # Mod+PgUp/PgDn) and the shared Super+Ctrl+←/→.
-      switch-up-workspace = keys [
-        "<Super>Page_Up"
-        "<Super><Ctrl>Left"
-      ];
-      switch-down-workspace = keys [
-        "<Super>Page_Down"
-        "<Super><Ctrl>Right"
-      ];
+      # Workspace switching stays GNOME's own (org/gnome/desktop/wm below):
+      # PaperWM drops a whole GNOME key when any of its accelerators
+      # collides, so binding Super+PgUp/PgDn or Super+Ctrl+←/→ here would
+      # also kill Super+Alt+←/→, Ctrl+Alt+←/→ and the mouse side buttons.
+      # GNOME's keys move between the same workspaces PaperWM uses.
+      switch-up-workspace = keys [ ];
+      switch-down-workspace = keys [ ];
+      # Super+Home / Super+End are GNOME's first / last workspace (and
+      # Super+Home is on the same key as Super+1); PaperWM's first / last
+      # window gives them up.
+      switch-first = keys [ ];
+      switch-last = keys [ ];
+      # Alt+Tab / Super+Tab stay GNOME's app switcher and Super+` its
+      # switch-windows-of-an-app, as docs/keybindings.md keeps them.
+      live-alt-tab = keys [ ];
+      live-alt-tab-backward = keys [ ];
+      previous-workspace = keys [ ];
+      previous-workspace-backward = keys [ ];
       # Niri's Mod+Minus / Mod+Equal widths and Mod+[ / Mod+] consume /
       # expel (PaperWM's slurp / barf); its drift keys give the brackets up.
       resize-w-inc = keys [
@@ -398,11 +420,18 @@ in
         ];
         toggle-fullscreen = [ "<Super>f" ];
         # Super+Shift+F maximizes, beside the stock Super+Up and Alt+F10.
-        toggle-maximized = [
-          "<Super>Up"
-          "<Alt>F10"
-          "<Super><Shift>f"
-        ];
+        # Under PaperWM those two keys are its own (focus up, full-width
+        # column), and a collision makes it drop this whole key, so only
+        # Alt+F10 is left here then.
+        toggle-maximized =
+          if paperwmLoads then
+            [ "<Alt>F10" ]
+          else
+            [
+              "<Super>Up"
+              "<Alt>F10"
+              "<Super><Shift>f"
+            ];
 
         # ── Accept the combo the side-button remap emits ───────────────────
         # modules/desktops/mouse-workspace-nav.nix turns BTN_SIDE/BTN_EXTRA
@@ -449,8 +478,12 @@ in
     fi
     ${enableExtension appGridUuid}
     ${enableExtension bannerUuid}
-    ${enableExtension paperwmUuid}
-    ${disableExtension tilingUuid}
+    ${
+      if paperwmLoads then
+        enableExtension paperwmUuid + disableExtension tilingUuid
+      else
+        enableExtension tilingUuid + disableExtension paperwmUuid
+    }
     ${lib.concatMapStrings enableExtension parityUuids}
     ${appendToList "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings" terminalPath}
     ${appendToList "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings" keyringPath}
