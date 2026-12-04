@@ -945,7 +945,7 @@ The primary user is stated once in `flake.nix` as `primaryUser = "mj"` and passe
 
 - **Shell:** `mjsh` — Operator's standalone shell (Rust, built on Nushell), at `/home/<primaryUser>/.local/bin/mjsh`; installed out-of-band, not by Nix
 - **Root shell:** `pkgs.brush` (Brush, a Rust Bash-compatible shell), set in `hosts/common.nix`
-- **Lingering:** `linger = true`. The user manager runs from boot to shutdown, so user units (a `systemd-run --user --scope` job, user services) survive the end of the last session: a logout, a switch between desktops, a crashed compositor. Without it, a gnome-shell segfault on 2026-12-04 stopped a fuzz run's scope 14 s later. `/run/user/<uid>` is kept as long, so a `--runtime` override such as `browser-cap off` (§5.8) lasts until reboot
+- **Lingering:** `linger = true`. The user manager runs from boot to shutdown, so user units survive the end of the last session: a logout, a switch between desktops, a crashed compositor. A transient service (`systemd-run --user --unit=…`) is detached from the terminal; a `--scope` keeps the terminal it was started from, and closing that terminal can stop it unless it was started detached (`setsid`, stdin from `/dev/null`). Without it, a gnome-shell segfault on 2026-12-04 stopped a fuzz run's scope 14 s later. `/run/user/<uid>` is kept as long, so a `--runtime` override such as `browser-cap off` (§5.8) lasts until reboot
 - **Valid login shells:** nushell, brush, ion and mjsh (added in `users/mj/default.nix`), registered through `environment.shells`. Bash is left out of `environment.shells` and isn't assigned to any user. The bash module itself stays enabled, because NixOS activation and PAM tooling depend on it (CONSTRAINTS.md #1, #2)
 
 ### 7.3 Hardware (`hosts/thinkpad/hardware.nix`)

@@ -34,8 +34,10 @@ in
     # Keep the user manager running from boot to shutdown, not only while a session is
     # open. Without it, ending the last session (a logout, a switch to another desktop, a
     # crashed gnome-shell) stops every user unit: on 2026-12-04 a gnome-shell segfault
-    # stopped a fuzz run's `systemd-run --user --scope` 14 s later. With it, such a scope
-    # and any user service outlive the session; /run/user/<uid> stays too, so a
+    # stopped a fuzz run's `systemd-run --user --scope` 14 s later. With it, user units
+    # outlive the session. A scope still keeps the terminal it was started from, and
+    # closing that terminal can stop it, so a long job is better run as a transient
+    # service (`systemd-run --user --unit=…`). /run/user/<uid> stays too, so a
     # `--runtime` override (`browser-cap off`) now lasts until reboot.
     linger = true;
   };

@@ -239,6 +239,51 @@ appimage-run ~/Applications/SomeApp.AppImage   # explicit fallback if binfmt doe
   Homebrew → Flatpak → Snap) still applies: reach for AppImage only when a tool isn't
   available higher up the chain.
 
+## Memory and long-running jobs
+
+**Browsers share one memory cap.** Chrome, Edge, Opera and Brave (the Flatpaks)
+run together in `app-browsers.slice`: past half the RAM they are slowed and swapped
+out first, and at 60% of RAM, or half the swap, one process inside the group is
+killed. That is one tab, which shows its crash page, while the browser stays open
+(`modules/core/memory.nix`, PRD §5.8). When a heavy web app needs more, lift it:
+
+```bash
+browser-cap status          # the cap in force, what Bravais configured, what the browsers use
+browser-cap off             # lift it until reboot
+browser-cap on              # put it back now
+browser-cap off --dry-run   # show the systemctl call without making it
+```
+
+No root and no rebuild: `off` is `systemctl --user set-property --runtime
+app-browsers.slice MemoryHigh=infinity MemoryMax=infinity MemorySwapMax=infinity`,
+which writes three override files under
+`/run/user/<uid>/systemd/user.control/app-browsers.slice.d/`, and `on` removes
+exactly those three and runs `systemctl --user daemon-reload`. A drop-in of your
+own in `~/.config/systemd/user/app-browsers.slice.d/` is never touched (`systemctl
+--user revert` would delete it too, which is why `on` does not use it). Both are
+idempotent; `status` says `not-configured` before the first rebuild that carries
+the cap, and `off`/`on` then exit 3. Every command takes `--json`, and
+`browser-cap schema` / `browser-cap describe` describe it for scripts and agents.
+
+**Long jobs outlive the session.** The user account lingers
+(`users.users.mj.linger`, PRD §7.2): your user manager runs from boot to
+shutdown, so a job it runs keeps going through a logout, a switch from GNOME to
+Plasma or COSMIC, or a crashed desktop. Start such a job as a transient service,
+which is detached from the terminal; a `--scope` keeps the terminal you started
+it from, and closing that terminal can stop it:
+
+```bash
+systemd-run --user --unit=my-job -p MemoryMax=4G long-command
+systemctl --user status my-job     # from any later session
+journalctl --user -u my-job        # its output
+systemctl --user stop my-job
+loginctl show-user "$USER" -p Linger   # Linger=yes
+```
+
+Two consequences: user services enabled for `default.target` start at boot,
+before you log in, and what lives in `/run/user/<uid>` (`browser-cap off`'s
+override included) is kept until reboot rather than cleared at logout.
+
 ## Per-machine configurations
 
 `hosts/` holds one directory per physical machine. Shared host settings live in

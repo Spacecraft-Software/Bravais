@@ -15,13 +15,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   shutdown (lingering), so a job started with `systemd-run --user` keeps
   running when you log out, switch from GNOME to Plasma or COSMIC, or the
   desktop crashes. Until now ending the session stopped all of them. See the
-  user manual, §7.11.
+  README, *Memory and long-running jobs*.
 
 - **`browser-cap`, to lift the browsers' memory cap when you need to.**
   `browser-cap off` lifts it until reboot, `browser-cap on` puts it back
   at once, and `browser-cap status` shows the cap in force and what the
   browsers use. No root and no rebuild, and any setting of your own for the
-  browsers' group is left alone. See the user manual, §7.10.
+  browsers' group is left alone. See the README, *Memory and long-running jobs*.
 
 - **Browsers can no longer starve the rest of the machine.** Chrome, Edge,
   Opera and Brave (the Flatpaks) now run in one shared group capped at 60%
