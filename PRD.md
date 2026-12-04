@@ -1393,7 +1393,9 @@ exceptions (VSCodium, §11.2; Ptyxis, §10.1).
 - **BrowserOS** (Chromium/AppImage) — agentic browser shipped upstream only as an x64
   AppImage; packaged inline with `appimageTools.wrapType2` (pinned `fetchurl` + SRI hash)
   so it runs reproducibly from the Nix store rather than as a loose AppImage. Bumped only by
-  `nu pkgs/update-vendored.nu browseros` (pin: `browserosVersion` in the module)
+  `nu pkgs/update-vendored.nu browseros` (pins: `browserosVersion` and `browserosTag` in the
+  module). Since 2026-10 upstream ships it as "BrowserOS neo" under `browserclaw/v…` tags,
+  and a tag can carry a newer maintenance build than its name, so both are pinned
 - **Tor Browser** (`unstablePkgs.tor-browser`) — nixpkgs, as it repacks the Tor Project's
   prebuilt tarball and substitutes from cache; unstable, because a stale Tor Browser misses
   Firefox-ESR security patches (its updater is disabled, so only `nix flake update

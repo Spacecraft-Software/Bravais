@@ -99,14 +99,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **BrowserOS moves to BrowserOS neo**, upstream's continuation of the browser, and CodeRabbit CLI is bumped (`modules/packages/browsers.nix`, `pkgs/coderabbit-cli/package.nix`).
+  Neo keeps its profile in its own directory (its binary names
+  `browser-claw`, not `browser-os`), so it opens with no bookmarks,
+  sessions or settings; the old profile stays untouched in
+  `~/.config/browser-os`. To carry it over, close BrowserOS and copy that
+  directory to `~/.config/browser-claw` before neo's first launch.
+
 - **GNOME tiles like Niri, with PaperWM.** Windows sit on a scrolling strip
   of columns, with Niri's gaps, focus-ring colour and column widths, and the
   shared keys: Super+F fullscreen, Super+Shift+F full-width column, Super+V
   floating, Super+arrows / Super+Alt+H/J/K/L focus, Super+Shift+arrows /
   H/J/K/L move, Super+R widths; GNOME keeps its own workspace keys,
-  Alt+Tab switcher and Super+Home/End. O-Tiling stays installed but is switched off — except on
-  the unstable channel's GNOME 51, which PaperWM does not support yet, where
-  O-Tiling tiles instead.
+  Alt+Tab switcher and Super+Home/End. O-Tiling stays installed but is
+  switched off — except on the unstable channel's GNOME 51, which PaperWM
+  does not support yet, where O-Tiling tiles instead.
 
 - **GNOME tiles with O-Tiling, installed by Bravais.** It replaces Forge,
   which no longer loads on GNOME 50. If you installed O-Tiling yourself,
@@ -190,6 +197,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   flagged them with an error. Forge's key overrides went with it.
 
 ### Fixed
+
+- **`update-vendored` bumps BrowserOS and CodeRabbit CLI again.** BrowserOS now ships as "BrowserOS neo" under `browserclaw/v…` release tags in a repository that also releases several other projects, so the updater found no browser release and failed with "Row number too large". It now finds the newest `BrowserOS_neo` AppImage, and pins the release tag beside the version. CodeRabbit's version file started arriving as text rather than bytes, which broke its lookup with "Input type not supported"; the Debian-index lookup had the same latent fault. A GitHub lookup that matches nothing now says what it looked for.
 
 - **A build drive that drops off USB no longer hangs or breaks the
   rebuild.** `/mnt/nix-tmp` now unmounts as soon as the Expansion drive
