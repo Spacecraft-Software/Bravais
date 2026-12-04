@@ -815,10 +815,10 @@ system-wide so user builds resolve it).
 
 | Level | CFLAGS | RUSTFLAGS | GOAMD64 |
 |-------|--------|-----------|---------|
-| v1 | `-march=x86-64 -mtune=generic` + common | `-C target-cpu=x86-64 -C opt-level=3` + mold + `pack-relative-relocs` | v1 |
-| v2 | `-march=x86-64-v2 -mtune=generic -O3 -mpclmul -falign-functions=32 -flto=auto` | `-Copt-level=3 -Ctarget-cpu=x86-64-v2` + mold | v2 |
-| v3 | `-march=x86-64-v3 -mtune=native -mpclmul` + common | `-C target-cpu=x86-64-v3 -C opt-level=3` + mold + `pack-relative-relocs` | v3 |
-| v4 | `-march=x86-64-v4 -mtune=native -mpclmul` + common | `-C target-cpu=x86-64-v4 -C opt-level=3` + mold + `pack-relative-relocs` | v4 |
+| v1 | `-march=x86-64 -mtune=generic` + common | `-C target-cpu=x86-64` + mold + `pack-relative-relocs` | v1 |
+| v2 | `-march=x86-64-v2 -mtune=generic -O3 -mpclmul -falign-functions=32 -flto=auto` | `-Ctarget-cpu=x86-64-v2` + mold | v2 |
+| v3 | `-march=x86-64-v3 -mtune=native -mpclmul` + common | `-C target-cpu=x86-64-v3` + mold + `pack-relative-relocs` | v3 |
+| v4 | `-march=x86-64-v4 -mtune=native -mpclmul` + common | `-C target-cpu=x86-64-v4` + mold + `pack-relative-relocs` | v4 |
 
 v1 and v2 use `-mtune=generic` to stay portable. **CXXFLAGS** = `${CFLAGS} -Wp,-D_GLIBCXX_ASSERTIONS`;
 **LTOFLAGS** = `-flto=auto`. **AR / NM / RANLIB** point at `gcc-ar` /

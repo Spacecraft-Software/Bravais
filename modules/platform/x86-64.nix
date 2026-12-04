@@ -56,7 +56,7 @@ let
     v1 = {
       cFlags = "-march=x86-64 -mtune=generic ${commonCFlags}";
       ldFlags = commonLdFlags;
-      rust = "-C target-cpu=x86-64 -C opt-level=3 -Clink-arg=-fuse-ld=mold -Clink-arg=-Wl,-z,pack-relative-relocs";
+      rust = "-C target-cpu=x86-64 -Clink-arg=-fuse-ld=mold -Clink-arg=-Wl,-z,pack-relative-relocs";
       goamd64 = "v1";
     };
 
@@ -64,7 +64,7 @@ let
     v2 = {
       cFlags = "-march=x86-64-v2 -mtune=generic -O3 -mpclmul -falign-functions=32 -flto=auto";
       ldFlags = alhpLdFlags;
-      rust = "-Copt-level=3 -Ctarget-cpu=x86-64-v2 -Clink-arg=-fuse-ld=mold";
+      rust = "-Ctarget-cpu=x86-64-v2 -Clink-arg=-fuse-ld=mold";
       goamd64 = "v2";
     };
 
@@ -72,7 +72,7 @@ let
     v3 = {
       cFlags = "-march=x86-64-v3 -mtune=native -mpclmul ${commonCFlags}";
       ldFlags = commonLdFlags;
-      rust = "-C target-cpu=x86-64-v3 -C opt-level=3 -Clink-arg=-fuse-ld=mold -Clink-arg=-Wl,-z,pack-relative-relocs";
+      rust = "-C target-cpu=x86-64-v3 -Clink-arg=-fuse-ld=mold -Clink-arg=-Wl,-z,pack-relative-relocs";
       goamd64 = "v3";
     };
 
@@ -80,7 +80,7 @@ let
     v4 = {
       cFlags = "-march=x86-64-v4 -mtune=native -mpclmul ${commonCFlags}";
       ldFlags = commonLdFlags;
-      rust = "-C target-cpu=x86-64-v4 -C opt-level=3 -Clink-arg=-fuse-ld=mold -Clink-arg=-Wl,-z,pack-relative-relocs";
+      rust = "-C target-cpu=x86-64-v4 -Clink-arg=-fuse-ld=mold -Clink-arg=-Wl,-z,pack-relative-relocs";
       goamd64 = "v4";
     };
   };

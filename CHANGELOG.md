@@ -99,6 +99,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **`RUSTFLAGS` no longer forces `opt-level=3`.** The session's Rust flags
+  (`modules/platform/x86-64.nix`) keep `target-cpu` and the mold link
+  arguments, so each Cargo profile's own optimisation level applies again —
+  `cargo build` dev builds stop compiling as if for release.
+
 - **Dependencies bumped.** Flake inputs: both nixpkgs channels (unstable
   moves onto NixOS 27.05), both Home Manager channels, Gantry, Branding and
   Pathfinder. Vendored pins: Artcraft, Chrome Remote Desktop, Claude Desktop,
