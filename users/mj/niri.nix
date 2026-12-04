@@ -103,19 +103,37 @@ in
           scale 1.0
       }
 
+      // Every colour below is a palette role, and each one Niri would
+      // otherwise draw from its own defaults (greys, a blue, a dark red) is
+      // set, so nothing on screen falls outside the palette. Focus is the
+      // `focus` role (Acid Lime, the Standard's focus indicator), unfocused
+      // windows the `border` role, urgent the `error` role: the same roles
+      // as Margo's borders and GNOME's PaperWM.
       layout {
           gaps 8
+          // Shown behind windows before the wallpaper loads.
+          background-color "${steelborePalette.background}"
           focus-ring {
               // off  — uncomment to disable; presence of the block enables it
               width 2
-              active-color "${steelborePalette.foreground}"
-              inactive-color "${steelborePalette.accent}"
+              active-color "${steelborePalette.focus}"
+              inactive-color "${steelborePalette.border}"
+              urgent-color "${steelborePalette.error}"
+          }
+          // Where a moved column will land: the focus role, half transparent.
+          insert-hint {
+              color "${steelborePalette.focus}80"
           }
           border { off; }
           // Default column width
           default-column-width { proportion 0.5; }
           // Center focused column when it changes
           center-focused-column "on-overflow"
+      }
+
+      // The overview (Mod+O) sits on the palette's canvas, not Niri's grey.
+      overview {
+          backdrop-color "${steelborePalette.background}"
       }
 
       // Clients (Chrome, Cursor, other Electron apps) persist their own

@@ -254,9 +254,9 @@
                 border_width: 2,
                 margin: 8,
                 workspace_margin: Some(8),
-                default_border_color: "${steelborePalette.accent}",
-                floating_border_color: "${steelborePalette.info}",
-                focused_border_color: "${steelborePalette.foreground}",
+                default_border_color: "${steelborePalette.border}",
+                floating_border_color: "${steelborePalette.border}",
+                focused_border_color: "${steelborePalette.focus}",
                 on_new_window_cmd: None,
             )
           '';
@@ -694,8 +694,8 @@
           ;; from the shell (yuck literals don't parse \uXXXX): nf-md-
           ;; bluetooth_off (U+F00B2) for off, nf-fa-bluetooth (U+F293) for on,
           ;; nf-md-bluetooth_connect (U+F00B1) for connected. `bt_state`
-          ;; carries the word for the CSS class (bt-off=red, bt-on=dim steel
-          ;; blue, bt-connected=green). 5 s; radio + link changes are user-
+          ;; carries the word for the CSS class (bt-off=violet, bt-on=orange,
+          ;; bt-connected=green). 5 s; radio + link changes are user-
           ;; initiated and cheap to re-check.
           (defpoll bt :interval "5s"
             "case $(steelbore-bt-state) in off) printf '\\xF3\\xB0\\x82\\xB2';; connected) printf '\\xF3\\xB0\\x82\\xB1';; *) printf '\\xF3\\xB0\\x82\\xAF';; esac")
@@ -720,7 +720,7 @@
           ;; so the bar can read it rootless. `caf` emits nf-md-coffee_outline
           ;; (U+F06CA) when active (staying awake) or nf-md-coffee_off
           ;; (U+F0FAA) when idle; `caf_state` selects the CSS class (caf-on =
-          ;; green, caf-off = red). 3 s so the indicator flips within a blink
+          ;; green, caf-off = violet). 3 s so the indicator flips within a blink
           ;; of the Mod+Shift+C toggle.
           (defpoll caf :interval "3s"
             "if [ -e \"$XDG_RUNTIME_DIR/steelbore-caffeine.active\" ] || [ -e \"/tmp/steelbore-caffeine.active\" ]; then printf '\\xF3\\xB0\\x9B\\x8A'; else printf '\\xF3\\xB0\\xBE\\xAA'; fi")
@@ -943,7 +943,7 @@
           .clock  { color: $info; }
           .metrics { padding-right: 12px; }
           .metric      { color: $success; }  // normal
-          .metric-warn { color: $foreground; }  // >=75% cpu/ram, <=30% battery
+          .metric-warn { color: $warning; }  // >=75% cpu/ram, <=30% battery
           .metric-crit { color: $error; }     // >=90% cpu/ram, <=15% battery
 
           // Radio / network / mode indicators — colors only (glyphs come from
@@ -952,7 +952,7 @@
           // (radio up, nothing linked), connected = radium green (active
           // link). Network stays two-state: up = green, down = red. Caffeine
           // mirrors the toggle: on = green (staying awake), off = red.
-          .bt-off       { color: $error; }
+          .bt-off       { color: $info; }   // off is a state, not a fault
           .bt-on        { color: $accent; }
           .bt-connected { color: $success; }
           .net-up   { color: $success; }
@@ -967,7 +967,7 @@
           .caf-on, .caf-off,
           .net-up, .net-down { min-width: 22px; }
           .caf-on  { color: $success; }
-          .caf-off { color: $error; }
+          .caf-off { color: $info; }   // off is a state, not a fault
 
           // Keyboard language — en = steel blue (default), ar = molten amber
           // (secondary layout, draws the eye when active).
