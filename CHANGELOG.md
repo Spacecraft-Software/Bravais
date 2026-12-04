@@ -224,6 +224,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Window borders and bar colours use the palette's roles as intended.**
+  Niri's focus ring and LeftWM's borders now mark the focused window in the
+  palette's focus colour (Acid Lime, as Margo and GNOME do) and other
+  windows in violet; they had orange on every unfocused window. Niri's
+  urgent ring, overview backdrop, workspace background and insert hint,
+  and Margo's maximised-window border and overview backdrop, no longer fall
+  back to colours outside the palette. The bar shows high CPU, memory or
+  low battery in the warning colour, and Caffeine-off and Bluetooth-off in
+  violet instead of error red.
+
 - **The browsers' swap cap now caps.** It was written as 50% of the swap,
   but systemd takes that percentage of the RAM, so it allowed all 15.5 GB of
   swap. It is now half the swap for real, about 7.75 GB.

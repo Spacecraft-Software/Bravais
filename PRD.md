@@ -1189,7 +1189,7 @@ niri, xwayland-satellite, eww (status bar), anyrun (launcher), dunst (notificati
 
 Output: `eDP-1` is pinned to `scale 1.0` — niri's `auto` picks 1.25 for this ~157 DPI panel, laying the desktop out as 1536x864 and blurring Xwayland and every client without fractional scaling.
 
-Layout: gaps 8, focus-ring width 2 (active: `foreground` role, inactive: `accent` role), borders off, default column width 50%, center-focused-column on-overflow.
+Layout: gaps 8, focus-ring width 2 (active: `focus` role, inactive: `border` role, urgent: `error` role — the same roles as Margo and PaperWM, with Acid Lime as the Standard's focus indicator), borders off, default column width 50%, center-focused-column on-overflow. Every colour Niri would otherwise take from its own defaults is set to a role: the workspace background and the overview backdrop to `background`, the insert hint to `focus` at half opacity.
 
 Window rule: `open-maximized false` **and** `open-maximized-to-edges false` globally, because clients (Chrome, Electron apps) re-request a persisted maximize on launch and override the default column width; since niri 25.11 that request is refused only by the second flag. `open-fullscreen` is left alone so media players can still launch fullscreen.
 
@@ -1248,7 +1248,7 @@ Key bindings:
 
 **Theme** (`~/.config/leftwm/themes/current` — one symlink to a store derivation, because leftwm intermittently fails to find `current/up` when `current` is a real directory):
 
-- `theme.ron`: border width 2, margin 8; borders from the `accent` (default), `info` (floating) and `foreground` (focused) roles
+- `theme.ron`: border width 2, margin 8; borders from the `border` (default and floating) and `focus` (focused) roles, as Niri and Margo
 - `up`: starts picom, dunst and the eww bar (here, so the GTK dock registers with an active WM), plus the Escape Pod command when `mouseWorkspaceNav` is on, the skippy-xd daemon and the xdotool top-left corner watcher; `down` stops them
 
 **Session bring-up** (`leftwm-session-inner`): numlockx, `gitway-add`, the polkit agent (not in `up`, which re-runs on every `LoadTheme` and would accumulate agents), a delayed keyring check, then an explicit `LoadTheme` (leftwm does not auto-load it and falls back to red) and a `background`-role root fill (leftwm clobbers the root to grey).

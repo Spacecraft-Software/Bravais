@@ -43,6 +43,10 @@ in
       rootcolor       = ${rgba steelborePalette.background "ff"}
       bordercolor     = ${rgba steelborePalette.border "ff"}
       focuscolor      = ${rgba steelborePalette.focus "ff"}
+      # Unset, Margo draws a maximised window's border in its own sage green
+      # and the overview on grey; both are palette roles instead.
+      maximizescreencolor     = ${rgba steelborePalette.focus "ff"}
+      overview_backdrop_color = ${rgba steelborePalette.background "ff"}
       urgentcolor     = ${rgba steelborePalette.error "ff"}
       scratchpadcolor = ${rgba steelborePalette.info "ff"}
       globalcolor     = ${rgba steelborePalette.structure "ff"}
