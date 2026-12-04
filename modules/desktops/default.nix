@@ -7,6 +7,7 @@
     ./cosmic-unmax.nix
     ./plasma.nix
     ./shared.nix
+    ./dropdown-terminal.nix
     ./niri.nix
     ./niri-unmax.nix
     ./margo.nix

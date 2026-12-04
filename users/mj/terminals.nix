@@ -10,6 +10,8 @@
 let
   # Shared terminal-theme record + per-format emitters (plan item 1.2)
   tt = import ../../lib/terminal-theme.nix steelborePalette;
+  # The drop-down terminal's class (lib/dropdown-terminal.nix).
+  dropdown = import ../../lib/dropdown-terminal.nix;
 in
 {
   programs = {
@@ -139,6 +141,26 @@ in
   };
 
   xdg.dataFile = {
+    # ═══════════════════════════════════════════════════════════════════════════
+    # DROP-DOWN TERMINAL — Super+` (modules/desktops/dropdown-terminal.nix)
+    # ═══════════════════════════════════════════════════════════════════════════
+    # One entry serves two desktops. Plasma runs it from its X-KDE-Shortcuts
+    # key (pinned in users/mj/plasma.nix), and steelbore-dropdown toggles the
+    # window through kdotool. GNOME's Quake Terminal extension starts it
+    # (users/mj/gnome.nix) and finds the window by StartupWMClass; there the
+    # script just starts the classed WezTerm, and the extension toggles it.
+    # NoDisplay keeps it out of menus without hiding it from either lookup.
+    "applications/${dropdown.appId}.desktop".text = ''
+      [Desktop Entry]
+      Type=Application
+      Name=Drop-down Terminal (WezTerm)
+      Exec=steelbore-dropdown
+      Icon=org.wezfurlong.wezterm
+      StartupWMClass=${dropdown.appId}
+      NoDisplay=true
+      X-KDE-Shortcuts=Meta+`
+    '';
+
     # ═══════════════════════════════════════════════════════════════════════════
     # KONSOLE — User profile and colorscheme
     # ═══════════════════════════════════════════════════════════════════════════

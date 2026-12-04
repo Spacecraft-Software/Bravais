@@ -437,6 +437,12 @@ in
         "$(printf 'Ctrl+Alt+Del\tMeta+Shift+E,Ctrl+Alt+Del,Show Logout Screen')"
       $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
         --group services --group steelbore-terminal.desktop --key _launch "Meta+Return"
+      # The drop-down terminal, Meta+` as in every session: its desktop file
+      # (users/mj/terminals.nix) carries the key as a default, pinned here like
+      # the terminal's. Unbound in stock Plasma (Alt+` walks an application's
+      # windows).
+      $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
+        --group services --group steelbore-dropdown.desktop --key _launch 'Meta+`'
       $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
         --group services --group steelbore-wiremix.desktop --key _launch "Meta+Ctrl+A"
       $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \

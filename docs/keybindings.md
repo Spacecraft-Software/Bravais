@@ -31,6 +31,7 @@ WezTerm).
 | Audio mixer | Super+Ctrl+A = wiremix · Super+Shift+A = GUI mixer | wiremix in WezTerm everywhere. Super+Shift+A: pavucontrol under the WMs; GNOME, Plasma and COSMIC open their own Sound / Audio settings page. Plasma: KWin's Activate Window Demanding Attention gives up Meta+Ctrl+A, and the hand-set activity keys (Meta+A, Meta+Shift+A) are cleared |
 | Bluetooth | Super+Ctrl+B = bluetui · Super+Shift+B = GUI | bluetui in WezTerm everywhere. Super+Shift+B: overskride under the WMs; GNOME, Plasma and COSMIC open their own Bluetooth settings page. Super+B keeps each desktop's stock action (COSMIC: web browser; Plasma: Switch Power Profile) |
 | Terminal | Super+Return | WezTerm everywhere, COSMIC included. Plasma's Ctrl+Alt+T still opens Konsole; COSMIC's Super+T still opens COSMIC Terminal |
+| Drop-down terminal | Super+` | A WezTerm window that slides from the top edge: the full width, the top half (see below). Not on COSMIC |
 | Close window | Super+Q | Alt+F4 still works in GNOME and Plasma |
 | Fullscreen | Super+F | |
 | Maximize | Super+Shift+F | Niri: maximize column. GNOME: PaperWM's full-width column. Margo: monocle layout (Super+T returns to tile). Plasma keeps Meta+PgUp too; GNOME keeps Alt+F10 (Super+Up is PaperWM's focus-up). LeftWM has none |
@@ -50,6 +51,27 @@ WezTerm).
 | Keyring unlock (rescue) | Super+Shift+U | Every session |
 | Cheat-sheet | Super+Shift+/ | WMs. GNOME, Plasma and COSMIC open their keyboard-shortcut settings instead |
 | Screenshot | Print = region or the screenshot UI · Super+Print = focused window · Shift+Print = whole screen | Margo has no window capture yet (no `mscreenshot` in the package) |
+
+## Drop-down terminal
+
+Super+` (the key left of 1) starts a WezTerm window with its own
+class, `steelbore-dropdown`, and then hide and show it. It covers the full
+width and the top half of the screen; the class, command and height are
+stated once in `lib/dropdown-terminal.nix`. WezTerm has no drop-down mode,
+so each session supplies one:
+
+| Session | How it drops down |
+|---|---|
+| LeftWM | Its scratchpad (`modules/desktops/leftwm.nix`), the one Mod+` already toggled |
+| Margo | Its named scratchpad (`users/mj/margo.nix`); Super+Ctrl+Return toggles it too. `pkgs/margo/dropdown-scratchpad.patch` keeps it at the top edge, which margo 4.1.0 re-centred on every show |
+| GNOME | The Quake Terminal extension (`users/mj/gnome.nix`), above other windows and kept out of PaperWM's strip. GNOME's switch-windows-of-an-app keeps only Alt+`. The extension declares GNOME 45–50, so on a channel with GNOME 51 it does not load |
+| Niri | `steelbore-dropdown` (`modules/desktops/dropdown-terminal.nix`) over `niri msg`. A window rule floats it at the top. Niri cannot hide a window, so the script parks it on the empty workspace at the bottom of its output; Super+1…9 are unaffected |
+| Plasma | `steelbore-dropdown` over kdotool: on top, borderless, off the task bar, on the current desktop. Krohnkite floats it |
+
+Pressed while the drop-down has focus, the key hides it; otherwise the key
+brings it to the current workspace and focuses it. Clicking another window
+leaves it down. F12 is left alone, so applications keep it (a browser's
+developer tools, for one); on Plasma it stays Yakuake's stock key.
 
 ## Touchpad gestures
 
@@ -94,7 +116,7 @@ These are kept as they are; they do not collide with the shared keys.
 - **GNOME:** Super+S quick settings, Super+M notifications, Super+N focus notification, Super+H minimize,
   Super+PgUp/PgDn and Super+Alt+←/→ (and Ctrl+Alt+←/→) workspaces,
   Super+Home / Super+End first / last workspace, Super+Ctrl+1…9 new window of
-  the Nth dock app, Alt+Tab / Super+Tab app switcher, Alt+F2 run,
+  the Nth dock app, Alt+Tab / Super+Tab app switcher, Alt+` an app's windows, Alt+F2 run,
   Super+Ctrl+V clipboard history (Clipboard Indicator, as Plasma's
   Meta+Ctrl+V; its own Ctrl+F9 stays).
   The PaperWM tiling extension (Niri's scrolling model, enabled by Bravais on
@@ -133,14 +155,17 @@ These are kept as they are; they do not collide with the shared keys.
 - **Niri:** Mod+O overview, Mod+R / Mod+Minus / Mod+Equal column widths,
   Mod+[ / Mod+] consume / expel, Mod+Tab previous workspace, Mod+wheel
   workspaces, Mod+Shift+Minus / Equal output scale.
-- **LeftWM:** Mod+` scratchpad terminal, Mod+Minus / Mod+Equal main width,
+- **LeftWM:** Mod+Minus / Mod+Equal main width,
   Mod+W overview (skippy-xd paging, as the hot corner).
-- **Margo:** Super+Ctrl+Return scratchpad, Super+T / S / M / Ctrl+G layouts,
+- **Margo:** Super+Ctrl+Return drop-down terminal (beside Super+`), Super+T / S / M / Ctrl+G layouts,
   Super+R proportion presets, Super+W / E / Ctrl+E groups, Super+Ctrl+H/J/K/L
   move, Super+Ctrl+Shift+H/J/K/L resize, Super+Ctrl+R reload, Super+F10
   monitors off, Super+wheel tags.
 
 ## Known gaps
+
+- COSMIC has no drop-down terminal: it has no scratchpad and no command to
+  hide or show a window, so Super+` does nothing there.
 
 - GNOME workspaces are dynamic: Super+5 does nothing until a fifth workspace
   exists.
