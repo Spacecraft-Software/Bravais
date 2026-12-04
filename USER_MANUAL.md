@@ -716,7 +716,7 @@ When a heavy web app needs more, lift the cap for a while:
 
 ```bash
 browser-cap status          # the cap in force, what Bravais configured, what the browsers use
-browser-cap off             # lift it until you log out
+browser-cap off             # lift it until reboot
 browser-cap on              # put it back now
 browser-cap off --dry-run   # show the systemctl call without making it
 ```
@@ -728,7 +728,8 @@ which writes three override files under
 exactly those three and runs `systemctl --user daemon-reload`. A drop-in of
 your own for the slice (in `~/.config/systemd/user/app-browsers.slice.d/`) is
 never touched; `systemctl --user revert` would delete it too, which is why
-`on` does not use it. Logging out or rebooting restores the cap by itself. Both commands
+`on` does not use it. Rebooting restores the cap by itself; logging out does
+not, because your user manager keeps running (lingering, §7.11). Both commands
 can be repeated safely: lifting a lifted cap, or restoring one in force, does
 nothing and succeeds.
 
@@ -740,6 +741,28 @@ and agents.
 While the cap is off, a browser that grows too large is handled as before it
 existed: earlyoom, or the kernel, kills a browser process, which still costs
 one tab rather than the whole browser.
+
+### 7.11 Lingering: work that outlives the session
+
+Your user manager (`systemd --user`) runs from boot to shutdown, not only
+while you are logged in (`users.users.mj.linger = true`). Anything started
+under it keeps running when the desktop session ends: a logout, a switch from
+GNOME to Plasma or COSMIC, or a crashed shell. A long job started as its own
+scope survives all three:
+
+```bash
+systemd-run --user --scope --unit=my-job -p MemoryMax=4G long-command
+systemctl --user status my-job.scope   # from any later session
+systemctl --user stop my-job.scope
+```
+
+A job started plainly inside a terminal still belongs to that terminal and
+ends with it; start it with `systemd-run --user` to detach it. Check that
+lingering is on with `loginctl show-user "$USER" -p Linger` (`Linger=yes`).
+
+Two consequences: user services enabled for `default.target` start at boot,
+before you log in, and what lives in `/run/user/<uid>` (`browser-cap off`'s
+override included) is kept until reboot rather than cleared at logout.
 
 ---
 

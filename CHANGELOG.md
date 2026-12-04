@@ -11,8 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Long jobs survive a logout.** Your user's systemd now runs from boot to
+  shutdown (lingering), so a job started with `systemd-run --user` keeps
+  running when you log out, switch from GNOME to Plasma or COSMIC, or the
+  desktop crashes. Until now ending the session stopped all of them. See the
+  user manual, §7.11.
+
 - **`browser-cap`, to lift the browsers' memory cap when you need to.**
-  `browser-cap off` lifts it until you log out, `browser-cap on` puts it back
+  `browser-cap off` lifts it until reboot, `browser-cap on` puts it back
   at once, and `browser-cap status` shows the cap in force and what the
   browsers use. No root and no rebuild, and any setting of your own for the
   browsers' group is left alone. See the user manual, §7.10.

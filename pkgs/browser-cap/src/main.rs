@@ -44,7 +44,7 @@ use slice::{State, Status};
         "EXAMPLES:\n",
         "  browser-cap status             Limits in force, Bravais's configured cap, usage\n",
         "  browser-cap status --json      The same, machine-readable\n",
-        "  browser-cap off                Lift the cap until you log out\n",
+        "  browser-cap off                Lift the cap until reboot\n",
         "  browser-cap off --dry-run      Show the systemctl call without making it\n",
         "  browser-cap on                 Put the configured cap back now\n",
         "\n",
@@ -89,7 +89,7 @@ struct Cli {
 enum Cmd {
     /// The limits in force, the configured cap, and what the browsers use
     Status,
-    /// Lift the cap until you log out (or until `browser-cap on`)
+    /// Lift the cap until reboot (or until `browser-cap on`)
     Off {
         /// Print the systemctl call and change nothing
         #[arg(long)]
@@ -214,11 +214,11 @@ fn cmd_status(out: Out) -> i32 {
         ),
         State::Lifted if st.override_persistent => out.say(
             Level::Warn,
-            "the cap is lifted by a saved override that survives logout; `browser-cap on` removes it",
+            "the cap is lifted by a saved override that survives reboot; `browser-cap on` removes it",
         ),
         State::Lifted => out.say(
             Level::Info,
-            "the cap is lifted until you log out; `browser-cap on` restores it now",
+            "the cap is lifted until reboot; `browser-cap on` restores it now",
         ),
         State::Capped => {}
     }
@@ -323,7 +323,7 @@ fn cmd_change(out: Out, change: Change, dry_run: bool) -> i32 {
     match (change, after.state) {
         (Change::Lift, State::Lifted) => out.say(
             Level::Ok,
-            "browser cap lifted until you log out; `browser-cap on` restores it",
+            "browser cap lifted until reboot; `browser-cap on` restores it",
         ),
         (Change::Restore, State::Capped) if argv.is_empty() => {
             out.say(Level::Ok, "the browser cap is already in force");
@@ -362,7 +362,7 @@ fn cmd_schema(out: Out) -> i32 {
                 "privileged": false
             },
             "browser-cap off": {
-                "description": "Lift the cap until logout: systemctl --user set-property --runtime app-browsers.slice MemoryHigh=infinity MemoryMax=infinity MemorySwapMax=infinity",
+                "description": "Lift the cap until reboot: systemctl --user set-property --runtime app-browsers.slice MemoryHigh=infinity MemoryMax=infinity MemorySwapMax=infinity",
                 "privileged": false,
                 "idempotent": true,
                 "flags": { "--dry-run": "print the systemctl call and change nothing" }

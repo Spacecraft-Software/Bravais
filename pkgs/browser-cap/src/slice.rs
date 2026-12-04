@@ -44,7 +44,7 @@ pub struct Status {
     pub swap_current: Option<u64>,
     /// Where the override that lifts the cap lives, when there is one.
     pub override_paths: Vec<String>,
-    /// `true` when the override survives a logout (a `set-property` without
+    /// `true` when the override survives a reboot (a `set-property` without
     /// `--runtime`, made by hand); `browser-cap on` removes it all the same.
     pub override_persistent: bool,
 }
@@ -148,7 +148,7 @@ pub fn restore(overrides: &[String]) -> Result<Vec<String>, Error> {
     for path in overrides.iter().filter(|p| is_cap_override(p)) {
         match std::fs::remove_file(path) {
             Ok(()) => removed.push(path.clone()),
-            // Gone already (another `on`, a logout): the goal is met.
+            // Gone already (another `on`, a reboot): the goal is met.
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
             Err(e) => return Err(Error::Remove(path.clone(), e)),
         }
@@ -230,7 +230,7 @@ fn build(show: &str, configured: Option<Configured>) -> Status {
         .map(str::to_owned)
         .collect();
     // A runtime override lives under $XDG_RUNTIME_DIR (/run/user/<uid>); one
-    // anywhere else is in the config directory and survives a logout.
+    // anywhere else is in the config directory and survives a reboot.
     let override_persistent = override_paths.iter().any(|p| !p.starts_with("/run/"));
     let state = if fragment.is_empty() {
         State::NotConfigured
