@@ -322,32 +322,52 @@ def up-obscura [check: bool] {
 }
 
 # The browser ships as "BrowserOS neo" under `browserclaw/v…` tags since
-# 2026-10 (the plain `v…` tags stopped at 0.51.0), in a repo that also releases
-# agent-server, claw-server, ext-* and claw-onboard. A tag can also carry a
-# newer maintenance build than its own name (browserclaw/v0.52.0 ships
-# 0.52.1.1), so the version comes from the AppImage's file name, and the tag
-# is pinned beside it.
+# 2026-10 (the plain `v…` tags stopped then), in a repo that also releases
+# agent-server, claw-server, ext-* and claw-onboard — far more often than the
+# browser, so its newest release can sit several pages back. A tag can carry
+# a newer maintenance build than its own name, and a build can be re-cut
+# under a new tag, so the version comes from the AppImage's file name, the
+# tag is pinned beside it, and the pair is what decides whether to update.
 def up-browseros [check: bool] {
   let file = "modules/packages/browsers.nix"
   let repo = "browseros-ai/BrowserOS"
   let cur = (extract $file 'browserosVersion = "(?<x>[^"]+)"')
   let cur_tag = (extract $file 'browserosTag = "(?<x>[^"]+)"')
-  let builds = (
-    http get $"https://api.github.com/repos/($repo)/releases?per_page=100"
-    | where {|r| (not $r.prerelease) and (not $r.draft) }
-    | each {|r|
-        $r.assets.name
-        | parse -r '^BrowserOS_neo_v(?<version>[0-9][0-9.]*)_x64\.AppImage$'
-        | insert tag $r.tag_name
-      }
-    | flatten
-  )
-  if ($builds | is-empty) {
-    error make {msg: $"no BrowserOS_neo_v<version>_x64.AppImage among the newest 100 releases of ($repo) -- the asset name changed again"}
+  # Walk the release list a page at a time, newest first, and stop at the
+  # first page holding a browser build: everything older is older. Capped so
+  # a renamed asset costs ten API calls, not the whole history.
+  let max_pages = 10
+  mut builds = []
+  mut page = 1
+  mut exhausted = false
+  while ($builds | is-empty) and (not $exhausted) and $page <= $max_pages {
+    let releases = (http get $"https://api.github.com/repos/($repo)/releases?per_page=100&page=($page)")
+    if ($releases | is-empty) {
+      $exhausted = true
+    } else {
+      $builds = (
+        $releases
+        | where {|r| (not $r.prerelease) and (not $r.draft) }
+        | each {|r|
+            $r.assets.name
+            | parse -r '^BrowserOS_neo_v(?<version>[0-9][0-9.]*)_x64\.AppImage$'
+            | insert tag $r.tag_name
+          }
+        | flatten
+      )
+      $page += 1
+    }
   }
-  let newest = ($builds | sort-by {|b| version-key $b.version } | last)
+  if ($builds | is-empty) {
+    let scope = if $exhausted { "in any release" } else { $"in the newest ($max_pages * 100) releases" }
+    error make {msg: $"no BrowserOS_neo_v<version>_x64.AppImage ($scope) of ($repo) -- either the asset name changed again or the browser has not released in that window"}
+  }
+  # The API lists newest first and sort-by is stable: reverse first, so among
+  # equal versions the newest release (the latest re-cut) sorts last.
+  let newest = ($builds | reverse | sort-by {|b| version-key $b.version } | last)
   let latest = $newest.version
-  let result = (update-one "browseros" $file $cur $latest $check {||
+  # Version AND tag: a re-cut of the same build under a new tag is an update.
+  let result = (update-one "browseros" $file $"($cur)@($cur_tag)" $"($latest)@($newest.tag)" $check {||
     [
       {from: $'browserosVersion = "($cur)";', to: $'browserosVersion = "($latest)";'}
       {from: $'browserosTag = "($cur_tag)";', to: $'browserosTag = "($newest.tag)";'}
