@@ -9,7 +9,7 @@
 //
 //   browser-cap status   the limits in force, what Bravais configured, usage
 //   browser-cap off      `systemctl --user set-property --runtime … =infinity`
-//   browser-cap on       `systemctl --user revert app-browsers.slice`
+//   browser-cap on       remove those overrides, `systemctl --user daemon-reload`
 //
 // Both changes are the user manager's own, so nothing here needs root, and
 // both are idempotent: lifting a lifted cap or restoring a capped one is a
@@ -158,7 +158,7 @@ fn render(st: &Status) -> String {
         let show = |v: &Option<String>| v.clone().unwrap_or_else(|| "none".to_owned());
         let _ = writeln!(
             h,
-            "  configured  high {} of RAM, max {} of RAM, swap {} of swap",
+            "  configured  high {} of RAM, max {} of RAM, swap {} of RAM",
             show(&c.memory_high),
             show(&c.memory_max),
             show(&c.memory_swap_max)
@@ -182,11 +182,17 @@ fn render(st: &Status) -> String {
 
 /// The error for a `systemctl` that failed or could not start.
 fn systemctl_error(out: Out, e: &slice::Error, command: &str) -> i32 {
+    if let slice::Error::Remove(path, _) = e {
+        return out.fail(
+            &AppError::new("REMOVE_FAILED", Exit::Failure, e.to_string(), command)
+                .with_hint(format!("rm {path} && systemctl --user daemon-reload")),
+        );
+    }
     let hint = match e {
         slice::Error::Spawn(_) => {
             "systemctl comes with systemd; run this on Steelbore OS, in your own session"
         }
-        slice::Error::Failed(_) => {
+        slice::Error::Failed(_) | slice::Error::Remove(..) => {
             "run it in your own desktop session: it talks to your user manager \
              (`systemctl --user status` should work there)"
         }
@@ -231,7 +237,9 @@ enum Change {
 struct Plan {
     from: State,
     to: State,
-    /// Empty when nothing needs to run.
+    /// The override files `on` removes (only the cap's own); empty for `off`.
+    remove: Vec<String>,
+    /// The `systemctl` call; empty when nothing needs to run.
     argv: Vec<String>,
 }
 
@@ -259,39 +267,53 @@ fn cmd_change(out: Out, change: Change, dry_run: bool) -> i32 {
         );
     }
 
-    // Restoring a cap that is in force runs nothing: revert would find
-    // nothing to remove. Lifting always runs; setting infinity twice is
-    // harmless and keeps the result independent of what the check saw.
-    let (to, argv) = match change {
-        Change::Lift => (State::Lifted, slice::lift_argv()),
-        Change::Restore if before.state == State::Capped => (State::Capped, Vec::new()),
-        Change::Restore => (State::Capped, slice::restore_argv()),
+    // Restoring a cap that is in force does nothing: there is no override to
+    // remove. Lifting always runs; setting infinity twice is harmless and
+    // keeps the result independent of what the check saw. Restoring removes
+    // only the cap's own overrides (`slice::is_cap_override`), never a drop-in
+    // of the user's for the slice, which `systemctl revert` would delete too.
+    let (to, remove, argv) = match change {
+        Change::Lift => (State::Lifted, Vec::new(), slice::lift_argv()),
+        Change::Restore if before.state == State::Capped => (State::Capped, Vec::new(), Vec::new()),
+        Change::Restore => (
+            State::Capped,
+            before.override_paths.clone(),
+            slice::reload_argv(),
+        ),
     };
 
     if dry_run {
+        let mut human = String::new();
+        for p in &remove {
+            let _ = writeln!(human, "  would remove: {p}");
+        }
+        if argv.is_empty() {
+            let _ = writeln!(human, "  nothing to do: the cap is already {}", to.as_str());
+        } else {
+            let _ = writeln!(human, "  would run: {}\n  nothing changed.", argv.join(" "));
+        }
         let plan = Plan {
             from: before.state,
             to,
+            remove,
             argv,
-        };
-        let human = if plan.argv.is_empty() {
-            format!("  nothing to do: the cap is already {}\n", to.as_str())
-        } else {
-            format!("  would run: {}\n  nothing changed.\n", plan.argv.join(" "))
         };
         out.emit(command, &plan, true, &human);
         return Exit::Success as i32;
     }
 
-    if !argv.is_empty() {
-        match slice::run(&argv) {
-            Ok((_, said)) => {
-                for line in said.lines().filter(|l| !l.is_empty()) {
-                    out.say(Level::Info, &format!("systemctl: {line}"));
-                }
+    let result = match change {
+        Change::Lift => slice::run(&argv).map(|_| Vec::new()),
+        Change::Restore if argv.is_empty() => Ok(Vec::new()),
+        Change::Restore => slice::restore(&remove),
+    };
+    match result {
+        Ok(removed) => {
+            for p in removed {
+                out.say(Level::Info, &format!("removed {p}"));
             }
-            Err(e) => return systemctl_error(out, &e, command),
         }
+        Err(e) => return systemctl_error(out, &e, command),
     }
 
     let after = match slice::status() {
@@ -346,7 +368,7 @@ fn cmd_schema(out: Out) -> i32 {
                 "flags": { "--dry-run": "print the systemctl call and change nothing" }
             },
             "browser-cap on": {
-                "description": "Restore the configured cap: systemctl --user revert app-browsers.slice",
+                "description": "Restore the configured cap: remove the cap's own overrides (50-MemoryHigh.conf, 50-MemoryMax.conf, 50-MemorySwapMax.conf under systemd/user.control/app-browsers.slice.d/), then systemctl --user daemon-reload; a drop-in of the user's own is never touched",
                 "privileged": false,
                 "idempotent": true,
                 "flags": { "--dry-run": "print the systemctl call and change nothing" }
@@ -383,6 +405,7 @@ fn cmd_schema(out: Out) -> i32 {
                 "properties": {
                     "from": { "enum": ["capped", "lifted"] },
                     "to": { "enum": ["capped", "lifted"] },
+                    "remove": { "type": "array", "items": { "type": "string" } },
                     "argv": { "type": "array", "items": { "type": "string" } }
                 }
             }

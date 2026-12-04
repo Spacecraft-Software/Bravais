@@ -5,11 +5,12 @@
 // modules/core/memory.nix writes `app-browsers.slice` (MemoryHigh, MemoryMax,
 // MemorySwapMax) and moves every Flatpak browser's scope into it. Lifting the
 // cap is `systemctl --user set-property --runtime … =infinity`, which writes
-// drop-ins under $XDG_RUNTIME_DIR/systemd/user.control/; restoring it is
-// `systemctl --user revert`, which removes exactly those (measured on systemd
-// 260: revert leaves a unit file with no vendor copy alone, so the Bravais
-// configuration survives it). Everything here goes through `systemctl`: the
-// manager owns this state, and reading the cgroup files directly would miss a
+// one drop-in per property, `50-<Property>.conf`, under
+// $XDG_RUNTIME_DIR/systemd/user.control/app-browsers.slice.d/. Restoring it
+// removes those three files and reloads the manager, nothing else: `systemctl
+// --user revert` would also delete any drop-in of the user's own in
+// ~/.config/systemd/user/app-browsers.slice.d/. The state is read through
+// `systemctl show`: the manager owns it, and the cgroup files would miss a
 // limit set but not yet applied.
 
 use std::process::Command;
@@ -21,6 +22,10 @@ pub const SLICE: &str = "app-browsers.slice";
 
 /// The three limits the cap consists of, in the order `systemctl` is given them.
 pub const LIMITS: [&str; 3] = ["MemoryHigh", "MemoryMax", "MemorySwapMax"];
+
+/// The directory `set-property` writes this slice's overrides into, under
+/// either control root (runtime or persistent).
+const CONTROL_DIR: &str = "/systemd/user.control/app-browsers.slice.d/";
 
 /// What `browser-cap status` reports (and `on`/`off` after acting).
 #[derive(Debug, Serialize)]
@@ -91,6 +96,8 @@ pub enum Error {
     Spawn(std::io::Error),
     /// It ran and failed; the text is its stderr (or stdout when that is empty).
     Failed(String),
+    /// An override file could not be removed.
+    Remove(String, std::io::Error),
 }
 
 impl std::fmt::Display for Error {
@@ -98,6 +105,7 @@ impl std::fmt::Display for Error {
         match self {
             Self::Spawn(e) => write!(f, "cannot run systemctl: {e}"),
             Self::Failed(msg) => write!(f, "systemctl failed: {msg}"),
+            Self::Remove(path, e) => write!(f, "cannot remove {path}: {e}"),
         }
     }
 }
@@ -115,16 +123,49 @@ pub fn lift_argv() -> Vec<String> {
     argv
 }
 
-/// The argv of `browser-cap on`.
-pub fn restore_argv() -> Vec<String> {
-    ["systemctl", "--user", "revert", SLICE]
+/// The reload `browser-cap on` runs after removing the overrides.
+pub fn reload_argv() -> Vec<String> {
+    ["systemctl", "--user", "daemon-reload"]
         .iter()
         .map(|s| (*s).to_owned())
         .collect()
 }
 
+/// Whether a drop-in is one `browser-cap off` writes: a memory limit set by
+/// `set-property` on this slice. Nothing else is ever removed.
+pub fn is_cap_override(path: &str) -> bool {
+    let Some((dir, file)) = path.rsplit_once('/') else {
+        return false;
+    };
+    format!("{dir}/").ends_with(CONTROL_DIR)
+        && LIMITS.iter().any(|l| file == format!("50-{l}.conf"))
+}
+
+/// Remove the cap's overrides and reload the manager, which applies the
+/// configured limits again. Returns the files removed.
+pub fn restore(overrides: &[String]) -> Result<Vec<String>, Error> {
+    let mut removed = Vec::new();
+    for path in overrides.iter().filter(|p| is_cap_override(p)) {
+        match std::fs::remove_file(path) {
+            Ok(()) => removed.push(path.clone()),
+            // Gone already (another `on`, a logout): the goal is met.
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(e) => return Err(Error::Remove(path.clone(), e)),
+        }
+    }
+    // The directory goes too once empty; anything else in it stays, and so
+    // does the directory.
+    for dir in removed
+        .iter()
+        .filter_map(|p| p.rsplit_once('/').map(|(d, _)| d))
+    {
+        let _ = std::fs::remove_dir(dir);
+    }
+    run(&reload_argv())?;
+    Ok(removed)
+}
+
 /// Run an argv built above and return its stdout and stderr, trimmed.
-/// `revert` lists the files it removed on stderr.
 pub fn run(argv: &[String]) -> Result<(String, String), Error> {
     let (program, rest) = argv
         .split_first()
@@ -185,7 +226,7 @@ fn build(show: &str, configured: Option<Configured>) -> Status {
     let override_paths: Vec<String> = property(show, "DropInPaths")
         .unwrap_or_default()
         .split_whitespace()
-        .filter(|p| p.contains("/systemd/user.control/"))
+        .filter(|p| is_cap_override(p))
         .map(str::to_owned)
         .collect();
     // A runtime override lives under $XDG_RUNTIME_DIR (/run/user/<uid>); one
@@ -365,10 +406,35 @@ DropInPaths=/home/u/.config/systemd/user.control/app-browsers.slice.d/50-MemoryM
             "systemctl --user set-property --runtime app-browsers.slice \
              MemoryHigh=infinity MemoryMax=infinity MemorySwapMax=infinity"
         );
-        assert_eq!(
-            restore_argv().join(" "),
-            "systemctl --user revert app-browsers.slice"
+        assert_eq!(reload_argv().join(" "), "systemctl --user daemon-reload");
+    }
+
+    #[test]
+    fn only_the_caps_own_overrides_count() {
+        let ours = "/run/user/1000/systemd/user.control/app-browsers.slice.d/50-MemoryMax.conf";
+        assert!(is_cap_override(ours));
+        assert!(is_cap_override(
+            "/home/u/.config/systemd/user.control/app-browsers.slice.d/50-MemorySwapMax.conf"
+        ));
+        // The user's own drop-in for the slice, another property set by
+        // set-property, and another unit's override are none of ours.
+        assert!(!is_cap_override(
+            "/home/u/.config/systemd/user/app-browsers.slice.d/50-MemoryMax.conf"
+        ));
+        assert!(!is_cap_override(
+            "/run/user/1000/systemd/user.control/app-browsers.slice.d/50-CPUWeight.conf"
+        ));
+        assert!(!is_cap_override(
+            "/run/user/1000/systemd/user.control/other.slice.d/50-MemoryMax.conf"
+        ));
+        let show = format!(
+            "FragmentPath=/etc/systemd/user/app-browsers.slice\n\
+             DropInPaths=/home/u/.config/systemd/user/app-browsers.slice.d/mine.conf {ours}\n"
         );
+        assert_eq!(build(&show, None).override_paths, vec![ours.to_owned()]);
+        let mine_only = "FragmentPath=/etc/systemd/user/app-browsers.slice\n\
+             DropInPaths=/home/u/.config/systemd/user/app-browsers.slice.d/mine.conf\n";
+        assert_eq!(build(mine_only, None).state, State::Capped);
     }
 
     #[test]

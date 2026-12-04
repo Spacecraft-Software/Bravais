@@ -722,9 +722,13 @@ browser-cap off --dry-run   # show the systemctl call without making it
 ```
 
 No root and no rebuild are involved: `off` is
-`systemctl --user set-property --runtime app-browsers.slice MemoryHigh=infinity MemoryMax=infinity MemorySwapMax=infinity`
-and `on` is `systemctl --user revert app-browsers.slice`, both your own user
-manager's. Logging out or rebooting restores the cap by itself. Both commands
+`systemctl --user set-property --runtime app-browsers.slice MemoryHigh=infinity MemoryMax=infinity MemorySwapMax=infinity`,
+which writes three override files under
+`/run/user/<uid>/systemd/user.control/app-browsers.slice.d/`, and `on` removes
+exactly those three and runs `systemctl --user daemon-reload`. A drop-in of
+your own for the slice (in `~/.config/systemd/user/app-browsers.slice.d/`) is
+never touched; `systemctl --user revert` would delete it too, which is why
+`on` does not use it. Logging out or rebooting restores the cap by itself. Both commands
 can be repeated safely: lifting a lifted cap, or restoring one in force, does
 nothing and succeeds.
 
