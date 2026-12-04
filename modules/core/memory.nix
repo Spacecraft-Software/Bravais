@@ -73,7 +73,7 @@ in
   # of 15.5 GiB on 31 GiB of RAM and 15.5 GiB of swap, so it capped nothing). Half the swap
   # is therefore half of zram's share of RAM. On a 31 GB machine with 15.5 GB of zram that
   # is about 15.5 GB of RAM before throttling, 18.6 GB at most, and 7.75 GB of swap.
-  # `browser-cap off` lifts the cap until logout and `browser-cap on` restores it
+  # `browser-cap off` lifts the cap until reboot and `browser-cap on` restores it
   # (pkgs/browser-cap).
   # Measured before this: two Chrome scopes held 17.6 GB of RAM and 7.9 GB of swap, and
   # a single renderer reached 10 GB. Firefox and BrowserOS are not Flatpaks; each desktop
@@ -90,7 +90,7 @@ in
       MemorySwapMax = "${toString (config.zramSwap.memoryPercent / 2)}%";
     };
   };
-  # `browser-cap status|off|on` (pkgs/browser-cap): the cap above, lifted until logout
+  # `browser-cap status|off|on` (pkgs/browser-cap): the cap above, lifted until reboot
   # and restored, through the user manager, without root or a rebuild.
   environment.systemPackages = [ (import ../../pkgs { inherit pkgs; }).browser-cap ];
 
