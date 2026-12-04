@@ -80,6 +80,45 @@ let
   digits = lib.range 1 9;
   perDigit = f: lib.listToAttrs (map f digits);
 
+  # GNOME 47+ takes its accent only as a named preset, never a colour. Pick
+  # the preset nearest the active palette's `accent` role, so a palette
+  # switch moves GNOME with it (Steelbore Modern's #FF5E00 → orange). The
+  # hexes are libadwaita's preset accent backgrounds; distance is plain
+  # squared RGB, enough to tell nine well-separated hues apart.
+  gnomeAccent =
+    let
+      ch = steelborePalette.convert.channels;
+      dist =
+        a: b:
+        let
+          x = ch a;
+          y = ch b;
+          sq = n: n * n;
+        in
+        sq (x.r - y.r) + sq (x.g - y.g) + sq (x.b - y.b);
+      presets = {
+        blue = "#3584e4";
+        teal = "#2190a4";
+        green = "#3a944a";
+        yellow = "#c88800";
+        orange = "#ed5b00";
+        red = "#e62d42";
+        pink = "#d56199";
+        purple = "#9141ac";
+        slate = "#6f8396";
+      };
+      ranked = lib.sortOn (n: dist steelborePalette.accent presets.${n}) (lib.attrNames presets);
+    in
+    builtins.head ranked;
+
+  # PaperWM's catch-all window rule: a new window opens half the screen wide,
+  # as Niri's default-column-width { proportion 0.5; }. JSON, as PaperWM's
+  # Winprops pane writes it.
+  paperwmDefaultWinprop = builtins.toJSON {
+    wm_class = "*";
+    preferredWidth = "50%";
+  };
+
   # Appends ITEM to the string-list key KEY unless it is already there,
   # leaving every other entry alone.
   appendToList = key: item: ''
@@ -132,7 +171,7 @@ in
   xdg.configFile."paperwm/user.css".force = true;
   xdg.configFile."paperwm/user.css".text = ''
     .paperwm-selection {
-      background-color: ${steelborePalette.foreground};
+      background-color: ${steelborePalette.focus};
     }
   '';
 
@@ -210,8 +249,11 @@ in
 
     # ── PaperWM, shaped like Niri and the shared keys (docs/keybindings.md) ──
     # Geometry as Niri's layout block (users/mj/niri.nix): 8 px gaps and
-    # margins, a 2 px focus ring (the selection border, coloured in
-    # xdg.configFile below), and the ⅓ / ½ / ⅔ column widths Mod+R cycles.
+    # margins, a 2 px border on the focused window, the ⅓ / ½ / ⅔ widths
+    # Super+R cycles and Niri's default ⅓ / ½ / ⅔ heights, new windows half
+    # the screen wide (paperwmDefaultWinprop) and to the right of the focused
+    # one. The border is the palette's `focus` role, as Margo's focused
+    # border (users/mj/margo.nix), coloured in xdg.configFile above.
     "org/gnome/shell/extensions/paperwm" = {
       window-gap = 8;
       horizontal-margin = 8;
@@ -223,6 +265,24 @@ in
         0.5
         0.66667
       ];
+      cycle-height-steps = [
+        0.33333
+        0.5
+        0.66667
+      ];
+      # Focus scrolls only as far as needed, centring a nearly full-width
+      # window: Niri's center-focused-column "on-overflow". (1 is Center,
+      # Margo's scroller_focus_center; 2 is Edge, which neither does.)
+      default-focus-mode = 0;
+      # Right of the focused window, as Niri opens a new column.
+      open-window-position = 0;
+      # Every workspace on the palette's canvas, as the eww bars: PaperWM's
+      # own per-workspace tints otherwise colour the top bar. Only for
+      # workspaces with no colour of their own; none has one now.
+      workspace-colors = lib.genList (_: steelborePalette.background) 12;
+      # Space Bar shows the workspaces, and Niri has no window-position bar.
+      show-workspace-indicator = false;
+      show-window-position-bar = false;
     };
     # PaperWM's defaults sit on several shared keys; each such action moves
     # to the shared key for the same idea, or loses its key. Everything not
@@ -361,6 +421,10 @@ in
       activate-empty-key = lib.hm.gvariant.mkEmptyArray lib.hm.gvariant.type.string;
       activate-previous-key = lib.hm.gvariant.mkEmptyArray lib.hm.gvariant.type.string;
     };
+
+    # GNOME's own accent (shell toggles, switches, focus outlines): the
+    # preset nearest the palette's accent (gnomeAccent above).
+    "org/gnome/desktop/interface".accent-color = gnomeAccent;
 
     # Clipboard history pops up on Super+Ctrl+V, as Plasma's Klipper does
     # (Meta+Ctrl+V); the extension's own Ctrl+F9 stays beside it.
@@ -503,6 +567,21 @@ in
         enableExtension tilingUuid + disableExtension paperwmUuid
     }
     ${lib.concatMapStrings enableExtension parityUuids}
+    # PaperWM's catch-all winprop (new windows half the screen wide), added
+    # only while no catch-all exists: the list also holds the rules made in
+    # PaperWM's Winprops pane, so it is never replaced, and a catch-all of
+    # the user's own wins.
+    stbList=$(${dconf} read /org/gnome/shell/extensions/paperwm/winprops || true)
+    stbItem=${lib.escapeShellArg "'${paperwmDefaultWinprop}'"}
+    if ! printf '%s' "$stbList" | ${lib.getExe pkgs.gnugrep} -q '"wm_class": *"\*"'; then
+      case "$stbList" in
+        "" | "@as []" | "[]")
+          run $stbDbus ${dconf} write /org/gnome/shell/extensions/paperwm/winprops "[$stbItem]" ;;
+        *)
+          run $stbDbus ${dconf} write /org/gnome/shell/extensions/paperwm/winprops "''${stbList%]}, $stbItem]" ;;
+      esac
+    fi
+    unset stbItem
     ${appendToList "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings" terminalPath}
     ${appendToList "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings" keyringPath}
     ${appendToList "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings" shortcutsPath}

@@ -586,6 +586,10 @@ in
   };
 
   convert = {
+    # "#RRGGBB" -> { r; g; b; } as 0–255 integers (nearest-colour matching,
+    # e.g. GNOME's named accent presets in users/mj/gnome.nix)
+    inherit channels;
+
     # "#RRGGBB" -> "RRGGBB" (Foot INI, TTY colors, awww clear, …)
     bareHex = hex: builtins.substring 1 (builtins.stringLength hex - 1) hex;
 
