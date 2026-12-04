@@ -80,6 +80,7 @@ let
     codenames = {
       "26.05" = "Altair"; # α Aquilae — al-nasr al-ṭāʾir, "the flying (eagle)"
       "26.11" = "Aldebaran"; # α Tauri — al-dabarān, "the follower"
+      "27.05" = "Betelgeuse"; # α Orionis — yad al-jawzāʾ, "the hand of al-Jawzāʾ"
     };
 
     codenameFor =

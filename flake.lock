@@ -24,11 +24,11 @@
     "branding": {
       "flake": false,
       "locked": {
-        "lastModified": 1795077147,
-        "narHash": "sha256-NBE8+Us0X5A6RCoDdXyV3obPzWGNZJWhcmCAYF+/lcg=",
+        "lastModified": 1795078478,
+        "narHash": "sha256-2ZuCUwlGzba8J/IgXviEyJ+lAsSOGhadZVdebx3Shnk=",
         "owner": "Spacecraft-Software",
         "repo": "Branding",
-        "rev": "b0a3b9bb72d8e20a5b2c94dd541ab804b10da777",
+        "rev": "3b3dc30b371a977d750dca6294f3d2ca9157eba4",
         "type": "github"
       },
       "original": {
@@ -216,11 +216,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795076217,
-        "narHash": "sha256-dHS8yQQWxkGytaDsstGHr3uM/z+NUiQAmyfxVkj849E=",
+        "lastModified": 1795077380,
+        "narHash": "sha256-8h8vndSkGPeAsekrl7tmVBBsWpY5xb8gLUa15zTyxoA=",
         "owner": "Spacecraft-Software",
         "repo": "Gantry",
-        "rev": "cc2ae0e01fe190b7869061127a2152936f50dfbf",
+        "rev": "045b12a5c4bb64c63a4c110b9d545befb48c3f14",
         "type": "github"
       },
       "original": {
@@ -257,11 +257,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1794943722,
-        "narHash": "sha256-Qkh6uNyMsic61gfyOO8VXnC+HEBdti6Xe2kKiMf66O0=",
+        "lastModified": 1796054176,
+        "narHash": "sha256-x/SIRUpSU0EhjeubHPUexVVUCHiPXn2sgLF+W106x8M=",
         "owner": "nix-community",
         "repo": "home-manager",
-        "rev": "5643e73425b85ac359ba2aaf83deae8ce1cd7968",
+        "rev": "8427ce843886296bcba163ed3c6ed4368a676362",
         "type": "github"
       },
       "original": {
@@ -278,11 +278,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1794963576,
-        "narHash": "sha256-+CPrP74GDJ63f7bgEFC9Av4hbxc7K9WUNv1ZVRifRe8=",
+        "lastModified": 1796230872,
+        "narHash": "sha256-9a7gXi6n3D0sDrTLAxe7nPuGnORAJLEUD5RdYAnQaIs=",
         "owner": "nix-community",
         "repo": "home-manager",
-        "rev": "2b13c9cb3aa20653e6f8ee0b7f8331a53ea9b0a9",
+        "rev": "143473a3f5ea6e53c3b3160ea2fa1bf0d57c2440",
         "type": "github"
       },
       "original": {
@@ -348,11 +348,11 @@
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1794872590,
-        "narHash": "sha256-E+XLAfnC7+bdr4qlEgRv6cdGmiqTU5oeFNKCha7epqQ=",
+        "lastModified": 1796098639,
+        "narHash": "sha256-1y2szwdr6vwZPJjJIPUh8pK+OFvCTaKpjpRpqIEb+dA=",
         "owner": "nixos",
         "repo": "nixpkgs",
-        "rev": "f68407657ad294471eb4b2e65d193df26edf729f",
+        "rev": "8c5f4a7eea85fbc561588082cbc4da65305f3cda",
         "type": "github"
       },
       "original": {
@@ -364,11 +364,11 @@
     },
     "nixpkgs-unstable": {
       "locked": {
-        "lastModified": 1794890597,
-        "narHash": "sha256-lME2lHoDHAaSHP3/okgiVoJ0icVEvsQH8LeU3We7tcc=",
+        "lastModified": 1796087880,
+        "narHash": "sha256-P2MPChVGraSc3Lt8RCUpTwu07reSinLxqmVV/rzq2io=",
         "owner": "nixos",
         "repo": "nixpkgs",
-        "rev": "04906337b6d53e8bb0eaf0470ae9f070a4d4eb55",
+        "rev": "c555305170f8bdcc9d420912c04cdf3d6d61d08c",
         "type": "github"
       },
       "original": {
@@ -386,11 +386,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796208107,
-        "narHash": "sha256-riVEAnAQFIKtapi6qKJgZyH33hEW4UH7dtZ7joOug9A=",
+        "lastModified": 1796238482,
+        "narHash": "sha256-q8r3Z+wkmxl5wduuQcnyPp0aXDibVMaETF4Cygj0Zy4=",
         "owner": "Spacecraft-Software",
         "repo": "Pathfinder",
-        "rev": "eb3da62bad41d736d6dfbf30d060b778636262f4",
+        "rev": "a28c47f6cf64014d3296f202d0caefee7f3a2013",
         "type": "github"
       },
       "original": {

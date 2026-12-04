@@ -104,11 +104,11 @@ let
 in
 stdenv.mkDerivation (finalAttrs: {
   pname = "chrome-remote-desktop";
-  version = "157.0.8103.19";
+  version = "159.0.8154.7";
 
   src = fetchurl {
     url = "https://dl.google.com/linux/chrome-remote-desktop/deb/pool/main/c/chrome-remote-desktop/chrome-remote-desktop_${finalAttrs.version}_amd64.deb";
-    sha256 = "cb3883ec7fbef455a5a1f75303f9f84face53fe8c10464fb102218833ed3db61";
+    sha256 = "2b883528d5605bbb0cc01731444f83ad919d5301efdcca6d5512225c3b3c47ea";
   };
 
   nativeBuildInputs = [

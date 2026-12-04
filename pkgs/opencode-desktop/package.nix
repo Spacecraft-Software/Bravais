@@ -63,11 +63,11 @@
 
 stdenv.mkDerivation (finalAttrs: {
   pname = "opencode-desktop";
-  version = "2.3.0";
+  version = "2.4.3";
 
   src = fetchurl {
     url = "https://github.com/anomalyco/opencode/releases/download/v${finalAttrs.version}/opencode-desktop-linux-amd64.deb";
-    hash = "sha256-mADOi7SN/rq7CQ7Lf3/8L1ZUcsl8aH0WpwP1vwW8RJY=";
+    hash = "sha256-K8pr5+uUSWIspz1JO7yknHYeXtq7WUymvV8o5nyJCXk=";
   };
 
   nativeBuildInputs = [

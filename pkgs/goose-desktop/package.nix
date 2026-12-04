@@ -65,11 +65,11 @@
 
 stdenv.mkDerivation (finalAttrs: {
   pname = "goose-desktop";
-  version = "1.59.1";
+  version = "1.61.1";
 
   src = fetchurl {
     url = "https://github.com/block/goose/releases/download/v${finalAttrs.version}/goose_${finalAttrs.version}_amd64.deb";
-    hash = "sha256-e5a4u+zgrnGusForwujLZPKhyc+ZVv4GxOVhC7lUHBA=";
+    hash = "sha256-imrjjqFyTv6T/zrs5HJy5RM2d4jgcxMDDCsan+dp1oE=";
   };
 
   nativeBuildInputs = [
