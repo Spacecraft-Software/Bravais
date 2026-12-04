@@ -100,6 +100,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **BrowserOS moves to BrowserOS neo**, upstream's continuation of the browser, and CodeRabbit CLI is bumped (`modules/packages/browsers.nix`, `pkgs/coderabbit-cli/package.nix`).
+  Neo keeps its profile in its own directory (its binary names
+  `browser-claw`, not `browser-os`), so it opens with no bookmarks,
+  sessions or settings; the old profile stays untouched in
+  `~/.config/browser-os`. To carry it over, close BrowserOS and copy that
+  directory to `~/.config/browser-claw` before neo's first launch.
 
 - **GNOME tiles like Niri, with PaperWM.** Windows sit on a scrolling strip
   of columns, with Niri's gaps, focus-ring colour and column widths, and the
