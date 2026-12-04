@@ -11,6 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **`browser-cap`, to lift the browsers' memory cap when you need to.**
+  `browser-cap off` lifts it until you log out, `browser-cap on` puts it back
+  at once, and `browser-cap status` shows the cap in force and what the
+  browsers use. No root and no rebuild, and any setting of your own for the
+  browsers' group is left alone. See the user manual, §7.10.
+
 - **Browsers can no longer starve the rest of the machine.** Chrome, Edge,
   Opera and Brave (the Flatpaks) now run in one shared group capped at 60%
   of RAM and half the swap; past half the RAM they are slowed and trimmed
@@ -217,6 +223,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   flagged them with an error. Forge's key overrides went with it.
 
 ### Fixed
+
+- **The browsers' swap cap now caps.** It was written as 50% of the swap,
+  but systemd takes that percentage of the RAM, so it allowed all 15.5 GB of
+  swap. It is now half the swap for real, about 7.75 GB.
 
 - **`update-vendored` bumps BrowserOS and CodeRabbit CLI again.** BrowserOS now ships as "BrowserOS neo" under `browserclaw/v…` release tags in a repository that also releases several other projects, so the updater found no browser release and failed with "Row number too large". It now finds the newest `BrowserOS_neo` AppImage, and pins the release tag beside the version. CodeRabbit's version file started arriving as text rather than bytes, which broke its lookup with "Input type not supported"; the Debian-index lookup had the same latent fault. A GitHub lookup that matches nothing now says what it looked for.
 

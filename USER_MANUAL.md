@@ -704,6 +704,43 @@ resolvectl status | grep -i dnssec                    # still DoT + DNSSEC
 SOCKS mode (`adguardvpn-cli config set-mode SOCKS`) remains the unprivileged
 alternative: no root, no sudo shim, and this whole failure mode cannot occur.
 
+### 7.10 Browser memory cap (`browser-cap`)
+
+Chrome, Edge, Opera and Brave (the Flatpaks) share one memory group,
+`app-browsers.slice`, capped together: past half the RAM they are slowed and
+their memory swapped out first; at 60% of RAM, or half the swap, a process
+inside the group is killed. That is one tab, which shows its crash page, while
+the browser stays open. The rest of the session is never the one to go.
+
+When a heavy web app needs more, lift the cap for a while:
+
+```bash
+browser-cap status          # the cap in force, what Bravais configured, what the browsers use
+browser-cap off             # lift it until you log out
+browser-cap on              # put it back now
+browser-cap off --dry-run   # show the systemctl call without making it
+```
+
+No root and no rebuild are involved: `off` is
+`systemctl --user set-property --runtime app-browsers.slice MemoryHigh=infinity MemoryMax=infinity MemorySwapMax=infinity`,
+which writes three override files under
+`/run/user/<uid>/systemd/user.control/app-browsers.slice.d/`, and `on` removes
+exactly those three and runs `systemctl --user daemon-reload`. A drop-in of
+your own for the slice (in `~/.config/systemd/user/app-browsers.slice.d/`) is
+never touched; `systemctl --user revert` would delete it too, which is why
+`on` does not use it. Logging out or rebooting restores the cap by itself. Both commands
+can be repeated safely: lifting a lifted cap, or restoring one in force, does
+nothing and succeeds.
+
+`browser-cap status` says `not-configured` until the first rebuild that
+carries the cap; `off` and `on` then exit 3. Every command takes `--json`, and
+`browser-cap schema` / `browser-cap describe` describe the surface for scripts
+and agents.
+
+While the cap is off, a browser that grows too large is handled as before it
+existed: earlyoom, or the kernel, kills a browser process, which still costs
+one tab rather than the whole browser.
+
 ---
 
 ## 8. Steelbore Theme

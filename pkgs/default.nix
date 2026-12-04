@@ -48,5 +48,6 @@ in
   preflight = pkgs.callPackage ./preflight/package.nix { };
   steelbore-version = pkgs.callPackage ./steelbore-version/package.nix { };
   steelbore-vpn = pkgs.callPackage ./steelbore-vpn/package.nix { };
+  browser-cap = pkgs.callPackage ./browser-cap/package.nix { };
   margo = pkgs.callPackage ./margo/package.nix { };
 }

@@ -8,8 +8,10 @@
 # This module gives the system memory headroom plus a name-aware OOM guard that kills the
 # *build* instead of the multiplexer.
 {
+  config,
   lib,
   options,
+  pkgs,
   ...
 }:
 
@@ -66,8 +68,13 @@ in
   # (a child of app.slice), whose limits cover every browser at once: past MemoryHigh the
   # kernel reclaims their memory first and slows them, past MemoryMax and MemorySwapMax it
   # kills a process inside the slice (a renderer: one tab) instead of anything outside it.
-  # Percentages are of RAM and of swap. On a 31 GB machine with 15.5 GB of zram that is
-  # about 15.5 GB of RAM before throttling, 18.6 GB at most, and 7.75 GB of swap.
+  # Every percentage is of RAM, MemorySwapMax's included: systemd 260 resolves it against
+  # RAM, not swap as its man page says (measured: MemorySwapMax=50% gave a memory.swap.max
+  # of 15.5 GiB on 31 GiB of RAM and 15.5 GiB of swap, so it capped nothing). Half the swap
+  # is therefore half of zram's share of RAM. On a 31 GB machine with 15.5 GB of zram that
+  # is about 15.5 GB of RAM before throttling, 18.6 GB at most, and 7.75 GB of swap.
+  # `browser-cap off` lifts the cap until logout and `browser-cap on` restores it
+  # (pkgs/browser-cap).
   # Measured before this: two Chrome scopes held 17.6 GB of RAM and 7.9 GB of swap, and
   # a single renderer reached 10 GB. Firefox and BrowserOS are not Flatpaks; each desktop
   # names their scopes differently, so they are covered by earlyoom's --prefer only.
@@ -80,9 +87,13 @@ in
     sliceConfig = {
       MemoryHigh = "50%";
       MemoryMax = "60%";
-      MemorySwapMax = "50%";
+      MemorySwapMax = "${toString (config.zramSwap.memoryPercent / 2)}%";
     };
   };
+  # `browser-cap status|off|on` (pkgs/browser-cap): the cap above, lifted until logout
+  # and restored, through the user manager, without root or a rebuild.
+  environment.systemPackages = [ (import ../../pkgs { inherit pkgs; }).browser-cap ];
+
   systemd.user.units = lib.listToAttrs (
     map (
       appId:
