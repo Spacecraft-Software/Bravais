@@ -11,6 +11,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Browsers can no longer starve the rest of the machine.** Chrome, Edge,
+  Opera and Brave (the Flatpaks) now run in one shared group capped at 60%
+  of RAM and half the swap; past half the RAM they are slowed and trimmed
+  first. When they reach the cap, one tab crashes instead of something
+  else being killed, and the browser stays open: until now one killed
+  process closed every Chrome window. earlyoom also kills browser processes before anything
+  but a build, and spares a fuzzer named `fuzz-<project>`. Takes effect for
+  each browser the next time it starts.
+
 - **A tray, clipboard history and workspace buttons on GNOME.** AppIndicator
   Support gives GNOME the system tray the other sessions have (nm-applet and
   many Flatpak apps show their icons again), Clipboard Indicator keeps a
