@@ -35,13 +35,13 @@ let
 in
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "obscura";
-  version = "0.2.7";
+  version = "0.2.8";
 
   src = fetchFromGitHub {
     owner = "h4ckf0r0day";
     repo = "obscura";
     rev = "v${finalAttrs.version}";
-    hash = "sha256-LEfvnGOP8XpIeJEqC9Jn9IeFYFP/j0mFRlzGPDWilBw=";
+    hash = "sha256-R75ihb5or8a9abic6fQm9slU4S/06swhenovS23iFH0=";
   };
 
   # The tree ships a Cargo.lock, but it also carries a [patch.crates-io] section
@@ -49,7 +49,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
   # dir is not reproducible from the lock alone — a vendor hash is the only
   # option. Regenerate on every version bump: set to lib.fakeHash, build, paste
   # the reported `got:` value. update-vendored.nu does this automatically.
-  cargoHash = "sha256-FPCcSvECFeHRXzOUg1+Ou75W42IZ2C3osKcdINb7MwA=";
+  cargoHash = "sha256-HWKKZhBfX+8Zrucxh1Y7sp7UDgX2f6/rlC1vb9kyziY=";
 
   # All three are for btls-sys — the BoringSSL FFI that the `stealth` feature
   # pulls in through wreq. It compiles the BoringSSL copy vendored inside its own

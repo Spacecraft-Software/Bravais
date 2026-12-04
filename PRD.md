@@ -536,7 +536,7 @@ The operating system is **Steelbore OS**; **Bravais** is its NixOS edition and *
 
 **Single source.** `lib/identity.nix` is a pure attrset (no `pkgs`, no `lib`) holding the name, ids, variant, vendor, the two display strings (`fullName` = "Steelbore OS Bravais", `banner` = "STEELBORE OS :: BRAVAIS"), the URLs, the §15.2 attribution, the two logo icon names and the release codenames. `flake.nix` imports it once as `steelboreIdentity` and passes it through `specialArgs` and `extraSpecialArgs`; in-tree packages, which get no `specialArgs`, `import ../../lib/identity.nix`. No consumer retypes a name, URL or codename.
 
-**Release codenames.** Steelbore OS names each NixOS release after an Arabic-origin star: **26.05 = Altair**, **26.11 = Aldebaran** (`codenames`, read through `codenameFor`). A release with no entry fails evaluation, so a channel bump onto a new release needs a name first (CONSTRAINTS.md #46). nixpkgs' `system.nixos.codeName` is read-only, so the bootspec label still carries NixOS's codename; `nixos-version` does not, because it is now `steelbore-version`'s alias.
+**Release codenames.** Steelbore OS names each NixOS release after an Arabic-origin star: **26.05 = Altair**, **26.11 = Aldebaran**, **27.05 = Betelgeuse** (`codenames`, read through `codenameFor`). A release with no entry fails evaluation, so a channel bump onto a new release needs a name first (CONSTRAINTS.md #46). nixpkgs' `system.nixos.codeName` is read-only, so the bootspec label still carries NixOS's codename; `nixos-version` does not, because it is now `steelbore-version`'s alias.
 
 **`steelbore-version`** (`pkgs/steelbore-version/`, Rust) reports the running system: the version line `26.05.<date>.<rev> (Altair)`, `--pretty`, `--codename`, `--revision`/`--hash`, `--configuration-revision`, `--json`/`--fields`, `schema` and `describe`. It reads a version record that `modules/core/identity.nix` writes to `/run/current-system/sw/share/steelbore/version.json` (not `/etc`, which bubblewrap sandboxes hide), so the binary does not rebuild on a nixpkgs bump. Invoked as `nixos-version` (a symlink in the same package) it reproduces NixOS's output contract byte for byte, with the Steelbore OS codename; upstream's script is switched off (`system.tools.nixos-version.enable = false`, CONSTRAINTS.md #47).
 
@@ -550,7 +550,7 @@ The operating system is **Steelbore OS**; **Bravais** is its NixOS edition and *
 | `VARIANT` / `VARIANT_ID` | `Bravais` / `bravais` | `variantName` / `variant_id` |
 | `VENDOR_NAME` | `Spacecraft Software` | `system.nixos.vendorName` |
 | `CPE_NAME` | `cpe:/o:spacecraft-software:steelbore:26.05` | `vendorId` + `distroId` |
-| `VERSION` | `26.05 (Altair)` — unstable `26.11 (Aldebaran)` | `extraOSReleaseArgs` (codename) |
+| `VERSION` | `26.05 (Altair)` — unstable `27.05 (Betelgeuse)` | `extraOSReleaseArgs` (codename) |
 | `VERSION_ID` | `26.05` — unstable `26.11` | nixpkgs |
 | `VERSION_CODENAME` | `altair` — unstable `aldebaran` | `extraOSReleaseArgs` |
 | `PRETTY_NAME` | `Steelbore OS Bravais 26.05 (Altair)` | `extraOSReleaseArgs` |

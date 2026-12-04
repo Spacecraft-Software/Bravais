@@ -720,7 +720,7 @@ Plan: `PLAN.md` (M0–M3). Long form: PRD §4.6.
 
 - [✓] `lib/identity.nix` — the single source (names, ids, URLs, attribution,
       logo icon names, Arabic-origin star codenames: 26.05 Altair,
-      26.11 Aldebaran)
+      26.11 Aldebaran, 27.05 Betelgeuse)
 - [✓] `steelboreIdentity` threaded through `specialArgs` and
       `extraSpecialArgs` in `flake.nix`
 - [✓] `modules/core/identity.nix` — os-release (`ID=steelbore`,

@@ -11,7 +11,7 @@ system says so in `/etc/os-release` and `/etc/lsb-release` (`ID=steelbore`,
 greeting, the greeter, the bar titles, the `steelbore` shell banner and the
 desktop About pages, with the Steelbore OS emblem as its logo. Each release
 carries its own codename, an Arabic-origin star name: 26.05 is **Altair**,
-26.11 is **Aldebaran**. The project, repository, flake outputs and hostnames
+26.11 is **Aldebaran**, 27.05 is **Betelgeuse**. The project, repository, flake outputs and hostnames
 keep the name Bravais.
 
 Bravais is still a NixOS distribution, so the `nixos-*` commands

@@ -99,6 +99,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Dependencies bumped.** Flake inputs: both nixpkgs channels (unstable
+  moves onto NixOS 27.05), both Home Manager channels, Gantry, Branding and
+  Pathfinder. Vendored pins: Artcraft, Chrome Remote Desktop, Claude Desktop,
+  Codex Desktop, GitHub Copilot, Goose Desktop, Obscura, Ollama and OpenCode
+  Desktop. NixOS 27.05 gets its Steelbore OS codename, **Betelgeuse**.
+
 - **BrowserOS moves to BrowserOS neo**, upstream's continuation of the browser, and CodeRabbit CLI is bumped (`modules/packages/browsers.nix`, `pkgs/coderabbit-cli/package.nix`).
   Neo keeps its profile in its own directory (its binary names
   `browser-claw`, not `browser-os`), so it opens with no bookmarks,
