@@ -1,0 +1,63 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+
+margo 4.1.0 re-centres a named scratchpad every time it is shown, although
+show_scratchpad_client's own comment says the window rule's offset is
+layered on top, so no scratchpad can dock at an edge (the drop-down
+terminal, users/mj/margo.nix). Keep the offset from the work area's centre
+across a show, and clamp every rule-placed float into the work area, so an
+oversized offset (offsety:-100000) docks the window to that edge.
+
+--- a/margo/src/state/scratchpad.rs
++++ b/margo/src/state/scratchpad.rs
+@@ -139,6 +139,12 @@
+         if target_mon_idx >= self.monitors.len() {
+             return;
+         }
++        // The work area the scratchpad was last placed in, to carry its
++        // offset from that area's centre over to the new one.
++        let old_area = self
++            .monitors
++            .get(self.clients[idx].monitor)
++            .map(|mon| mon.work_area);
+         // Apply the migration before reading work_area / tagset so
+         // the scratchpad rect is centred on its new home.
+         self.clients[idx].monitor = target_mon_idx;
+@@ -180,9 +186,22 @@
+         // monitor it lands on).
+         let center_x = work_area.x + (work_area.width - w) / 2;
+         let center_y = work_area.y + (work_area.height - h) / 2;
++        // As the comment above says, the rule's offset is layered on top
++        // of the centre: keep the client's offset from the centre of the
++        // area it was in, then hold the rect inside the work area. Without
++        // this a scratchpad docked at the top edge came back centred.
++        let (dx, dy) = match old_area {
++            Some(old) if c.float_geom.width > 0 && c.float_geom.height > 0 => (
++                c.float_geom.x - (old.x + (old.width - c.float_geom.width) / 2),
++                c.float_geom.y - (old.y + (old.height - c.float_geom.height) / 2),
++            ),
++            _ => (0, 0),
++        };
++        let x = (center_x + dx).clamp(work_area.x, (work_area.x + work_area.width - w).max(work_area.x));
++        let y = (center_y + dy).clamp(work_area.y, (work_area.y + work_area.height - h).max(work_area.y));
+         c.float_geom = Rect {
+-            x: center_x,
+-            y: center_y,
++            x,
++            y,
+             width: w.max(100),
+             height: h.max(100),
+         };
+--- a/margo/src/state/window_rules.rs
++++ b/margo/src/state/window_rules.rs
+@@ -599,6 +599,11 @@
+             x = x.clamp(area.x, (area.x + area.width - width).max(area.x));
+             y = y.clamp(area.y, (area.y + area.height - height).max(area.y));
+         }
++        // Keep a rule's offset on screen too, so an oversized offset
++        // (`offsety:-100000`) docks the window to that edge of the work
++        // area whatever its size.
++        x = x.clamp(area.x, (area.x + area.width - width).max(area.x));
++        y = y.clamp(area.y, (area.y + area.height - height).max(area.y));
+         Rect::new(x, y, width, height)
+     }
+ 

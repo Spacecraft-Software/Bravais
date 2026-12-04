@@ -17,6 +17,9 @@ let
   # logic in modules/desktops/niri.nix.
   wallpaperPkg = pkgs.awww or pkgs.swww;
   wallpaperBin = if pkgs ? awww then "awww" else "swww";
+  # The drop-down terminal's class and height (lib/dropdown-terminal.nix).
+  dropdown = import ../../lib/dropdown-terminal.nix;
+  dropdownHeight = toString (dropdown.heightPercent / 100.0);
 in
 {
   xdg.configFile = {
@@ -153,6 +156,17 @@ in
           open-maximized-to-edges false
       }
 
+      // The drop-down terminal: floating, the full width and top part of
+      // the screen, held to the top edge (lib/dropdown-terminal.nix).
+      // steelbore-dropdown (Mod+Grave) hides and shows it.
+      window-rule {
+          match app-id="^${dropdown.appId}$"
+          open-floating true
+          default-column-width { proportion 1.0; }
+          default-window-height { proportion ${dropdownHeight}; }
+          default-floating-position x=0 y=0 relative-to="top"
+      }
+
       // Startup. The wallpaper daemon needs to bind its IPC socket before
       // any client command; the inline sleep gives it a moment before the
       // image is set. The wallpaper is a loose file in ~ (not Nix-managed), so
@@ -231,6 +245,8 @@ in
 
           // Applications
           Mod+Return hotkey-overlay-title="Open a Terminal: WezTerm" { spawn "wezterm" "start"; }
+          // The drop-down terminal (modules/desktops/dropdown-terminal.nix).
+          Mod+Grave hotkey-overlay-title="Drop-down Terminal: WezTerm" { spawn "steelbore-dropdown"; }
           Mod+D hotkey-overlay-title="Run an Application: anyrun" { spawn "anyrun"; }
           Mod+Shift+D hotkey-overlay-title="Application Menu: rofi" { spawn "rofi" "-show" "drun"; }
           // Mod+A too, the app-grid key GNOME and COSMIC ship (silent alias).

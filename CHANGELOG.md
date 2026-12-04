@@ -17,6 +17,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   desktop crashes. Until now ending the session stopped all of them. See the
   README, *Memory and long-running jobs*.
 
+- **A drop-down terminal on Super+`.** The key slides a WezTerm window
+  down from the top of the screen, the full width and half the height, and
+  puts it away again; it keeps what you were doing in between. It works in
+  GNOME, Plasma, Niri, LeftWM and Margo, but not in COSMIC, which has no way
+  to hide a window. F12 is left to applications, so browsers still open
+  their developer tools with it. On GNOME, Alt+` still switches between an
+  application's windows; Super+` no longer does.
+
 - **`browser-cap`, to lift the browsers' memory cap when you need to.**
   `browser-cap off` lifts it until reboot, `browser-cap on` puts it back
   at once, and `browser-cap status` shows the cap in force and what the

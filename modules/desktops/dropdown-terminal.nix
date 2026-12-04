@@ -1,0 +1,128 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Steelbore Bravais — the drop-down terminal (Super+`)
+#
+# WezTerm has no drop-down mode of its own, so each session supplies one
+# around a WezTerm window started with its own class (lib/dropdown-terminal.nix):
+#
+#   LeftWM, Margo  their native scratchpad (modules/desktops/leftwm.nix,
+#                  users/mj/margo.nix) — nothing from this module
+#   GNOME          the Quake Terminal extension, installed here, set up in
+#                  users/mj/gnome.nix
+#   Niri, Plasma   `steelbore-dropdown`, below: neither has a scratchpad, so
+#                  the script hides and shows the window through the
+#                  compositor's own IPC (niri msg; kdotool, which drives KWin)
+#
+# COSMIC has neither a scratchpad nor a window-control command, so it has no
+# drop-down (docs/keybindings.md, Known gaps).
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
+
+let
+  dropdown = import ../../lib/dropdown-terminal.nix;
+  inherit (dropdown) appId command heightPercent;
+  jaq = lib.getExe pkgs.jaq;
+  kdotool = lib.getExe pkgs.kdotool;
+
+  # Starts the drop-down when none is open, hides it when it has focus, and
+  # brings it to the current workspace and focuses it otherwise. `niri` is
+  # taken from PATH: the compositor's own copy matches its IPC.
+  toggle = pkgs.writeShellScriptBin "steelbore-dropdown" ''
+    set -eu
+    app=${lib.escapeShellArg appId}
+
+    niri_toggle() {
+      wins=$(niri msg -j windows)
+      win=$(printf '%s' "$wins" | ${jaq} -c --arg a "$app" \
+        '[.[] | select(.app_id == $a)][0] // empty')
+      if [ -z "$win" ]; then
+        exec ${command}
+      fi
+      id=$(printf '%s' "$win" | ${jaq} -r .id)
+      ws=$(niri msg -j workspaces)
+      if [ "$(printf '%s' "$win" | ${jaq} -r .is_focused)" = true ]; then
+        # Niri cannot hide a window, so park it on the last workspace of its
+        # output: the one Niri always keeps empty below the others, which
+        # leaves Super+1-9 pointing where they did.
+        wsid=$(printf '%s' "$win" | ${jaq} -r .workspace_id)
+        last=$(printf '%s' "$ws" | ${jaq} -r --argjson w "$wsid" \
+          '(.[] | select(.id == $w) | .output) as $o
+           | [.[] | select(.output == $o) | .idx] | max')
+        niri msg action move-window-to-workspace --window-id "$id" --focus false "$last"
+        return
+      fi
+      out=$(printf '%s' "$ws" | ${jaq} -r '.[] | select(.is_focused) | .output')
+      idx=$(printf '%s' "$ws" | ${jaq} -r '.[] | select(.is_focused) | .idx')
+      wout=$(printf '%s' "$ws" | ${jaq} -r --argjson w "$(printf '%s' "$win" | ${jaq} .workspace_id)" \
+        '.[] | select(.id == $w) | .output')
+      if [ "$wout" != "$out" ]; then
+        niri msg action move-window-to-monitor --id "$id" "$out"
+      fi
+      niri msg action move-window-to-workspace --window-id "$id" --focus false "$idx"
+      niri msg action focus-window --id "$id"
+    }
+
+    # KWin: on top, off the task bar and pager, borderless, the full width
+    # and top part of the screen it is on, on the current desktop. Applied on
+    # every show, so it follows a desktop or screen change.
+    plasma_show() {
+      ${kdotool} set_desktop_for_window "$1" "$(${kdotool} get_desktop)"
+      ${kdotool} windowstate --add above --add skip_taskbar --add skip_pager \
+        --add no_border "$1"
+      ${kdotool} windowsize "$1" 100% ${toString heightPercent}%
+      ${kdotool} windowmove "$1" 0% 0%
+      ${kdotool} windowactivate "$1"
+    }
+
+    plasma_find() {
+      ${kdotool} search --class "^$app\$" 2>/dev/null | head -n 1
+    }
+
+    plasma_toggle() {
+      id=$(plasma_find)
+      if [ -z "$id" ]; then
+        ${command} >/dev/null 2>&1 &
+        # Style the window once KWin has mapped it (5 s at most).
+        n=0
+        while [ "$n" -lt 50 ]; do
+          id=$(plasma_find)
+          if [ -n "$id" ]; then
+            plasma_show "$id"
+            return
+          fi
+          sleep 0.1
+          n=$((n + 1))
+        done
+        return
+      fi
+      if [ "$id" = "$(${kdotool} getactivewindow)" ]; then
+        ${kdotool} windowminimize "$id"
+      else
+        plasma_show "$id"
+      fi
+    }
+
+    if [ -n "''${NIRI_SOCKET:-}" ]; then
+      niri_toggle
+    else
+      case ":''${XDG_CURRENT_DESKTOP:-}:" in
+        *:KDE:*) plasma_toggle ;;
+        # Anywhere else: a drop-down-classed terminal, toggled by nothing.
+        *) exec ${command} ;;
+      esac
+    fi
+  '';
+in
+{
+  config = lib.mkMerge [
+    (lib.mkIf (config.steelbore.desktops.niri.enable || config.steelbore.desktops.plasma.enable) {
+      environment.systemPackages = [ toggle ];
+    })
+    (lib.mkIf config.steelbore.desktops.gnome.enable {
+      environment.systemPackages = [ pkgs.gnomeExtensions.quake-terminal ];
+    })
+  ];
+}

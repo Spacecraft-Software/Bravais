@@ -49,6 +49,9 @@ rustPlatform.buildRustPackage (finalAttrs: {
     # The `ignore_maximize` window rule is parsed but never applied, and every
     # maximize request becomes fullscreen (users/mj/margo.nix uses the rule).
     ./ignore-maximize.patch
+    # A named scratchpad is re-centred on every show, so the drop-down
+    # terminal could not dock at the top edge (users/mj/margo.nix).
+    ./dropdown-scratchpad.patch
   ];
 
   cargoHash = "sha256-jIN9M5nV42SGpaM5VQhLYhryC5hXd6Rl2RHx0PyS2Wg=";

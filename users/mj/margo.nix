@@ -17,6 +17,8 @@
 }:
 
 let
+  # The drop-down terminal's class, command and height.
+  dropdown = import ../../lib/dropdown-terminal.nix;
   # margo colors are 0xRRGGBBAA.
   rgba = hex: alpha: "0x${steelborePalette.convert.bareHex hex}${alpha}";
   wallpaperPkg = pkgs.awww or pkgs.swww;
@@ -264,7 +266,13 @@ in
       bind = super+ctrl,e,changegroupactive,prev
 
       # ── Scratchpad ────────────────────────────────────────────────────────
-      bind = super+ctrl,Return,toggle_named_scratchpad,^dropdown-terminal$,none,wezterm start --class dropdown-terminal
+      # The drop-down terminal (lib/dropdown-terminal.nix): Super+` in
+      # every session; Super+Ctrl+Return, Margo's own scratchpad key,
+      # stays beside them. The rule docks it to the top edge
+      # (pkgs/margo/dropdown-scratchpad.patch clamps the offset).
+      windowrule = isnamedscratchpad:1,isfloating:1,width:100%,height:${toString dropdown.heightPercent}%,offsety:-100000,appid:^${dropdown.appId}$
+      bind = super,grave,toggle_named_scratchpad,^${dropdown.appId}$,none,${dropdown.command}
+      bind = super+ctrl,Return,toggle_named_scratchpad,^${dropdown.appId}$,none,${dropdown.command}
       bind = super+ctrl,Escape,unscratchpad
 
       # ── Screenshots ───────────────────────────────────────────────────────

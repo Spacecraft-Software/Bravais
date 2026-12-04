@@ -17,6 +17,9 @@
 
   config = lib.mkIf config.steelbore.desktops.leftwm.enable (
     let
+      # The drop-down terminal's command and height (lib/dropdown-terminal.nix).
+      dropdown = import ../../lib/dropdown-terminal.nix;
+      dropdownHeight = toString (dropdown.heightPercent / 100.0);
       # Event-driven feed for the audio / mic / backlight / lock-key indicators
       # in the bar below. Referenced by absolute store path in its `deflisten`,
       # exactly as `leftwm-state` is: a bare name would resolve against the
@@ -378,8 +381,11 @@
                   // wezterm, not rio — rio renders blank under leftwm's
                   // startx-spawned Xorg; WezTerm supports X11 (see below).
                   // Keep this distinct from regular terminals: LeftWM tracks the
-                  // scratchpad by the spawned process PID.
-                  (name: "Terminal", value: "wezterm start --always-new-process", x: 50, y: 50, width: 1200, height: 800),
+                  // scratchpad by the spawned process PID. It is the drop-down
+                  // terminal every session shares (lib/dropdown-terminal.nix):
+                  // the full width and top part of the workspace. A float is
+                  // a share of the workspace, an integer a pixel count.
+                  (name: "Terminal", value: "${dropdown.command}", x: 0, y: 0, width: 1.0, height: ${dropdownHeight}),
               ],
               window_rules: [],
               disable_current_tag_swap: false,
@@ -482,7 +488,8 @@
                   (command: IncreaseMainWidth, value: "5", modifier: ["modkey"], key: "equal"),
                   (command: DecreaseMainWidth, value: "5", modifier: ["modkey"], key: "minus"),
 
-                  // Scratchpad
+                  // Scratchpad: the drop-down terminal, Mod+` as in every
+                  // session
                   (command: ToggleScratchPad, value: "Terminal", modifier: ["modkey"], key: "grave"),
 
                   // Multimedia + hardware hotkeys (mirror Niri). lefthk-core
@@ -578,7 +585,7 @@
           Mod+Minus             Decrease main width
 
           <b>Scratchpad</b>
-          Mod+Grave             Toggle terminal scratchpad
+          Mod+Grave             Toggle the drop-down terminal
 
           <b>Screenshots</b>
           Print                 Region select → file + clipboard (maim -s)

@@ -29,6 +29,11 @@ let
   tilingUuid = unstablePkgs.gnomeExtensions.o-tiling.extensionUuid;
   # The tiler in use: PaperWM, Niri's scrolling model (modules/desktops/gnome.nix).
   paperwmUuid = pkgs.gnomeExtensions.paperwm.extensionUuid;
+  # The drop-down terminal (Super+`): the Quake Terminal extension
+  # (modules/desktops/dropdown-terminal.nix) drops the WezTerm window
+  # started by its desktop entry (users/mj/terminals.nix) from the top edge.
+  dropdown = import ../../lib/dropdown-terminal.nix;
+  quakeUuid = pkgs.gnomeExtensions.quake-terminal.extensionUuid;
   # PaperWM (v148) declares GNOME 45–50, so on a channel with GNOME 51
   # (unstable today) the shell refuses it; O-Tiling (48–51) tiles there
   # instead. nixpkgs exposes no shell-version list without building the
@@ -117,6 +122,12 @@ let
   paperwmDefaultWinprop = builtins.toJSON {
     wm_class = "*";
     preferredWidth = "50%";
+  };
+  # PaperWM keeps the drop-down terminal out of the tiling strip, in its
+  # scratch (floating) layer, where the Quake Terminal extension places it.
+  paperwmDropdownWinprop = builtins.toJSON {
+    wm_class = dropdown.appId;
+    scratch_layer = true;
   };
 
   # Appends ITEM to the string-list key KEY unless it is already there,
@@ -383,8 +394,9 @@ in
       # window gives them up.
       switch-first = keys [ ];
       switch-last = keys [ ];
-      # Alt+Tab / Super+Tab stay GNOME's app switcher and Super+` its
-      # switch-windows-of-an-app, as docs/keybindings.md keeps them.
+      # Alt+Tab / Super+Tab stay GNOME's app switcher and Alt+` its
+      # switch-windows-of-an-app (Super+` is the drop-down terminal), as
+      # docs/keybindings.md keeps them.
       live-alt-tab = keys [ ];
       live-alt-tab-backward = keys [ ];
       previous-workspace = keys [ ];
@@ -412,7 +424,7 @@ in
 
     # Space Bar's own keys collide with GNOME's: on stable (v37) it binds
     # Super+N (GNOME's focus-active-notification) to "first empty
-    # workspace", Super+` (GNOME's switch-windows-of-an-app) to "previous
+    # workspace", Super+` (now the drop-down terminal) to "previous
     # workspace", and Super+1…0, which the workspace keys below already own
     # (and its version pops the Overview on an empty workspace). Clear the
     # two and turn the digit set off; the buttons and their clicks stay.
@@ -433,6 +445,22 @@ in
         "<Super><Control>v"
         "<Control>F9"
       ];
+    };
+
+    # The drop-down terminal: Super+`, as in every session. The
+    # extension starts the desktop entry's command and toggles the window it
+    # opens: the full width and top half of the screen under the pointer,
+    # above other windows. It stays down when focus moves away, as in the
+    # other sessions. GNOME binds nothing else to the key once
+    # switch-group gives up Super+` (below).
+    "org/gnome/shell/extensions/quake-terminal" = {
+      terminal-id = "${dropdown.appId}.desktop";
+      terminal-shortcut = [ "<Super>grave" ];
+      vertical-size = dropdown.heightPercent;
+      horizontal-size = 100;
+      render-on-current-monitor = true;
+      always-on-top = true;
+      auto-hide-window = false;
     };
 
     # Caffeine: Super+Shift+C, as in every other session. The extension ships
@@ -494,6 +522,11 @@ in
         }
       )
       // {
+        # Super+` (Above_Tab, the key left of 1) is the drop-down terminal,
+        # so switching between an application's windows keeps only its
+        # stock Alt+` (and Alt+Shift+` backward).
+        switch-group = [ "<Alt>Above_Tab" ];
+        switch-group-backward = [ "<Shift><Alt>Above_Tab" ];
         # Super+Q closes, Alt+F4 still does. Super+F toggles fullscreen
         # (unbound in stock GNOME).
         close = [
@@ -567,6 +600,7 @@ in
         enableExtension tilingUuid + disableExtension paperwmUuid
     }
     ${lib.concatMapStrings enableExtension parityUuids}
+    ${enableExtension quakeUuid}
     # PaperWM's catch-all winprop (new windows half the screen wide), added
     # only while no catch-all exists: the list also holds the rules made in
     # PaperWM's Winprops pane, so it is never replaced, and a catch-all of
@@ -574,6 +608,17 @@ in
     stbList=$(${dconf} read /org/gnome/shell/extensions/paperwm/winprops || true)
     stbItem=${lib.escapeShellArg "'${paperwmDefaultWinprop}'"}
     if ! printf '%s' "$stbList" | ${lib.getExe pkgs.gnugrep} -q '"wm_class": *"\*"'; then
+      case "$stbList" in
+        "" | "@as []" | "[]")
+          run $stbDbus ${dconf} write /org/gnome/shell/extensions/paperwm/winprops "[$stbItem]" ;;
+        *)
+          run $stbDbus ${dconf} write /org/gnome/shell/extensions/paperwm/winprops "''${stbList%]}, $stbItem]" ;;
+      esac
+    fi
+    # The drop-down terminal's winprop, added the same way when it is missing.
+    stbList=$(${dconf} read /org/gnome/shell/extensions/paperwm/winprops || true)
+    stbItem=${lib.escapeShellArg "'${paperwmDropdownWinprop}'"}
+    if ! printf '%s' "$stbList" | ${lib.getExe pkgs.gnugrep} -qF '"wm_class":"${dropdown.appId}"'; then
       case "$stbList" in
         "" | "@as []" | "[]")
           run $stbDbus ${dconf} write /org/gnome/shell/extensions/paperwm/winprops "[$stbItem]" ;;

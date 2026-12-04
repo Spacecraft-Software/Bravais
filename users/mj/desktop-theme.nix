@@ -267,10 +267,16 @@ in
     # ═══════════════════════════════════════════════════════════════════════════
     # KWIN — Enable Krohnkite tiling script
     # ═══════════════════════════════════════════════════════════════════════════
+    # Krohnkite floats the drop-down terminal (lib/dropdown-terminal.nix),
+    # which steelbore-dropdown places at the top of the screen; tiled, it
+    # would be pulled into the layout. `floatingClass` is empty by default.
     "kwinrc".text = ''
       [Plugins]
       krohnkiteEnabled=true
       steelbore-gesturesEnabled=true
+
+      [Script-krohnkite]
+      floatingClass=${(import ../../lib/dropdown-terminal.nix).appId}
     '';
 
     # ═══════════════════════════════════════════════════════════════════════════
