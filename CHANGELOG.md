@@ -114,6 +114,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **PaperWM behaves more like Niri, and GNOME takes the palette's accent.**
+  Focus scrolls only as far as needed (Niri's behaviour, not Margo's
+  always-centre), new windows open half the screen wide, Super+Shift+R
+  cycles ⅓ / ½ / ⅔ heights, and the focused window's border is the
+  palette's focus colour, as on Margo. Workspaces sit on the palette's
+  background instead of PaperWM's own tints, its workspace indicator and
+  window-position bar are off, and GNOME's accent follows the palette
+  (orange on Steelbore Modern).
+
 - **`RUSTFLAGS` no longer forces `opt-level=3`.** The session's Rust flags
   (`modules/platform/x86-64.nix`) keep `target-cpu` and the mold link
   arguments, so each Cargo profile's own optimisation level applies again —
