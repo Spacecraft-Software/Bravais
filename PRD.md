@@ -551,8 +551,8 @@ The operating system is **Steelbore OS**; **Bravais** is its NixOS edition and *
 | `VENDOR_NAME` | `Spacecraft Software` | `system.nixos.vendorName` |
 | `CPE_NAME` | `cpe:/o:spacecraft-software:steelbore:26.05` | `vendorId` + `distroId` |
 | `VERSION` | `26.05 (Altair)` — unstable `27.05 (Betelgeuse)` | `extraOSReleaseArgs` (codename) |
-| `VERSION_ID` | `26.05` — unstable `26.11` | nixpkgs |
-| `VERSION_CODENAME` | `altair` — unstable `aldebaran` | `extraOSReleaseArgs` |
+| `VERSION_ID` | `26.05` — unstable `27.05` | nixpkgs |
+| `VERSION_CODENAME` | `altair` — unstable `betelgeuse` | `extraOSReleaseArgs` |
 | `PRETTY_NAME` | `Steelbore OS Bravais 26.05 (Altair)` | `extraOSReleaseArgs` |
 | `HOME_URL`, `DOCUMENTATION_URL` | `https://Bravais.SpacecraftSoftware.org/` | `extraOSReleaseArgs` |
 | `VENDOR_URL` | `https://SpacecraftSoftware.org/` | `extraOSReleaseArgs` |
