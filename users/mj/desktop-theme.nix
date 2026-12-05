@@ -124,6 +124,9 @@ in
     # its Bluetooth page, where they open overskride. COSMIC binds none of
     # the four. Its stock Super+A (App Library) and Super+B (web browser)
     # stay as shipped.
+    # Super+` toggles the drop-down terminal through steelbore-dropdown
+    # (modules/desktops/dropdown-terminal.nix), as in every session; COSMIC
+    # binds nothing to it.
     # Note: home-manager makes the file read-only, so future tweaks via the
     # Settings UI silently fail until the binding is also added/removed here.
     # force = true: before the first activation COSMIC may have written a real
@@ -204,6 +207,12 @@ in
               ],
               key: "Return",
           ): Spawn("wezterm start"),
+          (
+              modifiers: [
+                  Super,
+              ],
+              key: "grave",
+          ): Spawn("steelbore-dropdown"),
           (
               modifiers: [
                   Super,

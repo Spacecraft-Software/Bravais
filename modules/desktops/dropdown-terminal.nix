@@ -8,12 +8,13 @@
 #                  users/mj/margo.nix) — nothing from this module
 #   GNOME          the Quake Terminal extension, installed here, set up in
 #                  users/mj/gnome.nix
-#   Niri, Plasma   `steelbore-dropdown`, below: neither has a scratchpad, so
-#                  the script hides and shows the window through the
-#                  compositor's own IPC (niri msg; kdotool, which drives KWin)
-#
-# COSMIC has neither a scratchpad nor a window-control command, so it has no
-# drop-down (docs/keybindings.md, Known gaps).
+#   Niri, Plasma,  `steelbore-dropdown`, below: none has a scratchpad, so
+#   COSMIC         the script hides and shows the window through the
+#                  compositor itself (niri msg; kdotool, which drives KWin;
+#                  steelbore-cosmic-dropdown, a zcosmic_toplevel_manager_v1
+#                  client in pkgs/steelbore-cosmic-unmax). COSMIC minimizes
+#                  it and pins it (sticky, floating) to bring it back, but
+#                  cannot place or size it.
 {
   config,
   lib,
@@ -25,7 +26,10 @@ let
   dropdown = import ../../lib/dropdown-terminal.nix;
   inherit (dropdown) appId command heightPercent;
   jaq = lib.getExe pkgs.jaq;
-  kdotool = lib.getExe pkgs.kdotool;
+  kdotool = lib.getExe' pkgs.kdotool "kdotool";
+  cosmicDropdown = "${
+    (import ../../pkgs { inherit pkgs; }).steelbore-cosmic-unmax
+  }/bin/steelbore-cosmic-dropdown";
 
   # Starts the drop-down when none is open, hides it when it has focus, and
   # brings it to the current workspace and focuses it otherwise. `niri` is
@@ -105,11 +109,31 @@ let
       fi
     }
 
+    # Exit 3 is "no such window"; any other failure (not COSMIC after all,
+    # no Wayland display) starts nothing, since nothing could hide it.
+    cosmic_toggle() {
+      rc=0
+      ${cosmicDropdown} "$app" || rc=$?
+      [ "$rc" -eq 3 ] || return "$rc"
+      ${command} >/dev/null 2>&1 &
+      # Pin and float it once COSMIC has mapped it (5 s at most), so
+      # auto-tiling does not take it into the layout.
+      n=0
+      while [ "$n" -lt 50 ]; do
+        rc=0
+        ${cosmicDropdown} --show "$app" || rc=$?
+        [ "$rc" -eq 3 ] || return "$rc"
+        sleep 0.1
+        n=$((n + 1))
+      done
+    }
+
     if [ -n "''${NIRI_SOCKET:-}" ]; then
       niri_toggle
     else
       case ":''${XDG_CURRENT_DESKTOP:-}:" in
         *:KDE:*) plasma_toggle ;;
+        *:COSMIC:*) cosmic_toggle ;;
         # Anywhere else: a drop-down-classed terminal, toggled by nothing.
         *) exec ${command} ;;
       esac
@@ -118,9 +142,16 @@ let
 in
 {
   config = lib.mkMerge [
-    (lib.mkIf (config.steelbore.desktops.niri.enable || config.steelbore.desktops.plasma.enable) {
-      environment.systemPackages = [ toggle ];
-    })
+    (lib.mkIf
+      (
+        config.steelbore.desktops.niri.enable
+        || config.steelbore.desktops.plasma.enable
+        || config.steelbore.desktops.cosmic.enable
+      )
+      {
+        environment.systemPackages = [ toggle ];
+      }
+    )
     (lib.mkIf config.steelbore.desktops.gnome.enable {
       environment.systemPackages = [ pkgs.gnomeExtensions.quake-terminal ];
     })

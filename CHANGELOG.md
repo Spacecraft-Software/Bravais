@@ -11,6 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Super+` toggles the drop-down terminal on COSMIC too.** The key opens
+  the drop-down WezTerm, hides it when it has focus, and otherwise brings it
+  to the workspace you are on, floating above the tiles, and focuses it.
+  COSMIC lets no program place or size another window, so it appears where
+  COSMIC puts floating windows rather than sliding from the top edge.
+
 - **Long jobs survive a logout.** Your user's systemd now runs from boot to
   shutdown (lingering), so a job started with `systemd-run --user` keeps
   running when you log out, switch from GNOME to Plasma or COSMIC, or the
@@ -20,10 +26,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A drop-down terminal on Super+`.** The key slides a WezTerm window
   down from the top of the screen, the full width and half the height, and
   puts it away again; it keeps what you were doing in between. It works in
-  GNOME, Plasma, Niri, LeftWM and Margo, but not in COSMIC, which has no way
-  to hide a window. F12 is left to applications, so browsers still open
-  their developer tools with it. On GNOME, Alt+` still switches between an
-  application's windows; Super+` no longer does.
+  GNOME, Plasma, Niri, LeftWM and Margo. F12 is left to applications, so
+  browsers still open their developer tools with it. On GNOME, Alt+` still
+  switches between an application's windows; Super+` no longer does.
 
 - **`browser-cap`, to lift the browsers' memory cap when you need to.**
   `browser-cap off` lifts it until reboot, `browser-cap on` puts it back
