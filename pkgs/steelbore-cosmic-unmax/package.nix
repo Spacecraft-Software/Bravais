@@ -22,7 +22,11 @@ rustPlatform.buildRustPackage {
   # run time. Adding the `client_system` feature would change that.
 
   meta = {
-    description = "Un-maximize windows that maximize themselves on open under the COSMIC compositor";
+    # Two binaries from one crate, sharing the vendored protocols:
+    # steelbore-cosmic-unmax (the daemon, modules/desktops/cosmic-unmax.nix)
+    # and steelbore-cosmic-dropdown (the drop-down terminal's COSMIC toggle,
+    # modules/desktops/dropdown-terminal.nix).
+    description = "COSMIC window helpers: undo self-maximizing on open, and toggle the drop-down terminal";
     # The Rust is GPL; the vendored protocols/*.xml are HPND-sell-variant
     # (see REUSE.toml). `meta` is not in the .drv, but this file sits inside
     # `src` (cleanSource ./.), so editing it still rebuilds the crate.

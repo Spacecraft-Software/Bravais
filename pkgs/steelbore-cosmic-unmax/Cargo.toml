@@ -10,6 +10,16 @@ description = "Un-maximize windows that maximize themselves on open under the CO
 license = "GPL-3.0-or-later"
 authors = ["Mohamed Hammad <Mohamed.Hammad@SpacecraftSoftware.org>"]
 
+# The drop-down terminal's COSMIC toggle (src/dropdown.rs) shares this crate's
+# vendored protocol bindings; the daemon stays src/main.rs.
+[[bin]]
+name = "steelbore-cosmic-unmax"
+path = "src/main.rs"
+
+[[bin]]
+name = "steelbore-cosmic-dropdown"
+path = "src/dropdown.rs"
+
 [dependencies]
 anyhow = "1"
 wayland-client = "0.31"

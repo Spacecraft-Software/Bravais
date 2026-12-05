@@ -31,7 +31,7 @@ WezTerm).
 | Audio mixer | Super+Ctrl+A = wiremix · Super+Shift+A = GUI mixer | wiremix in WezTerm everywhere. Super+Shift+A: pavucontrol under the WMs; GNOME, Plasma and COSMIC open their own Sound / Audio settings page. Plasma: KWin's Activate Window Demanding Attention gives up Meta+Ctrl+A, and the hand-set activity keys (Meta+A, Meta+Shift+A) are cleared |
 | Bluetooth | Super+Ctrl+B = bluetui · Super+Shift+B = GUI | bluetui in WezTerm everywhere. Super+Shift+B: overskride under the WMs; GNOME, Plasma and COSMIC open their own Bluetooth settings page. Super+B keeps each desktop's stock action (COSMIC: web browser; Plasma: Switch Power Profile) |
 | Terminal | Super+Return | WezTerm everywhere, COSMIC included. Plasma's Ctrl+Alt+T still opens Konsole; COSMIC's Super+T still opens COSMIC Terminal |
-| Drop-down terminal | Super+` | A WezTerm window that slides from the top edge: the full width, the top half (see below). Not on COSMIC |
+| Drop-down terminal | Super+` | A WezTerm window that slides from the top edge: the full width, the top half (see below). COSMIC places and sizes it itself |
 | Close window | Super+Q | Alt+F4 still works in GNOME and Plasma |
 | Fullscreen | Super+F | |
 | Maximize | Super+Shift+F | Niri: maximize column. GNOME: PaperWM's full-width column. Margo: monocle layout (Super+T returns to tile). Plasma keeps Meta+PgUp too; GNOME keeps Alt+F10 (Super+Up is PaperWM's focus-up). LeftWM has none |
@@ -67,6 +67,7 @@ so each session supplies one:
 | GNOME | The Quake Terminal extension (`users/mj/gnome.nix`), above other windows and kept out of PaperWM's strip. GNOME's switch-windows-of-an-app keeps only Alt+`. The extension declares GNOME 45–50, so on a channel with GNOME 51 it does not load |
 | Niri | `steelbore-dropdown` (`modules/desktops/dropdown-terminal.nix`) over `niri msg`. A window rule floats it at the top. Niri cannot hide a window, so the script parks it on the empty workspace at the bottom of its output; Super+1…9 are unaffected |
 | Plasma | `steelbore-dropdown` over kdotool: on top, borderless, off the task bar, on the current desktop. Krohnkite floats it |
+| COSMIC | `steelbore-dropdown` over `steelbore-cosmic-dropdown` (`pkgs/steelbore-cosmic-unmax`), a `zcosmic_toplevel_manager_v1` client: it minimizes the window to hide it, and to show it unminimizes it, pins it to every workspace (which floats it) and focuses it. The protocol cannot move or resize a window, so it opens where COSMIC puts a floating window, at WezTerm's own size; the key is in the custom-shortcut RON (`users/mj/desktop-theme.nix`) |
 
 Pressed while the drop-down has focus, the key hides it; otherwise the key
 brings it to the current workspace and focuses it. Clicking another window
@@ -164,8 +165,9 @@ These are kept as they are; they do not collide with the shared keys.
 
 ## Known gaps
 
-- COSMIC has no drop-down terminal: it has no scratchpad and no command to
-  hide or show a window, so Super+` does nothing there.
+- COSMIC's drop-down terminal does not drop down from the top edge: COSMIC
+  gives a client no way to place or size another window, so it shows where
+  COSMIC opens a floating window.
 
 - GNOME workspaces are dynamic: Super+5 does nothing until a fifth workspace
   exists.
