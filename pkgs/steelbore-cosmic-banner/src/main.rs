@@ -13,7 +13,7 @@
 // is one edit there. Building outside Nix needs them set by hand.
 
 use cosmic::app::{Core, Task};
-use cosmic::iced::{Alignment, Length};
+use cosmic::iced::Alignment;
 use cosmic::{Element, widget};
 
 const APP_ID: &str = env!("STEELBORE_APPLET_ID");
@@ -66,12 +66,13 @@ impl cosmic::Application for Banner {
         } else {
             logo.into()
         };
+        // Shrink-sized only. autosize_window starts from unbounded limits
+        // until the panel sends its suggested bounds, so a `Length::Fill`
+        // here asked for a u32::MAX-high surface and iced aborted the applet
+        // at every login ("Resize surface: SizeOutOfRange"). The panel
+        // centres the applet's window itself.
         applet
-            .autosize_window(
-                widget::container(content)
-                    .padding([0, pad])
-                    .center_y(Length::Fill),
-            )
+            .autosize_window(widget::container(content).padding([0, pad]))
             .into()
     }
 }
