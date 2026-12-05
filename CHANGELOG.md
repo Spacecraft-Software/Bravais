@@ -247,6 +247,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The Steelbore OS banner shows on COSMIC's panel.** The applet was listed
+  in Settings › Desktop › Panel › Applets but crashed at every login, asking
+  the panel for a window of unlimited height, so nothing appeared. It now
+  sizes itself to the logo and text.
+
 - **Window borders and bar colours use the palette's roles as intended.**
   Niri's focus ring and LeftWM's borders now mark the focused window in the
   palette's focus colour (Acid Lime, as Margo and GNOME do) and other
