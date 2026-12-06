@@ -64,7 +64,7 @@ so each session supplies one:
 |---|---|
 | LeftWM | Its scratchpad (`modules/desktops/leftwm.nix`), the one Mod+` already toggled |
 | Margo | Its named scratchpad (`users/mj/margo.nix`); Super+Ctrl+Return toggles it too. `pkgs/margo/dropdown-scratchpad.patch` keeps it at the top edge, which margo 4.1.0 re-centred on every show |
-| GNOME | The Quake Terminal extension (`users/mj/gnome.nix`), above other windows and kept out of PaperWM's strip. GNOME's switch-windows-of-an-app keeps only Alt+`. The extension declares GNOME 45–50, so on a channel with GNOME 51 it does not load |
+| GNOME | The Quake Terminal extension (`users/mj/gnome.nix`), above other windows and kept out of PaperWM's strip. GNOME's switch-windows-of-an-app keeps only Alt+`. The extension declares GNOME 45–51 |
 | Niri | `steelbore-dropdown` (`modules/desktops/dropdown-terminal.nix`) over `niri msg`. A window rule floats it at the top. Niri cannot hide a window, so the script parks it on the empty workspace at the bottom of its output; Super+1…9 are unaffected |
 | Plasma | `steelbore-dropdown` over kdotool: on top, borderless, off the task bar, on the current desktop. Krohnkite floats it |
 | COSMIC | `steelbore-dropdown` over `steelbore-cosmic-dropdown` (`pkgs/steelbore-cosmic-unmax`), a `zcosmic_toplevel_manager_v1` client: it minimizes the window to hide it, and to show it unminimizes it, pins it to every workspace (which floats it) and focuses it. The protocol cannot move or resize a window, so it opens where COSMIC puts a floating window, at WezTerm's own size; the key is in the custom-shortcut RON (`users/mj/desktop-theme.nix`) |
@@ -145,9 +145,9 @@ These are kept as they are; they do not collide with the shared keys.
   the Nth dock app, Alt+Tab / Super+Tab app switcher, Alt+` an app's windows, Alt+F2 run,
   Super+Ctrl+V clipboard history (Clipboard Indicator, as Plasma's
   Meta+Ctrl+V; its own Ctrl+F9 stays).
-  The PaperWM tiling extension (Niri's scrolling model, enabled by Bravais on
-  GNOME 50; on GNOME 51, which PaperWM does not declare yet, O-Tiling tiles
-  instead) keeps its own keys — Super+,/. neighbours, Super+R widths,
+  The PaperWM tiling extension (Niri's scrolling model, built from its GitHub
+  release and enabled by Bravais on GNOME 50 and 51; on a GNOME newer than
+  the pinned release declares, O-Tiling tiles instead) keeps its own keys — Super+,/. neighbours, Super+R widths,
   Super+C centre, Super+T take window, Super+I/O and Super+[/] slurp/barf
   (Niri's consume/expel), Super+Minus / Super+Equal width, Super+Backspace
   close, the 3-finger strip swipe — except those on shared or kept GNOME

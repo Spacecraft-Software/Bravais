@@ -157,6 +157,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **GNOME keeps PaperWM tiling on NixOS 26.11.** 26.11 ships GNOME 51,
+  and the PaperWM build nixpkgs carries stops at GNOME 50, so GNOME there
+  would have fallen back to O-Tiling, without the Niri-style layout and
+  keys. PaperWM 51 is now built from its GitHub release, so the scrolling
+  strip works the same on 26.05 and 26.11. The CPU and RAM figures on
+  GNOME's bar (Resource Monitor) come from their GitHub release for the
+  same reason. Both pick up a new release by an edit of the tag in
+  `flake.nix`.
+
 - **PaperWM behaves more like Niri, and GNOME takes the palette's accent.**
   Focus scrolls only as far as needed (Niri's behaviour, not Margo's
   always-centre), new windows open half the screen wide, Super+Shift+R

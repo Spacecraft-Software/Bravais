@@ -99,9 +99,10 @@ This document tracks the implementation status of the Bravais NixOS distribution
 - [✓] Install GNOME Tweaks, dconf-editor
 - [✓] Install extension manager and browser connector
 - [✓] Register GNOME Browser Connector hosts (`org.gnome.browser_connector` and `org.gnome.chrome_gnome_shell`) for Chrome, Brave, Edge and Opera (Flatpak relay + `org.gnome.BrowserConnector.FlatpakIntegrator` D-Bus host service + `talk` permission) and BrowserOS (`users/mj/browser-integration.nix`)
-- [✓] Install curated extensions (Caffeine, Just Perfection, etc.) — only ones declaring stable's GNOME 50; six GNOME-49-only ones, Forge included, dropped 2026-12-03 (unstable's GNOME 51 not yet checked)
+- [✓] Install curated extensions (Caffeine, Just Perfection, etc.) — only ones declaring stable's GNOME 50; six GNOME-49-only ones, Forge included, dropped 2026-12-03; checked against GNOME 51 on 2026-12-06 — PaperWM and Resource Monitor are built from their GitHub releases (`pkgs/paperwm`, `pkgs/gnome-resource-monitor`) because their extensions.gnome.org builds stop at 50
 - [✓] O-Tiling replaces Forge (`unstablePkgs.gnomeExtensions.o-tiling`) — since switched off for PaperWM
 - [✓] PaperWM tiling (Niri's scrolling model): geometry, selection colour and keys matched to Niri and `docs/keybindings.md`; O-Tiling disabled on activation
+- [✓] PaperWM on GNOME 51 (NixOS 26.11): built from its GitHub release (the `paperwm` flake input), with O-Tiling chosen only when the channel's GNOME is missing from that release's `shell-version` list
 - [✓] Parity extensions enabled on activation: AppIndicator (tray), Clipboard Indicator (Super+Ctrl+V), Space Bar (workspace buttons)
 - [✓] Install GSConnect, use `programs.kdeconnect` for the protocol's TCP/UDP ports and exclude Plasma's native daemon from GNOME autostart
 - [ ] Enable GSConnect in Extension Manager and pair a phone in GNOME

@@ -7,6 +7,8 @@
   pkgs,
   unstablePkgs,
   steelborePalette,
+  paperwmSrc,
+  resourceMonitorSrc,
   ...
 }:
 
@@ -27,20 +29,27 @@ let
   # The tiling extension (installed by modules/desktops/gnome.nix, from
   # nixpkgs-unstable — the only channel that packages it).
   tilingUuid = unstablePkgs.gnomeExtensions.o-tiling.extensionUuid;
-  # The tiler in use: PaperWM, Niri's scrolling model (modules/desktops/gnome.nix).
-  paperwmUuid = pkgs.gnomeExtensions.paperwm.extensionUuid;
+  # The tiler in use: PaperWM, Niri's scrolling model, built from its GitHub
+  # release (pkgs/paperwm; installed by modules/desktops/gnome.nix).
+  inTree = import ../../pkgs {
+    inherit pkgs;
+    paperwm = paperwmSrc;
+    resource-monitor = resourceMonitorSrc;
+  };
+  inherit (inTree) paperwm;
+  paperwmUuid = paperwm.extensionUuid;
   # The drop-down terminal (Super+`): the Quake Terminal extension
   # (modules/desktops/dropdown-terminal.nix) drops the WezTerm window
   # started by its desktop entry (users/mj/terminals.nix) from the top edge.
   dropdown = import ../../lib/dropdown-terminal.nix;
   quakeUuid = pkgs.gnomeExtensions.quake-terminal.extensionUuid;
-  # PaperWM (v148) declares GNOME 45–50, so on a channel with GNOME 51
-  # (unstable today) the shell refuses it; O-Tiling (48–51) tiles there
-  # instead. nixpkgs exposes no shell-version list without building the
-  # extension, hence an explicit bound — raise it when PaperWM declares 51.
-  # This `pkgs` is the channel's own (useGlobalPkgs), so each build chooses
-  # for itself.
-  paperwmLoads = lib.versionOlder pkgs.gnome-shell.version "51";
+  # Whether this PaperWM build declares the channel's GNOME: the shell
+  # refuses an extension whose metadata.json does not list its major
+  # version. Read from the release's own list (pkgs/paperwm), so a GNOME
+  # newer than the pinned PaperWM falls back to O-Tiling by itself until the
+  # tag is bumped. This `pkgs` is the channel's own (useGlobalPkgs), so each
+  # build chooses for itself.
+  paperwmLoads = lib.elem (lib.versions.major pkgs.gnome-shell.version) paperwm.shellVersions;
 
   # A PaperWM key list. `none` clears an action whose default sits on a
   # shared key; GNOME and PaperWM read `as` for every binding.
@@ -48,14 +57,13 @@ let
   # Tray, clipboard history, workspace buttons, the ISO clock and the cpu/ram
   # monitor (modules/desktops/gnome.nix).
   parityUuids = map (e: e.extensionUuid) (
-    with pkgs.gnomeExtensions;
-    [
+    (with pkgs.gnomeExtensions; [
       appindicator
       clipboard-indicator
       space-bar
       panel-date-format
-      resource-monitor
-    ]
+    ])
+    ++ [ inTree.gnome-resource-monitor ]
   );
 
   # Super+Return → terminal, as Mod+Return under Niri, LeftWM and Margo. A

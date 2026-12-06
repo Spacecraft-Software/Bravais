@@ -15,15 +15,20 @@
   branding ? null,
   adguard ? null,
   rqbit ? null,
+  paperwm ? null,
+  resource-monitor ? null,
 }:
 let
   # AdGuard CLI's input is a release tarball; its version is the one in the
   # URL flake.lock records, so flake.nix states it once.
-  adguardCliVersion =
-    let
-      url = (builtins.fromJSON (builtins.readFile ../flake.lock)).nodes.adguard-cli.original.url;
-    in
-    builtins.head (builtins.match ".*/adguard-cli-([^/]+)-linux-x86_64\\.tar\\.gz" url);
+  # A release input's version, from the URL flake.lock records for it.
+  lockedUrl = node: (builtins.fromJSON (builtins.readFile ../flake.lock)).nodes.${node}.original.url;
+  adguardCliVersion = builtins.head (
+    builtins.match ".*/adguard-cli-([^/]+)-linux-x86_64\\.tar\\.gz" (lockedUrl "adguard-cli")
+  );
+  resourceMonitorVersion = builtins.head (
+    builtins.match ".*/releases/download/([^/]+)/.*" (lockedUrl "resource-monitor")
+  );
   adguard-cli = pkgs.callPackage ./adguard-cli/package.nix {
     adguardCliSrc = if adguard == null then null else adguard.cli;
     version = adguardCliVersion;
@@ -50,6 +55,11 @@ in
   steelbore-cosmic-unmax = pkgs.callPackage ./steelbore-cosmic-unmax/package.nix { };
   steelbore-ksplash = pkgs.callPackage ./steelbore-ksplash/package.nix { brandingSrc = branding; };
   steelbore-branding = pkgs.callPackage ./steelbore-branding/package.nix { brandingSrc = branding; };
+  paperwm = pkgs.callPackage ./paperwm/package.nix { paperwmSrc = paperwm; };
+  gnome-resource-monitor = pkgs.callPackage ./gnome-resource-monitor/package.nix {
+    resourceMonitorSrc = resource-monitor;
+    version = resourceMonitorVersion;
+  };
   rqbit-desktop = pkgs.callPackage ./rqbit-desktop/package.nix { rqbitSrc = rqbit; };
   claude-desktop = pkgs.callPackage ./claude-desktop/package.nix { };
   chrome-remote-desktop = pkgs.callPackage ./chrome-remote-desktop/package.nix { };
