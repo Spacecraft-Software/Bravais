@@ -5,8 +5,20 @@
   lib,
   pkgs,
   unstablePkgs,
+  paperwmSrc,
+  resourceMonitorSrc,
   ...
 }:
+
+let
+  # PaperWM and Resource Monitor, built from their GitHub releases: the
+  # extensions.gnome.org builds nixpkgs carries stop at GNOME 50.
+  inTree = import ../../pkgs {
+    inherit pkgs;
+    paperwm = paperwmSrc;
+    resource-monitor = resourceMonitorSrc;
+  };
+in
 
 {
   options.steelbore.desktops.gnome = {
@@ -53,9 +65,11 @@
 
       # Extensions. Only ones whose metadata lists the GNOME the stable
       # channel ships (50): GNOME refuses to load any other, and Extension
-      # Manager marks it with an error. Not yet checked against unstable's
-      # GNOME 51, where toggler, vim-alt-tab, warp-toggle, resource-monitor and
-      # start-overlay-in-application-view still declare 50 at most. Dropped
+      # Manager marks it with an error. Checked against GNOME 51 (26.11 and
+      # unstable) on 2026-12-06: every extension Bravais enables declares
+      # it, PaperWM and Resource Monitor through their GitHub releases
+      # (pkgs/); toggler, vim-alt-tab and warp-toggle, installed but not
+      # enabled, still declare 50 at most and will not load there. Dropped
       # 2026-12-03 for declaring GNOME 49 at most on GNOME 50: forge,
       # launcher, open-bar, wayland-or-x11, window-gestures,
       # window-title-is-back. Check a candidate with
@@ -74,14 +88,17 @@
       # nixpkgs-unstable packages O-Tiling; an extension is plain JavaScript,
       # so taking it from there builds nothing against the other channel. The
       # three below overlap and conflict with PaperWM (elegance plan 4.3).
-      gnomeExtensions.paperwm
+      # PaperWM is built from its GitHub release (pkgs/paperwm).
+      inTree.paperwm
       unstablePkgs.gnomeExtensions.o-tiling
       # gnomeExtensions.tiling-shell   # DISABLED — overlaps paperwm
       # gnomeExtensions.smart-tiling   # DISABLED — overlaps paperwm
       # gnomeExtensions.ollama-indicator   # DISABLED — re-enable by uncommenting (Ollama status indicator)
       # gnomeExtensions.simple-tiling   # DISABLED — overlaps paperwm
       gnomeExtensions.warp-toggle
-      gnomeExtensions.resource-monitor
+      # From its GitHub release too (pkgs/gnome-resource-monitor), for the
+      # same reason as PaperWM.
+      inTree.gnome-resource-monitor
       # Parity with the other sessions, all enabled from users/mj/gnome.nix:
       # a system tray (the eww bars' systray, Plasma's and COSMIC's status
       # areas — without it nm-applet and many Flatpak apps have no icon on

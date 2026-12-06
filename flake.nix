@@ -61,6 +61,22 @@
     adguard-ui.url = "github:dominik-najberg/AdGuard-UI-Linux/v1.15.0";
     adguard-ui.flake = false;
 
+    # PaperWM — GNOME's tiler (pkgs/paperwm), built from its GitHub release:
+    # extensions.gnome.org, and so nixpkgs, still stops at GNOME 50, and
+    # 26.11 ships GNOME 51. Non-flake (upstream's flake pulls a forked
+    # nixpkgs for its test VM), pinned to a release tag: a new release is an
+    # edit of the tag, then `nix flake update paperwm`.
+    paperwm.url = "github:paperwm/PaperWM/v51.0.0";
+    paperwm.flake = false;
+
+    # Resource Monitor — the cpu/ram figures on GNOME's bar
+    # (pkgs/gnome-resource-monitor). Its GNOME 51 release is only on GitHub,
+    # so the input is that release's zip; the release number in the URL is
+    # its version (pkgs/default.nix). A new release is an edit of both
+    # numbers, then `nix flake update resource-monitor`.
+    resource-monitor.url = "https://github.com/Ory0n/Resource_Monitor/releases/download/30/Resource_Monitor%40Ory0n.zip";
+    resource-monitor.flake = false;
+
     # Escape Pod — side-button shortcuts below the compositor, replacing xremap.
     escapepod.url = "github:Spacecraft-Software/Escapepod";
     escapepod.inputs.nixpkgs.follows = "nixpkgs-unstable";
@@ -207,6 +223,8 @@
       adguard-cli,
       adguard-ui,
       rqbit,
+      paperwm,
+      resource-monitor,
       escapepod,
       construct,
       theme,
@@ -565,6 +583,8 @@
               pathfinder
               ;
             brandingSrc = branding;
+            paperwmSrc = paperwm;
+            resourceMonitorSrc = resource-monitor;
             adguardSrc = {
               cli = adguard-cli;
               ui = adguard-ui;
@@ -622,6 +642,8 @@
                   pathfinder
                   ;
                 brandingSrc = branding;
+                paperwmSrc = paperwm;
+                resourceMonitorSrc = resource-monitor;
               };
               home-manager.users.${primaryUser} = import ./users/mj/home.nix;
             }
@@ -681,7 +703,8 @@
             inherit system;
             config.allowUnfree = true;
           };
-          inherit branding rqbit;
+          inherit branding rqbit paperwm;
+          resource-monitor = resource-monitor;
           adguard = {
             cli = adguard-cli;
             ui = adguard-ui;

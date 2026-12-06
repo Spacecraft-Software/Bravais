@@ -408,6 +408,23 @@
         "type": "github"
       }
     },
+    "paperwm": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1791870977,
+        "narHash": "sha256-m01roFOC/iGHWlKer6X/Qn+MWDl6NJ1YG0KPz3IiqH4=",
+        "owner": "paperwm",
+        "repo": "PaperWM",
+        "rev": "2d460db8365b2dee235dde15103161e67df83247",
+        "type": "github"
+      },
+      "original": {
+        "owner": "paperwm",
+        "ref": "v51.0.0",
+        "repo": "PaperWM",
+        "type": "github"
+      }
+    },
     "pathfinder": {
       "inputs": {
         "flake-utils": "flake-utils_4",
@@ -445,6 +462,19 @@
       },
       "parent": []
     },
+    "resource-monitor": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1794515620,
+        "narHash": "sha256-ZzaA+chsP3wrnf7D5Se4DvXhWfMvtKBte86p28n36nE=",
+        "type": "tarball",
+        "url": "https://github.com/Ory0n/Resource_Monitor/releases/download/30/Resource_Monitor@Ory0n.zip"
+      },
+      "original": {
+        "type": "tarball",
+        "url": "https://github.com/Ory0n/Resource_Monitor/releases/download/30/Resource_Monitor@Ory0n.zip"
+      }
+    },
     "root": {
       "inputs": {
         "adguard-cli": "adguard-cli",
@@ -464,8 +494,10 @@
         "nix-flatpak": "nix-flatpak",
         "nixpkgs": "nixpkgs",
         "nixpkgs-unstable": "nixpkgs-unstable",
+        "paperwm": "paperwm",
         "pathfinder": "pathfinder",
         "rapg": "rapg",
+        "resource-monitor": "resource-monitor",
         "rqbit": "rqbit",
         "theme": "theme",
         "vacuum": "vacuum"
