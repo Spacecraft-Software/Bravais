@@ -16,7 +16,7 @@
 
   # X11 (for LeftWM)
   services.xserver.enable = true;
-  # Touchpad — natural (reverse) scrolling on X11 sessions (LeftWM, Plasma X11).
+  # Touchpad — natural (reverse) scrolling on the X11 session (LeftWM).
   # Niri sets its own equivalent in its config.kdl.
   services.libinput.touchpad.naturalScrolling = true;
   services.xserver.xkb = {

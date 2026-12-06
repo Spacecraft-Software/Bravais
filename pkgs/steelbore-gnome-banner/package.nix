@@ -4,10 +4,10 @@
 # The Niri, Margo and LeftWM eww bars open with the identity banner
 # (`banner` in lib/identity.nix, "STEELBORE OS :: BRAVAIS") as their title,
 # and Plasma's launcher button carries it as its label. GNOME's top bar can
-# only be extended by a Shell extension, so this is one: a non-interactive
-# panel item holding the OS logo (`logo`, the hicolor icon
-# pkgs/steelbore-branding installs) and the banner, placed right after
-# Activities. Nothing is retyped: both strings are baked in from the identity
+# only be extended by a Shell extension, so this is one: a panel button
+# holding the OS logo (`logo`, the hicolor icon pkgs/steelbore-branding
+# installs) and the banner, placed right after Activities. Clicking it opens
+# the app grid, as the banner opens the app menu on every other bar. Nothing is retyped: both strings are baked in from the identity
 # at build time, so a rename is one edit to lib/identity.nix.
 #
 # `shell-version` is read from the gnome-shell this package is built against,
@@ -51,11 +51,33 @@ let
 
     export default class SteelboreBanner extends Extension {
         enable() {
-            // dontCreateMenu: a label, not a menu. Not reactive, so it takes
-            // no hover highlight and no clicks.
+            // dontCreateMenu: a button, not a menu. A click, tap, Return or
+            // Space opens the app grid, from the desktop or from the window
+            // overview; with the grid already shown it closes the overview.
+            // This is how the banner opens the app menu on every other bar.
             this._button = new PanelMenu.Button(0.0, BANNER, true);
-            this._button.reactive = false;
-            this._button.can_focus = false;
+            const toggleApps = () => {
+                if (Main.overview.visible &&
+                    Main.overview.dash.showAppsButton.checked)
+                    Main.overview.hide();
+                else
+                    Main.overview.showApps();
+            };
+            this._button.connect('event', (_actor, event) => {
+                const type = event.type();
+                if (type !== Clutter.EventType.BUTTON_RELEASE &&
+                    type !== Clutter.EventType.TOUCH_END)
+                    return Clutter.EVENT_PROPAGATE;
+                toggleApps();
+                return Clutter.EVENT_STOP;
+            });
+            this._button.connect('key-release-event', (_actor, event) => {
+                const key = event.get_key_symbol();
+                if (key !== Clutter.KEY_Return && key !== Clutter.KEY_space)
+                    return Clutter.EVENT_PROPAGATE;
+                toggleApps();
+                return Clutter.EVENT_STOP;
+            });
             const box = new St.BoxLayout({style_class: 'panel-status-menu-box'});
             box.add_child(new St.Icon({
                 icon_name: LOGO,

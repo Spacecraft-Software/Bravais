@@ -776,6 +776,74 @@ in
   '';
 
   # ═══════════════════════════════════════════════════════════════════════════
+  # Power button — last on the bar, as on every other session
+  # ═══════════════════════════════════════════════════════════════════════════
+  # Every bar ends with a power button right of the battery (PRD §6.5, "Bar
+  # item order"): COSMIC's own, GNOME's system menu, the eww bars' glyph.
+  # Plasma's is the stock Lock/Logout applet with two actions: lock, and the
+  # Leave screen (log out, restart, shut down, sleep). The rest of its actions
+  # are off by default.
+  #
+  # Added to the panel that holds the clock when that panel has none, right
+  # after the battery applet (or at the end, without one), taking the next
+  # free applet id as the clock's spacers do. A panel that already has one
+  # keeps it where the user put it; only the two keys are re-forced.
+  home.activation.plasmaPowerButton = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    rc="${config.xdg.configHome}/plasma-org.kde.plasma.desktop-appletsrc"
+    if [ -f "$rc" ]; then
+      ${pkgs.gawk}/bin/awk '
+        /^\[Containments\]\[[0-9]+\]\[Applets\]\[[0-9]+\]$/ {
+          split($0, p, /\]\[/); c = p[2]; a = p[4]; gsub(/[^0-9]/, "", a); next
+        }
+        /^\[/ { c = ""; a = "" }
+        /^plugin=org\.kde\.plasma\.digitalclock$/ && c != "" { print c }
+      ' "$rc" | sort -u | while read -r cont; do
+        order=$(${kreadconfig} --file "$rc" --group Containments --group "$cont" \
+          --group General --key AppletOrder)
+        [ -n "$order" ] || continue
+        IFS=";" read -r -a ids <<< "$order"
+        power=""
+        battery=""
+        for id in "''${ids[@]}"; do
+          plugin=$(${kreadconfig} --file "$rc" --group Containments --group "$cont" \
+            --group Applets --group "$id" --key plugin)
+          case "$plugin" in
+            org.kde.plasma.lock_logout) power=$id ;;
+            org.kde.plasma.battery) battery=$id ;;
+          esac
+        done
+        if [ -z "$power" ]; then
+          power=$(( $(${lib.getExe pkgs.gnugrep} -oE '\[Applets\]\[[0-9]+\]' "$rc" \
+            | ${lib.getExe pkgs.gnugrep} -oE '[0-9]+' | sort -n | tail -n 1) + 1 ))
+          $DRY_RUN_CMD ${kwriteconfig} --file "$rc" --group Containments --group "$cont" \
+            --group Applets --group "$power" --key plugin org.kde.plasma.lock_logout
+          $DRY_RUN_CMD ${kwriteconfig} --file "$rc" --group Containments --group "$cont" \
+            --group Applets --group "$power" --key immutability 1
+          newIds=()
+          placed=0
+          for id in "''${ids[@]}"; do
+            newIds+=("$id")
+            if [ "$id" = "$battery" ]; then
+              newIds+=("$power")
+              placed=1
+            fi
+          done
+          [ "$placed" = 1 ] || newIds+=("$power")
+          newOrder=$(IFS=";"; printf '%s' "''${newIds[*]}")
+          $DRY_RUN_CMD ${kwriteconfig} --file "$rc" --group Containments --group "$cont" \
+            --group General --key AppletOrder "$newOrder"
+        fi
+        $DRY_RUN_CMD ${kwriteconfig} --file "$rc" --group Containments --group "$cont" \
+          --group Applets --group "$power" --group Configuration --group General \
+          --key show_lockScreen true
+        $DRY_RUN_CMD ${kwriteconfig} --file "$rc" --group Containments --group "$cont" \
+          --group Applets --group "$power" --group Configuration --group General \
+          --key show_requestLogoutScreen true
+      done
+    fi
+  '';
+
+  # ═══════════════════════════════════════════════════════════════════════════
   # Launcher banner — the identity banner beside the logo, like the eww bar
   # ═══════════════════════════════════════════════════════════════════════════
   # The Niri, Margo and LeftWM bars open with the identity banner

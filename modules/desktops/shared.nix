@@ -93,6 +93,35 @@ let
       ${pkgs.dunst}/bin/dunstify -a Wi-Fi -r 9914 -u normal -i network-wireless "Wi-Fi On"
     fi
   '';
+  # The eww bars' power button (last on the bar, PRD §6.5): the session
+  # actions COSMIC's power applet and Plasma's Leave screen offer, picked in
+  # rofi, which every bare WM already ships for its app menu. Lock runs the
+  # session's own locker — xss-lock answers logind's lock signal on X11
+  # (LeftWM, the same `loginctl lock-session` as its Mod+L), gtklock on the
+  # Wayland WMs, whose swayidle does not listen for it. Log out ends the
+  # logind session, so greetd comes back, as Super+Shift+E does.
+  powerMenu = pkgs.writeShellScriptBin "steelbore-power-menu" ''
+    choice=$(printf '%s\n' Lock "Log out" Suspend Restart "Power off" \
+      | rofi -dmenu -i -p Power -no-custom) || exit 0
+    case "$choice" in
+      Lock)
+        if [ "''${XDG_SESSION_TYPE:-}" = x11 ]; then
+          loginctl lock-session
+        else
+          gtklock -d
+        fi
+        ;;
+      # The bar inherits the session's id; logind's display session is the
+      # fallback should the variable be missing.
+      "Log out")
+        loginctl terminate-session \
+          "''${XDG_SESSION_ID:-$(loginctl show-user "$(id -u)" -p Display --value)}"
+        ;;
+      Suspend) systemctl suspend ;;
+      Restart) systemctl reboot ;;
+      "Power off") systemctl poweroff ;;
+    esac
+  '';
   airplaneToggle = pkgs.writeShellScriptBin "steelbore-airplane-toggle" ''
     ${pkgs.util-linux}/bin/rfkill toggle all
     if ${pkgs.util-linux}/bin/rfkill list wlan | grep -q "Soft blocked: yes"; then
@@ -767,6 +796,7 @@ in
         osd
         layoutState
         barWorkspaces
+        powerMenu
         keyringCheck
         keyringUnlock
         # Explicit on both sessions (already system-wide via core

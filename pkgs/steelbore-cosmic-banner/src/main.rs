@@ -6,7 +6,8 @@
 // title; Plasma's launcher and GNOME's top bar carry it too. COSMIC's panel
 // takes only applets, so this is one: no menu, no popup, no state -- an icon
 // and a line of text, sized by the panel. On a vertical panel only the logo is
-// shown, since the banner would not fit.
+// shown, since the banner would not fit. A click opens the App Library, as the
+// banner opens the app menu on every other bar.
 //
 // The three strings come from lib/identity.nix through the build environment
 // (pkgs/steelbore-cosmic-banner/package.nix), never typed here, so a rename
@@ -20,6 +21,16 @@ const APP_ID: &str = env!("STEELBORE_APPLET_ID");
 const BANNER: &str = env!("STEELBORE_BANNER");
 const LOGO: &str = env!("STEELBORE_LOGO");
 
+/// COSMIC's app menu. A second run toggles the instance already open, which is
+/// how the stock App Library panel button drives it.
+const APP_LIBRARY: &str = "cosmic-app-library";
+
+#[derive(Clone, Copy, Debug)]
+enum Message {
+    /// The banner was clicked.
+    OpenAppLibrary,
+}
+
 struct Banner {
     core: Core,
 }
@@ -27,7 +38,7 @@ struct Banner {
 impl cosmic::Application for Banner {
     type Executor = cosmic::SingleThreadExecutor;
     type Flags = ();
-    type Message = ();
+    type Message = Message;
     const APP_ID: &'static str = APP_ID;
 
     fn core(&self) -> &Core {
@@ -42,21 +53,24 @@ impl cosmic::Application for Banner {
         Some(cosmic::applet::style())
     }
 
-    fn init(core: Core, (): ()) -> (Self, Task<()>) {
+    fn init(core: Core, (): ()) -> (Self, Task<Message>) {
         (Self { core }, Task::none())
     }
 
-    fn update(&mut self, (): ()) -> Task<()> {
+    fn update(&mut self, message: Message) -> Task<Message> {
+        match message {
+            Message::OpenAppLibrary => open_app_library(),
+        }
         Task::none()
     }
 
-    fn view(&self) -> Element<'_, ()> {
+    fn view(&self) -> Element<'_, Message> {
         let applet = &self.core.applet;
         // Full-colour emblem, not a symbolic icon: size it as one.
         let (size, _) = applet.suggested_size(false);
         let pad = applet.suggested_padding(false);
         let logo = widget::icon::from_name(LOGO).size(size).icon();
-        let content: Element<'_, ()> = if applet.is_horizontal() {
+        let content: Element<'_, Message> = if applet.is_horizontal() {
             widget::row()
                 .push(logo)
                 .push(applet.text(BANNER))
@@ -71,9 +85,29 @@ impl cosmic::Application for Banner {
         // here asked for a u32::MAX-high surface and iced aborted the applet
         // at every login ("Resize surface: SizeOutOfRange"). The panel
         // centres the applet's window itself.
-        applet
-            .autosize_window(widget::container(content).padding([0, pad]))
-            .into()
+        // The applet-icon button class gives the hover highlight every
+        // other panel button has.
+        let button = widget::button::custom(content)
+            .padding([0, pad])
+            .class(cosmic::theme::Button::AppletIcon)
+            .on_press(Message::OpenAppLibrary);
+        applet.autosize_window(button).into()
+    }
+}
+
+/// Starts the App Library, or toggles the one already open.
+///
+/// A failure is reported on stderr (the panel's journal) and otherwise
+/// ignored: a click that does nothing must not take the banner down. The child
+/// is waited for on a thread of its own, so it never lingers as a zombie.
+fn open_app_library() {
+    match std::process::Command::new(APP_LIBRARY).spawn() {
+        Ok(mut child) => {
+            std::thread::spawn(move || {
+                let _ = child.wait();
+            });
+        }
+        Err(err) => eprintln!("steelbore-cosmic-banner: cannot start {APP_LIBRARY}: {err}"),
     }
 }
 

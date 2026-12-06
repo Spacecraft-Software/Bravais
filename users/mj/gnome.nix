@@ -3,6 +3,7 @@
 # Super+D search, and the keys every Bravais session shares —
 # docs/keybindings.md)
 {
+  config,
   lib,
   pkgs,
   unstablePkgs,
@@ -614,6 +615,37 @@ in
   # next rebuild, which also takes it back out of `disabled-extensions`. A write goes through the session bus when there is one and
   # dbus-run-session otherwise, as HM's own dconfSettings step does; a read
   # needs no bus, as dconf reads the database file directly.
+  # GNOME loads an extension from ~/.local/share/gnome-shell/extensions
+  # BEFORE the system copy of the same UUID, so a copy once installed from
+  # extensions.gnome.org silently replaces the one this config ships: a
+  # PaperWM 50.0.1 left there hid the packaged 51.0.0 on GNOME 51 ("This
+  # extension is incompatible"). For the extensions Bravais itself installs,
+  # a local copy is moved aside (kept, never deleted) to
+  # extensions-shadowed/, where GNOME does not look.
+  home.activation.gnomeUnshadowExtensions = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    stbExt="${config.xdg.dataHome}/gnome-shell/extensions"
+    stbAside="${config.xdg.dataHome}/gnome-shell/extensions-shadowed"
+    for stbUuid in ${
+      lib.escapeShellArgs [
+        paperwmUuid
+        tilingUuid
+        inTree.gnome-resource-monitor.extensionUuid
+        bannerUuid
+      ]
+    }; do
+      if [ -d "$stbExt/$stbUuid" ] && [ ! -L "$stbExt/$stbUuid" ]; then
+        $DRY_RUN_CMD ${pkgs.coreutils}/bin/mkdir -p "$stbAside"
+        $DRY_RUN_CMD ${pkgs.coreutils}/bin/mv "$stbExt/$stbUuid" \
+          "$stbAside/$stbUuid.$(${pkgs.coreutils}/bin/date +%Y%m%d%H%M%S)"
+        if [ -z "''${DRY_RUN_CMD:-}" ]; then
+          echo "gnome: moved a local copy of $stbUuid aside; the system one loads at the next login"
+        else
+          echo "gnome: would move a local copy of $stbUuid aside"
+        fi
+      fi
+    done
+  '';
+
   home.activation.gnomeListEntries = lib.hm.dag.entryAfter [ "dconfSettings" ] ''
     if [[ -v DBUS_SESSION_BUS_ADDRESS ]]; then
       stbDbus=""

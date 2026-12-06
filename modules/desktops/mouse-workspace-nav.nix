@@ -70,12 +70,12 @@ let
 
   # One configuration per kind of session, because a desktop that handles a
   # swipe itself would see it twice -- once natively, once as the shortcut:
-  #   - Plasma X11, LeftWM: KWin's gestures are Wayland-only and LeftWM has
-  #     none, so every swipe comes from here.
+  #   - LeftWM: it has no gestures, so every swipe comes from here. (Plasma
+  #     X11 was the other such session until Plasma 6.8 dropped X11.)
   #   - COSMIC: cosmic-comp switches workspaces on four fingers only, so
   #     only three-finger left/right comes from here (this replaced a
   #     cosmic-comp source patch, CONSTRAINTS.md #35).
-  #   - GNOME, Plasma Wayland: gestures of their own; side buttons only.
+  #   - GNOME, Plasma: gestures of their own; side buttons only.
   # The mouse-workspace-nav flake check guards this split (CONSTRAINTS.md #57).
   mkConfig =
     name: swipes:
@@ -101,7 +101,7 @@ let
   mouseConfig = mkConfig "escapepod-mouse-workspace-nav.toml" [ ];
   x11Config = mkConfig "escapepod-mouse-workspace-nav-x11.toml" x11Swipes;
   cosmicConfig = mkConfig "escapepod-mouse-workspace-nav-cosmic.toml" (workspaceSwipes 3);
-  # Plasma X11: the X server can read the daemon's new virtual keyboard
+  # X11 (Plasma X11 until Plasma 6.8 dropped it): the X server can read the daemon's new virtual keyboard
   # before udev has tagged it, and libinput then refuses it for good ("not
   # using input device"). The buttons are still grabbed, so they go dead
   # with no error anywhere but Xorg.0.log. Wait for X to list this
@@ -146,13 +146,6 @@ let
   sessionCommand = pkgs.writeShellScript "escapepod-mouse-workspace-nav" ''
     case "''${XDG_CURRENT_DESKTOP:-}" in
       *COSMIC*) config=${cosmicConfig} ;;
-      *KDE*)
-        if [ "''${XDG_SESSION_TYPE:-}" = x11 ]; then
-          config=${x11Config}
-        else
-          config=${mouseConfig}
-        fi
-        ;;
       *) config=${mouseConfig} ;;
     esac
     exec ${lib.getExe package} daemon run --backend evdev --config "$config" --yes --json
@@ -171,7 +164,7 @@ in
         once matched). Escape Pod reads them read-only, never grabbing
         them, and sends workspace and overview shortcuts for three- and
         four-finger swipes in the sessions whose desktop has no such
-        gestures: Plasma X11 and LeftWM (all), COSMIC (three-finger
+        gestures: LeftWM (all), COSMIC (three-finger
         left/right only). Empty: no swipes anywhere.
       '';
     };

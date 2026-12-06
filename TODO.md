@@ -152,7 +152,7 @@ This document tracks the implementation status of the Bravais NixOS distribution
 - [✓] Prevent restart on emergency exit 6; keep LeftWM's daemon PID across theme reloads
 - [✓] Activate the declarative Escape Pod unit and retire the local trial override after a successful system build (override moved aside 2026-11-12 to `~/.config/systemd/user/escapepod-migration.bak-2026-11-12/`)
 - [✓] Plasma X11: retry the daemon when X skipped its virtual keyboard at login (`ExecStartPost` readiness check; constraint #56)
-- [✓] Touchpad swipes through the same unit (`touchpadNames`), one configuration per session: all swipes on Plasma X11 and LeftWM, 3-finger left/right on COSMIC, none on GNOME or Plasma Wayland (constraint #57); LeftWM Mod+W opens skippy-xd paging
+- [✓] Touchpad swipes through the same unit (`touchpadNames`), one configuration per session: all swipes on LeftWM, 3-finger left/right on COSMIC, none on GNOME or Plasma Wayland (constraint #57); LeftWM Mod+W opens skippy-xd paging
 
 ### Niri (`niri.nix`) -- The Spacecraft Software Standard
 
@@ -893,7 +893,7 @@ path (disko reinstall or in-place) is still undecided.
 
 10. **Empty files are `application/x-zerosize`, not `text/plain`** -- and it is not a subclass, so a `text/plain` default does not cascade. A file manager's "New file" produces exactly this, which is how COSMIC Files opened gedit (whose desktop entry claims `x-zerosize`; cosmic-edit's does not) while `text/plain` pointed at cosmic-edit. Fixed by making the handler *role* own the MIME list in `lib/default-apps.nix` instead of trusting each app's `MimeType=` line. Diagnose with `gio info -a standard::content-type <file>`; `xdg-mime query filetype` reports `text/plain` for an empty file and will mislead you. See `CONSTRAINTS.md` #22.
 
-11. **Unified `start-<de>` commands**: All desktops expose a `start-<de>` launcher (`start-cosmic`, `start-gnome`, `start-plasma`, `start-plasma-x11`, `start-niri`, `start-leftwm`). `start-cosmic` comes from upstream `pkgs.cosmic-session`; the rest are `writeShellScriptBin` wrappers in `modules/login/default.nix`. `start-leftwm` invokes `startx leftwm` for X11 from a TTY.
+11. **Unified `start-<de>` commands**: All desktops expose a `start-<de>` launcher (`start-cosmic`, `start-gnome`, `start-plasma`, `start-niri`, `start-margo`, `start-leftwm`). `start-cosmic` comes from upstream `pkgs.cosmic-session` and `start-margo` is Margo's own supervisor (`pkgs/margo`); the rest are `writeShellScriptBin` wrappers in `modules/login/default.nix`. `start-leftwm` is the `startx` wrapper around `leftwm-xinitrc`.
 
 ---
 
