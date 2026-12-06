@@ -688,9 +688,9 @@ in
   #
   # KVitals (the cpu/ram monitor installed from the KDE store, not by Nix)
   # keeps its panel metrics in the `pinnedMetrics` of each JSON profile. They
-  # are cut to cpu and ram, the monitors the eww, GNOME and COSMIC bars show;
-  # the battery has its own applet after the tray, as on those bars, and
-  # temperature and network speed are left to the KVitals popup. Edited with
+  # are cut to cpu, ram and network down/up, the monitors the eww, GNOME and
+  # COSMIC bars show; the battery has its own applet after the tray, as on
+  # those bars, and the temperature is left to the KVitals popup. Edited with
   # jaq so every other profile setting stays the user's.
   #
   # plasmashell reads both at the next
@@ -765,7 +765,7 @@ in
           --key profileList)
         [ -n "$profiles" ] || continue
         trimmed=$(printf '%s' "$profiles" | ${lib.getExe pkgs.jaq} -c \
-          '.profiles |= map(.data.pinnedMetrics = "cpu/usage,ram/percentage")') || continue
+          '.profiles |= map(.data.pinnedMetrics = "cpu/usage,ram/percentage,net/down,net/up")') || continue
         if [ "$trimmed" != "$profiles" ]; then
           $DRY_RUN_CMD ${kwriteconfig} --file "$rc" --group Containments --group "$cont" \
             --group Applets --group "$applet" --group Configuration --group General \

@@ -856,7 +856,28 @@ no module.
 
 ### 6.5 Status-Bar Hardware Indicators (`pkgs/steelbore-beacon`)
 
-**One bar layout in every session:** emblem, banner and workspaces on the left, the clock (`%Y-%m-%d %H:%M:%S`) centred, and on the right cpu and ram, the tray, the keyboard layout (`us`/`ar`), the radio, audio and backlight indicators, and the battery last. The eww bars (LeftWM, Niri, Margo), Plasma's panel, GNOME's top bar and COSMIC's panel are each set to it; [`docs/keybindings.md`](docs/keybindings.md), *Bars*, lists where and the two exceptions.
+**One bar layout in every session:** emblem, banner and workspaces on the left, the clock (`%Y-%m-%d %H:%M:%S`) centred, and on the right cpu, ram and network, the tray, the keyboard layout (`us`/`ar`), the radio, audio and backlight indicators, and the battery last. The eww bars (LeftWM, Niri, Margo), Plasma's panel, GNOME's top bar and COSMIC's panel are each set to it; [`docs/keybindings.md`](docs/keybindings.md), *Bars*, lists where and the two exceptions.
+
+**Bar item order.** Every bar shows these items in this order, left to right. A session draws an item with its own applet where it has one; the eww bars (LeftWM, Niri, Margo) draw every item themselves. Within the right side, the groups go from what the machine is doing (monitors) through what is running (tray) to how it is connected and set, ending with the battery.
+
+| # | Zone | Item | What it shows |
+|---|---|---|---|
+| 1 | Left | Emblem | The Steelbore OS logo, recoloured from the palette's `foreground` |
+| 2 | Left | Banner | `STEELBORE OS :: BRAVAIS`, from `lib/identity.nix` |
+| 3 | Left | Workspaces | Numbered buttons: focused, holding windows, empty |
+| 4 | Centre | Clock | `%Y-%m-%d %H:%M:%S`; the eww bars add the UTC offset |
+| 5 | Right | CPU | Usage %; warning at 75 %, error at 90 % |
+| 6 | Right | RAM | Usage %; the same thresholds |
+| 7 | Right | Network rate | Download, then upload; no threshold |
+| 8 | Right | Tray | StatusNotifierItem icons |
+| 9 | Right | Keyboard layout | `us` or `ar` |
+| 10 | Right | Radios | Bluetooth (off, on, connected), then Caffeine and the network link on the eww bars |
+| 11 | Right | Lock keys | Caps Lock and Num Lock, shown only while engaged (eww bars) |
+| 12 | Right | Audio | Output volume, then microphone; red while muted |
+| 13 | Right | Backlight | Brightness % |
+| 14 | Right | Battery | Charge %, always last; warning at 30 %, error at 15 % |
+
+Items 5–7 come from the system monitor each desktop already carries: KVitals on Plasma, Resource Monitor on GNOME and minimon on COSMIC. On those desktops items 10–14 sit in the shell's own status area or system menu, which keeps its internal order; the bar places that area after the layout and ends with the battery. A new bar item takes its place in this table before it is added to any session, and is added to every session ([`docs/keybindings.md`](docs/keybindings.md), *Bars*).
 
 The eww bar carries live **audio**, **microphone**, **backlight** and
 **lock-key** indicators from one daemon, **steelbore-beacon** (Rust,
@@ -1096,7 +1117,7 @@ Margo's top-left hot corner opens the overview (`hot_corner_top_left = toggle_ov
 
 On the stable channel (GNOME 50), only extensions whose `metadata.json` lists that release are installed: GNOME refuses to load any other. Against GNOME 51 (NixOS 26.11 and unstable; checked 2026-12-06), every extension Bravais enables declares it: PaperWM and Resource Monitor have GNOME 51 releases only on GitHub, so they are built from those (`pkgs/paperwm`, `pkgs/gnome-resource-monitor`, each a non-flake input pinned to its release) instead of nixpkgs' extensions.gnome.org builds; toggler, vim-alt-tab and warp-toggle, installed but not enabled, still declare 50 at most and do not load there. forge, launcher, open-bar, wayland-or-x11, window-gestures and window-title-is-back were removed on 2026-12-03 for declaring GNOME 49 at most.
 
-Installed is not enabled: GNOME loads only the UUIDs in `org.gnome.shell enabled-extensions`, which Extension Manager edits. Bravais enables eight itself — start-overlay-in-application-view, paperwm, steelbore-gnome-banner, and the parity set appindicator (a tray, as the eww bars, Plasma and COSMIC have), clipboard-indicator (history on Super+Ctrl+V, as Plasma's Klipper), space-bar (numbered workspace buttons; its own keys are cleared, as they collide with GNOME's), panel-date-format (the ISO 8601 clock every bar shows) and resource-monitor (cpu and ram, network off) — by appending their UUIDs to that list on activation (`users/mj/gnome.nix`), so the rest of the list stays the user's. The banner extension puts the identity `logo` and `banner` right of Activities, built from `lib/identity.nix` with `shell-version` taken from the pinned gnome-shell.
+Installed is not enabled: GNOME loads only the UUIDs in `org.gnome.shell enabled-extensions`, which Extension Manager edits. Bravais enables eight itself — start-overlay-in-application-view, paperwm, steelbore-gnome-banner, and the parity set appindicator (a tray, as the eww bars, Plasma and COSMIC have), clipboard-indicator (history on Super+Ctrl+V, as Plasma's Klipper), space-bar (numbered workspace buttons; its own keys are cleared, as they collide with GNOME's), panel-date-format (the ISO 8601 clock every bar shows) and resource-monitor (cpu, ram and network) — by appending their UUIDs to that list on activation (`users/mj/gnome.nix`), so the rest of the list stays the user's. The banner extension puts the identity `logo` and `banner` right of Activities, built from `lib/identity.nix` with `shell-version` taken from the pinned gnome-shell.
 
 **Phone integration:** GSConnect is installed with the GNOME extensions, and
 `programs.kdeconnect` opens TCP/UDP 1714–1764. Enable GSConnect in Extension
@@ -1219,7 +1240,7 @@ Key bindings (Mod = Super; primary binds carry `hotkey-overlay-title`, aliases a
 
 #### 9.4.1 Niri status bar (Eww, `users/mj/eww.nix`)
 
-A 32 px exclusive top bar opened by `eww open bar`. Left: `STEELBORE OS :: BRAVAIS`. Centre: clock in `%Y-%m-%d %H:%M:%S` plus the UTC offset, so the reading is unambiguous. Right: keyboard language, Bluetooth three-state glyph, Caffeine, network link, the hardware indicators, and CPU/RAM/battery with warn/critical thresholds.
+A 32 px exclusive top bar opened by `eww open bar`. Left: `STEELBORE OS :: BRAVAIS`. Centre: clock in `%Y-%m-%d %H:%M:%S` plus the UTC offset, so the reading is unambiguous. Right: keyboard language, Bluetooth three-state glyph, Caffeine, network link, the hardware indicators, CPU/RAM with warn/critical thresholds, the network rate (down, up), and the battery.
 
 Audio, mic, backlight and Caps/Num Lock come from one event-driven `deflisten` on **`steelbore-beacon`** (`pkgs/steelbore-beacon`). There is deliberately **no FnLock indicator** — the ThinkPad EC exposes nothing to read (CONSTRAINTS.md #25). Colours come from role tokens; only `//` comments are allowed in `eww.scss` (CONSTRAINTS.md #26), and the Niri and LeftWM bars are kept in step.
 

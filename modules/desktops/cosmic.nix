@@ -121,17 +121,27 @@ let
         $DRY_RUN_CMD ${pkgs.coreutils}/bin/printf '%s' '"%Y-%m-%d %H:%M:%S"' > "$stbTime/format_strftime"
       fi
 
-      # minimon on the panel shows cpu and ram, the monitors the other bars
-      # show: the temperature, network and disk readings are hidden (their
+      # minimon on the panel shows cpu, ram and network, the monitors the
+      # other bars show: the temperature and disk readings are hidden (their
       # four *_visible switches off), not removed, so they come back from the
       # applet's settings. Only the top-level switches, at four spaces, are
       # touched; colours and the rest stay the user's.
       stbMon="${cosmicConfig}/io.github.cosmic_utils.minimon-applet-panel/v1"
-      for stbMetric in cputemp network1 network2 disks1 disks2; do
+      for stbMetric in cputemp disks1 disks2; do
         [ -f "$stbMon/$stbMetric" ] || continue
         if ${lib.getExe pkgs.gnugrep} -qE '^    (chart|value|label|icon)_visible: true,$' "$stbMon/$stbMetric"; then
           $DRY_RUN_CMD ${lib.getExe pkgs.gnused} -E -i \
             's/^(    (chart|value|label|icon)_visible): true,$/\1: false,/' "$stbMon/$stbMetric"
+        fi
+      done
+      # Network is minimon's own default — the chart, nothing else — which an
+      # earlier rebuild hid. A network entry with all four switches off gets
+      # its chart back; one showing anything is the user's choice and is left.
+      for stbMetric in network1 network2; do
+        [ -f "$stbMon/$stbMetric" ] || continue
+        if ! ${lib.getExe pkgs.gnugrep} -qE '^    (chart|value|label|icon)_visible: true,$' "$stbMon/$stbMetric"; then
+          $DRY_RUN_CMD ${lib.getExe pkgs.gnused} -E -i \
+            's/^(    chart_visible): false,$/\1: true,/' "$stbMon/$stbMetric"
         fi
       done
     '';

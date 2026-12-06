@@ -32,6 +32,8 @@
       # escaped, which is also how yuck reads a string. Kept identical to the
       # Niri bar's binding in users/mj/eww.nix (constraint #26: both bars in step).
       titleYuck = builtins.toJSON steelboreIdentity.banner;
+      # The network-rate expression, shared with the Niri bar.
+      netRate = import ../../lib/eww-net-rate.nix;
 
       # The emblem before the title — kept identical to the Niri bar's
       # binding in users/mj/eww.nix (constraint #26).
@@ -761,6 +763,8 @@
           (defpoll cpu-icon :interval "3600s" "printf '\\xEF\\x92\\xBC'")
           (defpoll ram-icon :interval "3600s" "printf '\\xEE\\xBF\\x85'")
           (defpoll bat-icon :interval "3600s" "printf '\\xF3\\xB0\\x81\\xB9'")
+          (defpoll net-down-icon :interval "3600s" "printf '\\xF3\\xB0\\x87\\x9A'")  ;; nf-md-download U+F01DA
+          (defpoll net-up-icon   :interval "3600s" "printf '\\xF3\\xB0\\x95\\x92'")  ;; nf-md-upload U+F0552
 
           ;; LeftWM IPC — event-driven workspace and window-title updates via
           ;; `leftwm-state`, which streams JSON from LeftWM's Unix domain socket
@@ -836,6 +840,13 @@
                   (label :class {cpu    >= 90 ? "metric-crit" : cpu    >= 75 ? "metric-warn" : "metric"} :text "''${cpu-icon} ''${cpu}%"))
                 (button :onclick "setsid -f wezterm start -- btm"
                   (label :class {memory >= 90 ? "metric-crit" : memory >= 75 ? "metric-warn" : "metric"} :text "''${ram-icon} ''${memory}%"))
+                ;; Network, down then up, from lib/eww-net-rate.nix (shared
+                ;; with the Niri bar). No threshold colour; md glyphs, so no
+                ;; space before the value, as on the battery.
+                (button :onclick "setsid -f wezterm start -- btm"
+                  (box :orientation "h" :spacing 6 :space-evenly false
+                    (label :class "metric" :text {net-down-icon + ${netRate "NET_DOWN"}})
+                    (label :class "metric" :text {net-up-icon + ${netRate "NET_UP"}})))
                 ;; System tray — SNI/D-Bus protocol. Works natively on X11
                 ;; (LeftWM); known issues on Wayland (not used here).
                 (systray :class "tray" :icon-size 16 :spacing 4 :space-evenly false :prepend-new true)
