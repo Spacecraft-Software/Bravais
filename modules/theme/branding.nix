@@ -47,7 +47,7 @@ in
   # kcms/about-distro/src/main.cpp `loadOSData()`. LogoPath takes an icon
   # name or an absolute path; the wordmark (not the bare emblem os-release
   # names) is the intended mark for this page, so it gets the store path.
-  # UseOSReleaseVersion=true shows os-release VERSION ("26.05 (Altair)",
+  # UseOSReleaseVersion=true shows os-release VERSION ("26.11 (Aldebaran)",
   # carrying the Steelbore OS codename) instead of the bare VERSION_ID.
   # Written unconditionally: a dozen bytes in /etc is cheaper than coupling
   # this module to whichever desktop toggles happen to pull in Plasma.

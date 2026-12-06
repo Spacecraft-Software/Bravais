@@ -68,7 +68,7 @@
         # Cloud CLIs
         google-cloud-sdk # Python — Google Cloud SDK
         # azure-cli                  # Python — Azure CLI — massive dependency tree, slow to fetch from cache
-        awscli # Python — AWS CLI
+        awscli2 # Python — AWS CLI v2 (v1 is deprecated and leaves nixpkgs in 27.05)
 
         # Languages
         guile # Scheme — GNU extension language

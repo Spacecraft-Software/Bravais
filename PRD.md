@@ -17,7 +17,7 @@ Bravais is a flake-based NixOS configuration implementing the Spacecraft Softwar
 - Opt-in modularity via `lib.mkEnableOption` in the `steelbore.*` namespace
 - One theme word for the whole system: the Standard §11 palette family is resolved to Standard §11.1 **role tokens** (§2.2), so no consumer names a colour and switching palettes is one edit to `theme.nix`
 - Registries instead of hardcoded choices: the active theme (`theme.nix`) and the default application per role (`default-apps.nix`, §2.6) are each one word, rewritten by the `theme` and `app` commands
-- Dual-channel support (stable nixos-26.05 / unstable rolling), with the x86-64 march level pinned **per machine** in its host config rather than exploded into a build matrix (§2.4, §2.5)
+- Dual-channel support (stable nixos-26.11 / unstable rolling), with the x86-64 march level pinned **per machine** in its host config rather than exploded into a build matrix (§2.4, §2.5)
 - Every flake input is declared once in `flake.nix` with one comment each — nixpkgs and Home Manager for both channels, `nix-flatpak`, and first-party or forked inputs (§3.1)
 - Terminals themed from role tokens through one source, `lib/terminal-theme.nix`, launching Nushell where the format allows it (§10)
 - Declarative Flatpak management via nix-flatpak (§11.10)
@@ -35,7 +35,7 @@ Bravais is a flake-based NixOS configuration implementing the Spacecraft Softwar
 
 ### 1.2 Scope and Supported Hardware
 
-One reference machine today: a ThinkPad T490s-class laptop (Intel i7-8665U, Whiskey Lake), pinned to x86-64-v3 because the CPU has AVX2/BMI2/FMA but no AVX-512 (`hosts/thinkpad/default.nix`, §7.1.1, §7.3). It is built on both channels: `steelbore-thinkpad` (stable 26.05), `steelbore-thinkpad-unstable`, and the `bravais` alias for the stable build (§2.4).
+One reference machine today: a ThinkPad T490s-class laptop (Intel i7-8665U, Whiskey Lake), pinned to x86-64-v3 because the CPU has AVX2/BMI2/FMA but no AVX-512 (`hosts/thinkpad/default.nix`, §7.1.1, §7.3). It is built on both channels: `steelbore-thinkpad` (stable 26.11), `steelbore-thinkpad-unstable`, and the `bravais` alias for the stable build (§2.4).
 
 **"Supported" means** the configuration builds (§17.1) and is switched and in daily use on that machine. Other hardware is untested. Adding a machine is a `hosts/<machine>/` directory carrying only genuinely per-machine settings plus two output lines in `flake.nix` (§2.3).
 
@@ -264,12 +264,12 @@ Bravais supports two nixpkgs channels, selectable per build via `mkBravais { cha
 
 | Channel    | nixpkgs Branch    | Home Manager Branch           | Stability |
 |------------|-------------------|-------------------------------|-----------|
-| `stable`   | `nixos-26.05`     | `release-26.05`               | Tested    |
+| `stable`   | `nixos-26.11`     | `release-26.11`               | Tested    |
 | `unstable` | `nixos-unstable`  | default branch (follows nixpkgs-unstable) | Rolling   |
 
 Independently of the channel, every configuration also receives `unstablePkgs`
 (`nixpkgs-unstable` with `allowUnfree`) for packages that are unstable-only on
-26.05 or lag upstream. Package names that differ between channels use the `or`
+26.11 or lag upstream. Package names that differ between channels use the `or`
 fallback (CONSTRAINTS.md #5; the `gcr_3 or gcr` order is load-bearing, #32).
 
 ### 2.5 Microarchitecture Profiles
@@ -344,8 +344,8 @@ Every active input declared in `flake.nix` (commented-out inputs — `adit`, `ki
 
 | Input                    | URL                                                    | Follows            | Purpose |
 |--------------------------|--------------------------------------------------------|--------------------|---------|
-| `nixpkgs`                | `github:nixos/nixpkgs/nixos-26.05`                     | --                 | Stable channel |
-| `home-manager`           | `github:nix-community/home-manager/release-26.05`      | `nixpkgs`          | Stable Home Manager |
+| `nixpkgs`                | `github:nixos/nixpkgs/nixos-26.11`                     | --                 | Stable channel |
+| `home-manager`           | `github:nix-community/home-manager/release-26.11`      | `nixpkgs`          | Stable Home Manager |
 | `nixpkgs-unstable`       | `github:nixos/nixpkgs/nixos-unstable`                  | --                 | Unstable channel; also the `unstablePkgs` instance |
 | `home-manager-unstable`  | `github:nix-community/home-manager`                    | `nixpkgs-unstable` | Unstable Home Manager |
 | `nix-flatpak`            | `github:gmodena/nix-flatpak`                           | --                 | Declarative Flatpak management |
@@ -538,7 +538,7 @@ The operating system is **Steelbore OS**; **Bravais** is its NixOS edition and *
 
 **Release codenames.** Steelbore OS names each NixOS release after an Arabic-origin star: **26.05 = Altair**, **26.11 = Aldebaran**, **27.05 = Betelgeuse** (`codenames`, read through `codenameFor`). A release with no entry fails evaluation, so a channel bump onto a new release needs a name first (CONSTRAINTS.md #46). nixpkgs' `system.nixos.codeName` is read-only, so the bootspec label still carries NixOS's codename; `nixos-version` does not, because it is now `steelbore-version`'s alias.
 
-**`steelbore-version`** (`pkgs/steelbore-version/`, Rust) reports the running system: the version line `26.05.<date>.<rev> (Altair)`, `--pretty`, `--codename`, `--revision`/`--hash`, `--configuration-revision`, `--json`/`--fields`, `schema` and `describe`. It reads a version record that `modules/core/identity.nix` writes to `/run/current-system/sw/share/steelbore/version.json` (not `/etc`, which bubblewrap sandboxes hide), so the binary does not rebuild on a nixpkgs bump. Invoked as `nixos-version` (a symlink in the same package) it reproduces NixOS's output contract byte for byte, with the Steelbore OS codename; upstream's script is switched off (`system.tools.nixos-version.enable = false`, CONSTRAINTS.md #47).
+**`steelbore-version`** (`pkgs/steelbore-version/`, Rust) reports the running system: the version line `26.11.<date>.<rev> (Aldebaran)`, `--pretty`, `--codename`, `--revision`/`--hash`, `--configuration-revision`, `--json`/`--fields`, `schema` and `describe`. It reads a version record that `modules/core/identity.nix` writes to `/run/current-system/sw/share/steelbore/version.json` (not `/etc`, which bubblewrap sandboxes hide), so the binary does not rebuild on a nixpkgs bump. Invoked as `nixos-version` (a symlink in the same package) it reproduces NixOS's output contract byte for byte, with the Steelbore OS codename; upstream's script is switched off (`system.tools.nixos-version.enable = false`, CONSTRAINTS.md #47).
 
 **os-release as rendered** (`environment.etc."os-release".text` on `steelbore-thinkpad`, evaluated 2026-10-09; `steelbore-thinkpad-unstable` differs only where noted):
 
@@ -549,11 +549,11 @@ The operating system is **Steelbore OS**; **Bravais** is its NixOS edition and *
 | `ID_LIKE` | `nixos` | nixpkgs, automatically once `ID ≠ nixos` |
 | `VARIANT` / `VARIANT_ID` | `Bravais` / `bravais` | `variantName` / `variant_id` |
 | `VENDOR_NAME` | `Spacecraft Software` | `system.nixos.vendorName` |
-| `CPE_NAME` | `cpe:/o:spacecraft-software:steelbore:26.05` | `vendorId` + `distroId` |
-| `VERSION` | `26.05 (Altair)` — unstable `27.05 (Betelgeuse)` | `extraOSReleaseArgs` (codename) |
-| `VERSION_ID` | `26.05` — unstable `27.05` | nixpkgs |
+| `CPE_NAME` | `cpe:/o:spacecraft-software:steelbore:26.11` | `vendorId` + `distroId` |
+| `VERSION` | `26.11 (Aldebaran)` — unstable `27.05 (Betelgeuse)` | `extraOSReleaseArgs` (codename) |
+| `VERSION_ID` | `26.11` — unstable `27.05` | nixpkgs |
 | `VERSION_CODENAME` | `altair` — unstable `betelgeuse` | `extraOSReleaseArgs` |
-| `PRETTY_NAME` | `Steelbore OS Bravais 26.05 (Altair)` | `extraOSReleaseArgs` |
+| `PRETTY_NAME` | `Steelbore OS Bravais 26.11 (Aldebaran)` | `extraOSReleaseArgs` |
 | `HOME_URL`, `DOCUMENTATION_URL` | `https://Bravais.SpacecraftSoftware.org/` | `extraOSReleaseArgs` |
 | `VENDOR_URL` | `https://SpacecraftSoftware.org/` | `extraOSReleaseArgs` |
 | `SUPPORT_URL` | `https://github.com/Spacecraft-Software/Bravais` | `extraOSReleaseArgs` |
@@ -564,7 +564,7 @@ The operating system is **Steelbore OS**; **Bravais** is its NixOS edition and *
 | `BUILD_ID` | `<release>.<date>.<rev>` | nixpkgs |
 | `SUPPORT_END`, `IMAGE_ID`, `IMAGE_VERSION` | stable only: NixOS's own end-of-life date, empty, empty | nixpkgs, left alone on purpose |
 
-nixpkgs blanks the five URLs and `ANSI_COLOR` once `ID ≠ nixos` and hardcodes `LOGO=nix-snowflake`, which is why `modules/core/identity.nix` supplies them. `/etc/lsb-release` carries the same values: `DISTRIB_ID=steelbore`, `DISTRIB_RELEASE="26.05"`, `DISTRIB_CODENAME=altair`, `LSB_VERSION` and `DISTRIB_DESCRIPTION` equal to `VERSION` and `PRETTY_NAME`.
+nixpkgs blanks the five URLs and `ANSI_COLOR` once `ID ≠ nixos` and hardcodes `LOGO=nix-snowflake`, which is why `modules/core/identity.nix` supplies them. `/etc/lsb-release` carries the same values: `DISTRIB_ID=steelbore`, `DISTRIB_RELEASE="26.11"`, `DISTRIB_CODENAME=aldebaran`, `LSB_VERSION` and `DISTRIB_DESCRIPTION` equal to `VERSION` and `PRETTY_NAME`.
 
 **Consumers.**
 
@@ -913,7 +913,7 @@ toggles, machine-specific services, and the x86-64 march pin. Every other toggle
 `hosts/common.nix`. The only machine today is `thinkpad`.
 
 `flake.nix` names each machine once in its `hosts` attribute set and passes it to
-`mkBravais { host, channel }`, which yields `steelbore-thinkpad` (stable 26.05),
+`mkBravais { host, channel }`, which yields `steelbore-thinkpad` (stable 26.11),
 `steelbore-thinkpad-unstable` (nixos-unstable) and the `bravais` alias. The alias points at the
 `steelbore-thinkpad` attribute instead of calling `mkBravais` a second time, because a second
 identical call would evaluate the whole system again. **Adding a machine** means adding a
@@ -1499,7 +1499,7 @@ Installed by the AI bundle (§11.9). OpenAI's official Codex app (upstream packa
   (CONSTRAINTS.md #12).
 - **Build & Task (Rust):** just, sad, pueue, tokei
 - **Environment:** lorri (Rust), dotter (Rust)
-- **Cloud CLIs:** google-cloud-sdk, awscli. azure-cli is commented out (massive dependency
+- **Cloud CLIs:** google-cloud-sdk, awscli2. azure-cli is commented out (massive dependency
   tree, slow to fetch from cache).
 - **Languages:** guile + guile-json (Scheme), jdk, php, python3 + python3Packages.pip,
   nodejs (node/npm/npx), and `unstablePkgs.uv` (Rust — Python package + project manager)

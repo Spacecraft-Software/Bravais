@@ -8,9 +8,10 @@ This document tracks the implementation status of the Bravais NixOS distribution
 
 - [✓] Establish git repository structure
 - [✓] Create `flake.nix` entry point with all inputs
-- [✓] Configure stable nixpkgs (`nixos-26.05`)
+- [✓] Configure stable nixpkgs (`nixos-26.11`; was `nixos-26.05` until 2026-12-06)
 - [✓] Configure unstable nixpkgs channel (`nixos-unstable`)
-- [✓] Configure home-manager input (stable `release-26.05`, follows nixpkgs)
+- [✓] Configure home-manager input (stable `release-26.11`, follows nixpkgs)
+- [ ] Migrate stable to NixOS 26.11: pins flipped, gates green (2026-12-06); switch and live-check every session pending
 - [✓] Configure home-manager-unstable input (follows nixpkgs-unstable)
 - [✓] Configure nix-flatpak input
 - [✓] Configure gitway input (`github:Spacecraft-Software/Gitway`, tracks `main`; threaded via `specialArgs` / `extraSpecialArgs`)
@@ -277,7 +278,7 @@ This document tracks the implementation status of the Bravais NixOS distribution
 - [✓] Install Rust toolchain (rustup, cargo, cargo-update)
 - [✓] Install build tools (just, sad, pueue, tokei)
 - [✓] Install environment tools (lorri, dotter)
-- [✓] Install Cloud CLIs (google-cloud-sdk, azure-cli, awscli)
+- [✓] Install Cloud CLIs (google-cloud-sdk, azure-cli, awscli2)
 - [✓] Install languages (JDK, PHP, Guile + guile-json)
 - [✓] Install Ada toolchain (gnat16 — GNAT/GCC 16 Ada compiler)
 - [✓] Install C/C++ toolchain & libraries (gcc, webkitgtk_4_1 + webkitgtk_6_0, both ABIs in parallel)

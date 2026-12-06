@@ -81,7 +81,8 @@ in
         # separate state — this one ~/.config/VSCodium + ~/.vscode-oss, the
         # Flatpak ~/.var/app/com.vscodium.codium — and both launchers are
         # named "VSCodium"; the Flatpak's desktop id is com.vscodium.codium.
-        # Unstable: stable 26.05 trails upstream by ten monthly releases.
+        # Unstable: VSCodium ships monthly and stable falls behind between
+        # releases (ten releases behind on 26.05; level at the 26.11 branch-off).
         (withKeyring [ "codium" ] unstablePkgs.vscodium-fhs) # TypeScript/Electron — VS Code without MS telemetry
 
         # Antigravity 2.0 Desktop app — the standalone, agent-orchestration

@@ -3,12 +3,12 @@
   description = "Bravais — A Steelbore OS NixOS Distribution";
 
   inputs = {
-    # Core (Stable — 26.05)
-    nixpkgs.url = "github:nixos/nixpkgs/nixos-26.05";
+    # Core (Stable — 26.11)
+    nixpkgs.url = "github:nixos/nixpkgs/nixos-26.11";
 
     # Home Manager (Stable)
     home-manager = {
-      url = "github:nix-community/home-manager/release-26.05";
+      url = "github:nix-community/home-manager/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -476,8 +476,8 @@
 
       # Versions are stated here rather than defaulted, because androidenv
       # resolves them against a pinned repo.json and fails on anything absent.
-      # Measured against this nixpkgs (26.05): platform API levels 27-36 exist
-      # and 37 does NOT, despite repo.json's `latest.platforms = 37.0` — that
+      # Measured against this nixpkgs (26.11): platform API levels 27-36 exist
+      # and 37 does NOT, despite repo.json's `latest.platforms = 37.2` — that
       # field is a package revision, not an API level. Verify before bumping:
       #   nix eval --raw .#nixosConfigurations.steelbore-thinkpad.pkgs.path
       #   then read pkgs/development/mobile/androidenv/repo.json
@@ -531,7 +531,7 @@
       #         nixos-rebuild switch --flake .#steelbore-thinkpad-unstable
       #
       #   host    — a machine path from `hosts` above
-      #   channel — "stable" (26.05) or "unstable" (rolling)
+      #   channel — "stable" (26.11) or "unstable" (rolling)
       #   palette — a Steelbore palette slug (see `defaultPalette` above).
       #             Per-machine override; the family default covers every
       #             machine that does not ask for something else.
