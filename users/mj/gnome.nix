@@ -45,13 +45,16 @@ let
   # A PaperWM key list. `none` clears an action whose default sits on a
   # shared key; GNOME and PaperWM read `as` for every binding.
   keys = list: if list == [ ] then lib.hm.gvariant.mkEmptyArray lib.hm.gvariant.type.string else list;
-  # Tray, clipboard history and workspace buttons (modules/desktops/gnome.nix).
+  # Tray, clipboard history, workspace buttons, the ISO clock and the cpu/ram
+  # monitor (modules/desktops/gnome.nix).
   parityUuids = map (e: e.extensionUuid) (
     with pkgs.gnomeExtensions;
     [
       appindicator
       clipboard-indicator
       space-bar
+      panel-date-format
+      resource-monitor
     ]
   );
 
@@ -187,6 +190,21 @@ in
   '';
 
   dconf.settings = {
+    # The bar, as every session draws it (docs/keybindings.md, "Bars"): the
+    # clock in ISO 8601 with seconds, and the monitors cpu and ram only.
+    # GNOME's clock ticks once a minute unless clock-show-seconds is on, and
+    # panel-date-format redraws on that tick, so the seconds need both.
+    "org/gnome/desktop/interface".clock-show-seconds = true;
+    "org/gnome/shell/extensions/panel-date-format".format = "%Y-%m-%d %H:%M:%S";
+    # Resource Monitor's network readings off; cpu and ram (its defaults)
+    # stay. The battery is GNOME's own, in the system menu at the end.
+    "org/gnome/shell/extensions/resource-monitor" = {
+      cpustatus = true;
+      ramstatus = true;
+      netethstatus = false;
+      netwlanstatus = false;
+    };
+
     "org/gnome/settings-daemon/plugins/media-keys" = {
       # ── Super+D → search, as Mod+D is the launcher everywhere else. This is
       # Settings › Keyboard › Shortcuts › Launchers › Search:

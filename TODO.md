@@ -253,6 +253,7 @@ This document tracks the implementation status of the Bravais NixOS distribution
 - [✓] Install KDE terminals (Konsole, Yakuake)
 - [✓] Install other terminals (Foot, XTerm, XFCE4 Terminal, Termius, COSMIC Term)
 - [✓] Drop-down WezTerm on Super+` in GNOME, Plasma, Niri, LeftWM and Margo (`lib/dropdown-terminal.nix`, `modules/desktops/dropdown-terminal.nix`)
+- [✓] One bar layout in every session: emblem, banner and workspaces left, ISO clock centred, cpu/ram → tray → layout → indicators → battery right (`docs/keybindings.md`, Bars)
 - [✓] Super+` drop-down toggle on COSMIC: `steelbore-cosmic-dropdown` minimizes, pins and focuses it over `zcosmic_toplevel_manager_v1` (`pkgs/steelbore-cosmic-unmax`); COSMIC still chooses where it shows
 - [✓] Theme every installed terminal from `lib/terminal-theme.nix` (system-level `/etc/` configs where the format allows; Rio at user level, GNOME Console/Ptyxis via dconf)
 

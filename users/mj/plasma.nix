@@ -84,6 +84,12 @@ let
   # no companion customDateFormat.
   use24hFormat = "2";
   dateFormat = "isoDate";
+  # showSeconds: 0 = never, 1 = tooltip only, 2 = always. Seconds on, as the
+  # eww, GNOME and COSMIC clocks show them.
+  showSeconds = "2";
+  # dateDisplayFormat: 0 = adaptive, 1 = beside the time, 2 = below it. One
+  # line, like every other bar's clock.
+  dateDisplayFormat = "1";
 
   # Every KDE colour scheme the Theme repository ships, installed under the
   # display name KDE looks schemes up by (`Steelbore Blue.colors`), so System
@@ -342,6 +348,40 @@ in
     ''
   );
 
+  # kdeglobals is shared with COSMIC, whose settings daemon writes its own
+  # scheme there (ColorScheme=CosmicDark and every [Colors:*] group) at each
+  # COSMIC login, so the scheme set above was gone by the next Plasma login
+  # and the panel came up in someone else's colours. Plasma sources
+  # ~/.config/plasma-workspace/env/*.sh at the start of every session, X11
+  # and Wayland alike, before plasmashell reads the file: re-apply the scheme
+  # there whenever another desktop has replaced it. plasma-apply-colorscheme
+  # does nothing when kdeglobals already names the scheme, which is also why
+  # this is skipped then. offscreen: no display server is up yet.
+  xdg.configFile."plasma-workspace/env/steelbore-colorscheme.sh" =
+    lib.mkIf (themeAssets.kde != null)
+      {
+        text = ''
+          # SPDX-License-Identifier: GPL-3.0-or-later
+          # Re-applies the Steelbore colour scheme if another desktop replaced it
+          # (users/mj/plasma.nix). Sourced by startplasma, so POSIX and no exit.
+          if [ "$(${kreadconfig} --file kdeglobals --group General --key ColorScheme)" != ${lib.escapeShellArg themeAssets.name} ]; then
+            QT_QPA_PLATFORM=offscreen \
+              ${lib.getExe' pkgs.kdePackages.plasma-workspace "plasma-apply-colorscheme"} \
+              ${lib.escapeShellArg themeAssets.name} >/dev/null 2>&1 || true
+          fi
+        '';
+      };
+
+  # The Plasma style: "default" (Breeze) draws the panel and its popups from
+  # the colour scheme, so the panel is the palette's background like every
+  # other bar. "breeze-dark" carries fixed colours of its own and ignored the
+  # scheme, which left the panel Breeze grey. plasmarc, like kdeglobals, is
+  # Plasma's to rewrite, hence kwriteconfig6; plasmashell reads it at start.
+  home.activation.plasmaStyle = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/plasmarc" \
+      --group Theme --key name default
+  '';
+
   # ═══════════════════════════════════════════════════════════════════════════
   # Keyboard layout switching: Ctrl+Space OR Meta+Space
   # ═══════════════════════════════════════════════════════════════════════════
@@ -592,6 +632,14 @@ in
         $DRY_RUN_CMD ${kwriteconfig} --file "$rc" $groupArgs \
           --group Configuration --group Appearance \
           --key showDate true
+        # shellcheck disable=SC2086
+        $DRY_RUN_CMD ${kwriteconfig} --file "$rc" $groupArgs \
+          --group Configuration --group Appearance \
+          --key showSeconds ${showSeconds}
+        # shellcheck disable=SC2086
+        $DRY_RUN_CMD ${kwriteconfig} --file "$rc" $groupArgs \
+          --group Configuration --group Appearance \
+          --key dateDisplayFormat ${dateDisplayFormat}
       done
     fi
   '';
@@ -625,6 +673,104 @@ in
           --group PlasmaViews --group "Panel $panel" --key panelOpacity 1
         $DRY_RUN_CMD ${kwriteconfig} --file "$shellrc" \
           --group PlasmaViews --group "Panel $panel" --group Defaults --key thickness 32
+      done
+    fi
+  '';
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  # Centred clock, and the monitors the other bars show
+  # ═══════════════════════════════════════════════════════════════════════════
+  # Every other bar centres its clock. A Plasma panel centres a widget that
+  # sits between two flexible spacers, so a spacer is added on whichever side
+  # of the clock lacks one. The new applet takes the next free applet id in
+  # appletsrc and is inserted into the panel's AppletOrder; with spacers
+  # already on both sides nothing is written, so a rebuild changes nothing.
+  #
+  # KVitals (the cpu/ram monitor installed from the KDE store, not by Nix)
+  # keeps its panel metrics in the `pinnedMetrics` of each JSON profile. They
+  # are cut to cpu and ram, the monitors the eww, GNOME and COSMIC bars show;
+  # the battery has its own applet after the tray, as on those bars, and
+  # temperature and network speed are left to the KVitals popup. Edited with
+  # jaq so every other profile setting stays the user's.
+  #
+  # plasmashell reads both at the next
+  # `systemctl --user restart plasma-plasmashell.service` or login.
+  home.activation.plasmaPanelLayout = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    rc="${config.xdg.configHome}/plasma-org.kde.plasma.desktop-appletsrc"
+    if [ -f "$rc" ]; then
+      stbPlugin() {
+        ${kreadconfig} --file "$rc" --group Containments --group "$1" \
+          --group Applets --group "$2" --key plugin
+      }
+      ${pkgs.gawk}/bin/awk '
+        /^\[Containments\]\[[0-9]+\]\[Applets\]\[[0-9]+\]$/ {
+          split($0, p, /\]\[/); c = p[2]; a = p[4]; gsub(/[^0-9]/, "", a); next
+        }
+        /^\[/ { c = ""; a = "" }
+        /^plugin=org\.kde\.plasma\.digitalclock$/ && c != "" { print c, a }
+      ' "$rc" | while read -r cont clock; do
+        order=$(${kreadconfig} --file "$rc" --group Containments --group "$cont" \
+          --group General --key AppletOrder)
+        [ -n "$order" ] || continue
+        IFS=";" read -r -a ids <<< "$order"
+        pos=-1
+        for i in "''${!ids[@]}"; do
+          [ "''${ids[$i]}" = "$clock" ] && pos=$i
+        done
+        [ "$pos" -ge 0 ] || continue
+        changed=0
+        newIds=()
+        for i in "''${!ids[@]}"; do
+          if [ "$i" -eq "$pos" ]; then
+            for side in before after; do
+              if [ "$side" = before ]; then j=$((pos - 1)); else j=$((pos + 1)); fi
+              if [ "$j" -ge 0 ] && [ "$j" -lt "''${#ids[@]}" ] \
+                && [ "$(stbPlugin "$cont" "''${ids[$j]}")" = org.kde.plasma.panelspacer ]; then
+                [ "$side" = before ] || newIds+=("$clock")
+                continue
+              fi
+              next=$(( $(${lib.getExe pkgs.gnugrep} -oE '\[Applets\]\[[0-9]+\]' "$rc" \
+                | ${lib.getExe pkgs.gnugrep} -oE '[0-9]+' | sort -n | tail -n 1) + 1 ))
+              $DRY_RUN_CMD ${kwriteconfig} --file "$rc" --group Containments --group "$cont" \
+                --group Applets --group "$next" --key plugin org.kde.plasma.panelspacer
+              $DRY_RUN_CMD ${kwriteconfig} --file "$rc" --group Containments --group "$cont" \
+                --group Applets --group "$next" --key immutability 1
+              if [ "$side" = before ]; then
+                newIds+=("$next")
+              else
+                newIds+=("$clock" "$next")
+              fi
+              changed=1
+            done
+          else
+            newIds+=("''${ids[$i]}")
+          fi
+        done
+        if [ "$changed" = 1 ]; then
+          newOrder=$(IFS=";"; printf '%s' "''${newIds[*]}")
+          $DRY_RUN_CMD ${kwriteconfig} --file "$rc" --group Containments --group "$cont" \
+            --group General --key AppletOrder "$newOrder"
+        fi
+      done
+
+      ${pkgs.gawk}/bin/awk '
+        /^\[Containments\]\[[0-9]+\]\[Applets\]\[[0-9]+\]$/ {
+          split($0, p, /\]\[/); c = p[2]; a = p[4]; gsub(/[^0-9]/, "", a); next
+        }
+        /^\[/ { c = ""; a = "" }
+        /^plugin=org\.kde\.plasma\.kvitals$/ && c != "" { print c, a }
+      ' "$rc" | while read -r cont applet; do
+        profiles=$(${kreadconfig} --file "$rc" --group Containments --group "$cont" \
+          --group Applets --group "$applet" --group Configuration --group General \
+          --key profileList)
+        [ -n "$profiles" ] || continue
+        trimmed=$(printf '%s' "$profiles" | ${lib.getExe pkgs.jaq} -c \
+          '.profiles |= map(.data.pinnedMetrics = "cpu/usage,ram/percentage")') || continue
+        if [ "$trimmed" != "$profiles" ]; then
+          $DRY_RUN_CMD ${kwriteconfig} --file "$rc" --group Containments --group "$cont" \
+            --group Applets --group "$applet" --group Configuration --group General \
+            --key profileList "$trimmed"
+        fi
       done
     fi
   '';

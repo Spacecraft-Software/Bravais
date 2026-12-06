@@ -856,6 +856,8 @@ no module.
 
 ### 6.5 Status-Bar Hardware Indicators (`pkgs/steelbore-beacon`)
 
+**One bar layout in every session:** emblem, banner and workspaces on the left, the clock (`%Y-%m-%d %H:%M:%S`) centred, and on the right cpu and ram, the tray, the keyboard layout (`us`/`ar`), the radio, audio and backlight indicators, and the battery last. The eww bars (LeftWM, Niri, Margo), Plasma's panel, GNOME's top bar and COSMIC's panel are each set to it; [`docs/keybindings.md`](docs/keybindings.md), *Bars*, lists where and the two exceptions.
+
 The eww bar carries live **audio**, **microphone**, **backlight** and
 **lock-key** indicators from one daemon, **steelbore-beacon** (Rust,
 GPL-3.0-or-later), emitting JSON lines that both bars (Niri's and LeftWM's)
@@ -1094,7 +1096,7 @@ Margo's top-left hot corner opens the overview (`hot_corner_top_left = toggle_ov
 
 On the stable channel (GNOME 50), only extensions whose `metadata.json` lists that release are installed: GNOME refuses to load any other. The unstable channel (GNOME 51) is not held to this yet — toggler, vim-alt-tab, warp-toggle, resource-monitor and start-overlay-in-application-view still declare 50 at most there. forge, launcher, open-bar, wayland-or-x11, window-gestures and window-title-is-back were removed on 2026-12-03 for declaring GNOME 49 at most.
 
-Installed is not enabled: GNOME loads only the UUIDs in `org.gnome.shell enabled-extensions`, which Extension Manager edits. Bravais enables six itself — start-overlay-in-application-view, paperwm, steelbore-gnome-banner, and the parity set appindicator (a tray, as the eww bars, Plasma and COSMIC have), clipboard-indicator (history on Super+Ctrl+V, as Plasma's Klipper) and space-bar (numbered workspace buttons; its own keys are cleared, as they collide with GNOME's) — by appending their UUIDs to that list on activation (`users/mj/gnome.nix`), so the rest of the list stays the user's. The banner extension puts the identity `logo` and `banner` right of Activities, built from `lib/identity.nix` with `shell-version` taken from the pinned gnome-shell.
+Installed is not enabled: GNOME loads only the UUIDs in `org.gnome.shell enabled-extensions`, which Extension Manager edits. Bravais enables eight itself — start-overlay-in-application-view, paperwm, steelbore-gnome-banner, and the parity set appindicator (a tray, as the eww bars, Plasma and COSMIC have), clipboard-indicator (history on Super+Ctrl+V, as Plasma's Klipper), space-bar (numbered workspace buttons; its own keys are cleared, as they collide with GNOME's), panel-date-format (the ISO 8601 clock every bar shows) and resource-monitor (cpu and ram, network off) — by appending their UUIDs to that list on activation (`users/mj/gnome.nix`), so the rest of the list stays the user's. The banner extension puts the identity `logo` and `banner` right of Activities, built from `lib/identity.nix` with `shell-version` taken from the pinned gnome-shell.
 
 **Phone integration:** GSConnect is installed with the GNOME extensions, and
 `programs.kdeconnect` opens TCP/UDP 1714–1764. Enable GSConnect in Extension
