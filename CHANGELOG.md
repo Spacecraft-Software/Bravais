@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A power button at the end of every bar.** The eww bars (Niri, Margo,
   LeftWM) end with a power glyph that offers lock, log out, suspend,
   restart and power off in rofi (`steelbore-power-menu`); Plasma's panel
-  gains the Lock/Logout applet, set to open the Leave screen. COSMIC's
+  gains the Lock/Logout applet: lock, and the Leave screen. COSMIC's
   power applet and GNOME's system menu already sat in that place.
 
 - **The emblem and banner open the app menu on every bar,** as Kickoff's
@@ -177,7 +177,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   gap from its value (cpu, ram, network, battery included) and every item
   is the same distance from the next, so the battery no longer stands
   apart from the backlight and the network arrows no longer touch their
-  digits. Both eww bars match.
+  digits. The network rate uses the download-network and upload-network
+  icons. Both eww bars match.
 
 - **The stable channel is now NixOS 26.11 (Aldebaran).** `nixpkgs` follows
   `nixos-26.11` and Home Manager `release-26.11`; GNOME moves to 51, with

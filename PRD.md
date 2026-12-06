@@ -876,7 +876,7 @@ no module.
 | 12 | Right | Audio | Output volume, then microphone; red while muted |
 | 13 | Right | Backlight | Brightness % |
 | 14 | Right | Battery | Charge %; warning at 30 %, error at 15 % |
-| 15 | Right | Power | Always last. Lock, log out, suspend, restart, power off: `steelbore-power-menu` (rofi) on the eww bars, the Leave screen on Plasma (Lock/Logout applet), the system menu on GNOME, the power applet on COSMIC |
+| 15 | Right | Power | Always last. Lock, log out, suspend, restart, power off: `steelbore-power-menu` (rofi) on the eww bars, lock and the Leave screen on Plasma (Lock/Logout applet), the system menu on GNOME, the power applet on COSMIC |
 
 Items 5–7 come from the system monitor each desktop already carries: KVitals on Plasma, Resource Monitor on GNOME and minimon on COSMIC. On those desktops items 10–14 sit in the shell's own status area or system menu, which keeps its internal order; the bar places that area after the layout, then the battery and the power button. On the eww bars every icon sits 3 px from its value and items 10 px apart. A new bar item takes its place in this table before it is added to any session, and is added to every session ([`docs/keybindings.md`](docs/keybindings.md), *Bars*).
 

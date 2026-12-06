@@ -123,8 +123,8 @@ in
       (defpoll ram-icon :interval "3600s" "printf '\\xEE\\xBF\\x85'")
       (defpoll bat-icon :interval "3600s" "printf '\\xF3\\xB0\\x81\\xB9'")
       (defpoll power-icon :interval "3600s" "printf '\\xF3\\xB0\\x90\\xA5'")  ;; nf-md-power U+F0425
-      (defpoll net-down-icon :interval "3600s" "printf '\\xF3\\xB0\\x87\\x9A'")  ;; nf-md-download U+F01DA
-      (defpoll net-up-icon   :interval "3600s" "printf '\\xF3\\xB0\\x95\\x92'")  ;; nf-md-upload U+F0552
+      (defpoll net-down-icon :interval "3600s" "printf '\\xF3\\xB0\\x9B\\xB4'")  ;; nf-md-download_network U+F06F4
+      (defpoll net-up-icon   :interval "3600s" "printf '\\xF3\\xB0\\x9B\\xB6'")  ;; nf-md-upload_network U+F06F6
 
       ;; Hardware state — one event-driven feed. `steelbore-beacon`
       ;; (pkgs/steelbore-beacon) blocks on three kernel event sources — the
@@ -192,7 +192,8 @@ in
             ;; (whose comment below explains why a literal space cannot do it).
             ;; oct-cpu and fa-memory overflow their 600-unit advance by 400
             ;; and 438 (5.2/5.7 px at 13 px), which .metric-icon-wide pays
-            ;; back; md-download, md-upload and md-battery fit theirs. The
+            ;; back; md-download_network and md-upload_network overflow by
+            ;; 232 (3 px), paid back by .metric-icon-net; md-battery fits. The
             ;; visible icon-to-digit gap is then ~4 px on every item.
             (eventbox :onclick "setsid -f wezterm start -- btm"
               (box :orientation "h" :spacing 3 :space-evenly false
@@ -207,10 +208,10 @@ in
             (eventbox :onclick "setsid -f wezterm start -- btm"
               (box :orientation "h" :spacing 10 :space-evenly false
                 (box :orientation "h" :spacing 3 :space-evenly false
-                  (label :class "metric" :text net-down-icon)
+                  (label :class "metric metric-icon-net" :text net-down-icon)
                   (label :class "metric" :text {${netRate "NET_DOWN"}}))
                 (box :orientation "h" :spacing 3 :space-evenly false
-                  (label :class "metric" :text net-up-icon)
+                  (label :class "metric metric-icon-net" :text net-up-icon)
                   (label :class "metric" :text {${netRate "NET_UP"}}))))
             ;; System tray. eww's `systray` is its own StatusNotifierItem
             ;; host *and* watcher (Rust, no extra daemon), so Bitwarden,
@@ -336,6 +337,8 @@ in
       .tray { margin-left: 8px; }
       // oct-cpu / fa-memory ink overflow (see the widget comment).
       .metric-icon-wide { margin-right: 6px; }
+      // md-download_network / md-upload_network overflow by 232 (3 px).
+      .metric-icon-net { margin-right: 3px; }
       .metric      { color: $success; }  // normal
       .metric-warn { color: $warning; }  // >=75% cpu/ram, <=30% battery
       .metric-crit { color: $error; }     // >=90% cpu/ram, <=15% battery

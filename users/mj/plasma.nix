@@ -780,9 +780,9 @@ in
   # ═══════════════════════════════════════════════════════════════════════════
   # Every bar ends with a power button right of the battery (PRD §6.5, "Bar
   # item order"): COSMIC's own, GNOME's system menu, the eww bars' glyph.
-  # Plasma's is the stock Lock/Logout applet cut to its one "logout screen"
-  # action (lock off; the rest of its actions are off by default), so it is
-  # one button opening the Leave screen: log out, restart, shut down, sleep.
+  # Plasma's is the stock Lock/Logout applet with two actions: lock, and the
+  # Leave screen (log out, restart, shut down, sleep). The rest of its actions
+  # are off by default.
   #
   # Added to the panel that holds the clock when that panel has none, right
   # after the battery applet (or at the end, without one), taking the next
@@ -835,7 +835,7 @@ in
         fi
         $DRY_RUN_CMD ${kwriteconfig} --file "$rc" --group Containments --group "$cont" \
           --group Applets --group "$power" --group Configuration --group General \
-          --key show_lockScreen false
+          --key show_lockScreen true
         $DRY_RUN_CMD ${kwriteconfig} --file "$rc" --group Containments --group "$cont" \
           --group Applets --group "$power" --group Configuration --group General \
           --key show_requestLogoutScreen true

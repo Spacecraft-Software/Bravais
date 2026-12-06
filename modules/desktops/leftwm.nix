@@ -767,8 +767,8 @@
           (defpoll ram-icon :interval "3600s" "printf '\\xEE\\xBF\\x85'")
           (defpoll bat-icon :interval "3600s" "printf '\\xF3\\xB0\\x81\\xB9'")
           (defpoll power-icon :interval "3600s" "printf '\\xF3\\xB0\\x90\\xA5'")  ;; nf-md-power U+F0425
-          (defpoll net-down-icon :interval "3600s" "printf '\\xF3\\xB0\\x87\\x9A'")  ;; nf-md-download U+F01DA
-          (defpoll net-up-icon   :interval "3600s" "printf '\\xF3\\xB0\\x95\\x92'")  ;; nf-md-upload U+F0552
+          (defpoll net-down-icon :interval "3600s" "printf '\\xF3\\xB0\\x9B\\xB4'")  ;; nf-md-download_network U+F06F4
+          (defpoll net-up-icon   :interval "3600s" "printf '\\xF3\\xB0\\x9B\\xB6'")  ;; nf-md-upload_network U+F06F6
 
           ;; LeftWM IPC — event-driven workspace and window-title updates via
           ;; `leftwm-state`, which streams JSON from LeftWM's Unix domain socket
@@ -862,10 +862,10 @@
                 (button :onclick "setsid -f wezterm start -- btm"
                   (box :orientation "h" :spacing 10 :space-evenly false
                     (box :orientation "h" :spacing 3 :space-evenly false
-                      (label :class "metric" :text net-down-icon)
+                      (label :class "metric metric-icon-net" :text net-down-icon)
                       (label :class "metric" :text {${netRate "NET_DOWN"}}))
                     (box :orientation "h" :spacing 3 :space-evenly false
-                      (label :class "metric" :text net-up-icon)
+                      (label :class "metric metric-icon-net" :text net-up-icon)
                       (label :class "metric" :text {${netRate "NET_UP"}}))))
                 ;; System tray — SNI/D-Bus protocol. Works natively on X11
                 ;; (LeftWM); known issues on Wayland (not used here).
@@ -1001,6 +1001,8 @@
           .tray { margin-left: 8px; }
           // oct-cpu / fa-memory ink overflow (users/mj/eww.nix explains).
           .metric-icon-wide { margin-right: 6px; }
+          // md-download_network / md-upload_network overflow by 232 (3 px).
+          .metric-icon-net { margin-right: 3px; }
           .clock  { color: $info; }
           .metrics { padding-right: 12px; }
           .metric      { color: $success; }  // normal
