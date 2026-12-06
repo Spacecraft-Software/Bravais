@@ -252,6 +252,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The drop-down terminal fills the top of the screen on Plasma Wayland.**
+  The first time Super+` opened it, it came up small in the corner at
+  WezTerm's own size, because WezTerm's first frame undid the resize; it is
+  now put back to the full width and top half. Plasma X11 was unaffected.
+
 - **The Steelbore OS banner shows on COSMIC's panel.** The applet was listed
   in Settings › Desktop › Panel › Applets but crashed at every login, asking
   the panel for a window of unlimited height, so nothing appeared. It now
