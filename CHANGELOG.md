@@ -276,6 +276,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`rebuild -b <branch>` after the PR merged builds `main` instead of
+  stopping.** GitHub deletes a pull request's branch when it is merged, so
+  re-running a PR-test command from your history used to stop with
+  "origin has no branch". The rebuild now asks GitHub what became of the
+  branch: merged, it builds `main` (where that work now is) and says which
+  pull request merged it; closed without merging, or never pushed, it still
+  stops, and says which.
+
 - **The Steelbore OS title is no longer cut off on the Niri and Margo bar.**
   It sat flush against the screen edge.
 
