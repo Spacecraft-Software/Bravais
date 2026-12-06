@@ -5,15 +5,17 @@
   lib,
   pkgs,
   adguardSrc,
+  rqbitSrc,
   ...
 }:
 
 let
-  # AdGuard CLI and its GTK front end, from their flake inputs; neither is in
-  # nixpkgs.
-  adguardPkgs = import ../../pkgs {
+  # Packages from flake inputs that nixpkgs lacks: AdGuard CLI and its GTK
+  # front end, and rqbit's desktop app.
+  inputPkgs = import ../../pkgs {
     inherit pkgs;
     adguard = adguardSrc;
+    rqbit = rqbitSrc;
   };
 in
 {
@@ -53,6 +55,7 @@ in
       sniffnet # Rust — Network monitor
       mullvad-vpn # Rust — VPN client
       rqbit # Rust — BitTorrent client (CLI + web UI)
+      inputPkgs.rqbit-desktop # Rust — rqbit's desktop app (Tauri; pkgs/rqbit-desktop)
 
       # Download Managers
       aria2
@@ -70,8 +73,8 @@ in
       dnsmasq
       atftp
       adguardhome
-      adguardPkgs.adguard-cli # Closed source — AdGuard ad blocker, filtering proxy (pkgs/adguard-cli)
-      adguardPkgs.adguard-ui # Rust — GTK 4 front end for AdGuard CLI (pkgs/adguard-ui)
+      inputPkgs.adguard-cli # Closed source — AdGuard ad blocker, filtering proxy (pkgs/adguard-cli)
+      inputPkgs.adguard-ui # Rust — GTK 4 front end for AdGuard CLI (pkgs/adguard-ui)
     ];
   };
 }

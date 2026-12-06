@@ -39,6 +39,13 @@
     branding.url = "github:Spacecraft-Software/Branding";
     branding.flake = false;
 
+    # rqbit — the BitTorrent client's Tauri desktop app, built from source
+    # (pkgs/rqbit-desktop; nixpkgs ships only the CLI). Non-flake, pinned to a
+    # release tag so `nix flake update` leaves it alone: a new release is a
+    # one-word edit of the tag here, then `nix flake update rqbit`.
+    rqbit.url = "github:ikatson/rqbit/v9.1.0";
+    rqbit.flake = false;
+
     # AdGuard CLI — AdGuard's ad blocker as a local filtering proxy
     # (pkgs/adguard-cli). Closed source: the repo holds only releases, so the
     # input is the static x86-64 release tarball itself. Its version is read
@@ -199,6 +206,7 @@
       branding,
       adguard-cli,
       adguard-ui,
+      rqbit,
       escapepod,
       construct,
       theme,
@@ -561,6 +569,7 @@
               cli = adguard-cli;
               ui = adguard-ui;
             };
+            rqbitSrc = rqbit;
           };
           modules = [
             # External modules
@@ -672,7 +681,7 @@
             inherit system;
             config.allowUnfree = true;
           };
-          inherit branding;
+          inherit branding rqbit;
           adguard = {
             cli = adguard-cli;
             ui = adguard-ui;

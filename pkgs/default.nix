@@ -8,12 +8,13 @@
 # steelbore-branding and steelbore-ksplash read it, so it is optional here:
 # the other call sites leave it out, and those two packages fail with a clear
 # message if they are built without it. `adguard` ({ cli, ui }, the two
-# AdGuard source inputs) is optional the same way: only adguard-cli and
-# adguard-ui read it.
+# AdGuard source inputs) and `rqbit` (the rqbit source) are optional the
+# same way: only the packages built from them read them.
 {
   pkgs,
   branding ? null,
   adguard ? null,
+  rqbit ? null,
 }:
 let
   # AdGuard CLI's input is a release tarball; its version is the one in the
@@ -49,6 +50,7 @@ in
   steelbore-cosmic-unmax = pkgs.callPackage ./steelbore-cosmic-unmax/package.nix { };
   steelbore-ksplash = pkgs.callPackage ./steelbore-ksplash/package.nix { brandingSrc = branding; };
   steelbore-branding = pkgs.callPackage ./steelbore-branding/package.nix { brandingSrc = branding; };
+  rqbit-desktop = pkgs.callPackage ./rqbit-desktop/package.nix { rqbitSrc = rqbit; };
   claude-desktop = pkgs.callPackage ./claude-desktop/package.nix { };
   chrome-remote-desktop = pkgs.callPackage ./chrome-remote-desktop/package.nix { };
   ollama = pkgs.callPackage ./ollama/package.nix { };

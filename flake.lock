@@ -466,8 +466,26 @@
         "nixpkgs-unstable": "nixpkgs-unstable",
         "pathfinder": "pathfinder",
         "rapg": "rapg",
+        "rqbit": "rqbit",
         "theme": "theme",
         "vacuum": "vacuum"
+      }
+    },
+    "rqbit": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1793293836,
+        "narHash": "sha256-qY40Yx+OyiwNP/pht0RFMJhgcFsKPz4rymUmANEJOBw=",
+        "owner": "ikatson",
+        "repo": "rqbit",
+        "rev": "4309d38769ef93f6ee4f01a1ab147009a197fa8f",
+        "type": "github"
+      },
+      "original": {
+        "owner": "ikatson",
+        "ref": "v9.1.0",
+        "repo": "rqbit",
+        "type": "github"
       }
     },
     "systems": {
