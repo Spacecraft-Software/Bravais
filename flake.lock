@@ -1,5 +1,35 @@
 {
   "nodes": {
+    "adguard-cli": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796151042,
+        "narHash": "sha256-2H4TJ5YfEJOH7M1hOZzd+nWm2Jew6mb0r/mN6jPzEnw=",
+        "type": "tarball",
+        "url": "https://github.com/AdguardTeam/AdGuardCLI/releases/download/v1.5.2/adguard-cli-1.5.2-linux-x86_64.tar.gz"
+      },
+      "original": {
+        "type": "tarball",
+        "url": "https://github.com/AdguardTeam/AdGuardCLI/releases/download/v1.5.2/adguard-cli-1.5.2-linux-x86_64.tar.gz"
+      }
+    },
+    "adguard-ui": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1795681802,
+        "narHash": "sha256-1YBpC6Npphn+WeS5IcBtIV6ztZm7EENN4xWIijL++N0=",
+        "owner": "dominik-najberg",
+        "repo": "AdGuard-UI-Linux",
+        "rev": "6586fad172a7e8bb5a00859c2c767ea35e40d468",
+        "type": "github"
+      },
+      "original": {
+        "owner": "dominik-najberg",
+        "ref": "v1.15.0",
+        "repo": "AdGuard-UI-Linux",
+        "type": "github"
+      }
+    },
     "antigravity-nix": {
       "inputs": {
         "flake-utils": "flake-utils",
@@ -417,6 +447,8 @@
     },
     "root": {
       "inputs": {
+        "adguard-cli": "adguard-cli",
+        "adguard-ui": "adguard-ui",
         "antigravity-nix": "antigravity-nix",
         "branding": "branding",
         "construct": "construct",

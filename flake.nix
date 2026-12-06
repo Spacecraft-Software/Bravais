@@ -39,6 +39,21 @@
     branding.url = "github:Spacecraft-Software/Branding";
     branding.flake = false;
 
+    # AdGuard CLI — AdGuard's ad blocker as a local filtering proxy
+    # (pkgs/adguard-cli). Closed source: the repo holds only releases, so the
+    # input is the static x86-64 release tarball itself. Its version is read
+    # from this URL (pkgs/default.nix): a new release is an edit of both
+    # version numbers here, then `nix flake update adguard-cli`.
+    adguard-cli.url = "https://github.com/AdguardTeam/AdGuardCLI/releases/download/v1.5.2/adguard-cli-1.5.2-linux-x86_64.tar.gz";
+    adguard-cli.flake = false;
+
+    # AdGuard UI — GTK 4 / libadwaita front end for AdGuard CLI, built from
+    # source (pkgs/adguard-ui). Pinned to a release tag so `nix flake update`
+    # leaves it alone: a new release is an edit of the tag, then
+    # `nix flake update adguard-ui`.
+    adguard-ui.url = "github:dominik-najberg/AdGuard-UI-Linux/v1.15.0";
+    adguard-ui.flake = false;
+
     # Escape Pod — side-button shortcuts below the compositor, replacing xremap.
     escapepod.url = "github:Spacecraft-Software/Escapepod";
     escapepod.inputs.nixpkgs.follows = "nixpkgs-unstable";
@@ -182,6 +197,8 @@
       gitway,
       gantry,
       branding,
+      adguard-cli,
+      adguard-ui,
       escapepod,
       construct,
       theme,
@@ -540,6 +557,10 @@
               pathfinder
               ;
             brandingSrc = branding;
+            adguardSrc = {
+              cli = adguard-cli;
+              ui = adguard-ui;
+            };
           };
           modules = [
             # External modules
@@ -652,6 +673,10 @@
             config.allowUnfree = true;
           };
           inherit branding;
+          adguard = {
+            cli = adguard-cli;
+            ui = adguard-ui;
+          };
         })
         // {
           # ── Theme registry ─────────────────────────────────────────────────

@@ -7,12 +7,26 @@
 # `branding` is the Spacecraft-Software/Branding source (flake input). Only
 # steelbore-branding and steelbore-ksplash read it, so it is optional here:
 # the other call sites leave it out, and those two packages fail with a clear
-# message if they are built without it.
+# message if they are built without it. `adguard` ({ cli, ui }, the two
+# AdGuard source inputs) is optional the same way: only adguard-cli and
+# adguard-ui read it.
 {
   pkgs,
   branding ? null,
+  adguard ? null,
 }:
 let
+  # AdGuard CLI's input is a release tarball; its version is the one in the
+  # URL flake.lock records, so flake.nix states it once.
+  adguardCliVersion =
+    let
+      url = (builtins.fromJSON (builtins.readFile ../flake.lock)).nodes.adguard-cli.original.url;
+    in
+    builtins.head (builtins.match ".*/adguard-cli-([^/]+)-linux-x86_64\\.tar\\.gz" url);
+  adguard-cli = pkgs.callPackage ./adguard-cli/package.nix {
+    adguardCliSrc = if adguard == null then null else adguard.cli;
+    version = adguardCliVersion;
+  };
   # Bound once so steelbore-plymouth builds with the same derivation the
   # flake exports, rather than a second callPackage of it.
   steelbore-quantize = pkgs.callPackage ./steelbore-quantize/package.nix { };
@@ -21,7 +35,11 @@ let
   };
 in
 {
-  inherit steelbore-quantize steelbore-plymouth;
+  inherit steelbore-quantize steelbore-plymouth adguard-cli;
+  adguard-ui = pkgs.callPackage ./adguard-ui/package.nix {
+    adguardUiSrc = if adguard == null then null else adguard.ui;
+    inherit adguard-cli;
+  };
   steelbore-audio-led = pkgs.callPackage ./steelbore-audio-led/package.nix { };
   steelbore-beacon = pkgs.callPackage ./steelbore-beacon/package.nix { };
   steelbore-cosmic-banner = pkgs.callPackage ./steelbore-cosmic-banner/package.nix { };

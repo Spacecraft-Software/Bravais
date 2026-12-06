@@ -11,6 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **AdGuard's ad blocker, with a desktop app.** `adguard-cli` filters ads,
+  trackers and malicious sites as a local proxy, and *AdGuard UI* in the
+  application menu gives it a GTK window and a tray icon. AdGuard CLI needs
+  an AdGuard licence (`adguard-cli activate`) after its trial. Neither is in
+  nixpkgs, so each comes from its own flake input; a new release is an edit
+  of its URL or tag in `flake.nix`. Their own update commands cannot replace
+  a copy in the Nix store; update them with a rebuild instead.
+
 - **Super+` toggles the drop-down terminal on COSMIC too.** The key opens
   the drop-down WezTerm, hides it when it has focus, and otherwise brings it
   to the workspace you are on, floating above the tiles, and focuses it.
