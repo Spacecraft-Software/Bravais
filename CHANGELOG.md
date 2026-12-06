@@ -11,6 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Every top bar shows the network rate again, beside cpu and ram.**
+  GNOME's Resource Monitor and COSMIC's minimon get back the network
+  readings the one-layout change switched off, and the Niri, Margo, LeftWM
+  and Plasma bars gain one: download and upload, counted on the wired and
+  wireless links only, so a VPN tunnel does not double the figure.
+
 - **Every desktop's top bar now has the same layout.** The emblem and
   workspaces are on the left, the clock is in the centre, and on the right
   come cpu and ram, then the tray, the keyboard layout, the radio, audio and

@@ -199,18 +199,21 @@ in
 
   dconf.settings = {
     # The bar, as every session draws it (docs/keybindings.md, "Bars"): the
-    # clock in ISO 8601 with seconds, and the monitors cpu and ram only.
+    # clock in ISO 8601 with seconds, and the monitors cpu, ram and network.
     # GNOME's clock ticks once a minute unless clock-show-seconds is on, and
     # panel-date-format redraws on that tick, so the seconds need both.
     "org/gnome/desktop/interface".clock-show-seconds = true;
     "org/gnome/shell/extensions/panel-date-format".format = "%Y-%m-%d %H:%M:%S";
-    # Resource Monitor's network readings off; cpu and ram (its defaults)
-    # stay. The battery is GNOME's own, in the system menu at the end.
+    # Resource Monitor at its defaults: cpu, ram and the wired and wireless
+    # network rates. Stated rather than left unset because dconf keeps a
+    # written value, so only an explicit `true` restores the network
+    # readings an earlier rebuild switched off. The battery is GNOME's own,
+    # in the system menu at the end.
     "org/gnome/shell/extensions/resource-monitor" = {
       cpustatus = true;
       ramstatus = true;
-      netethstatus = false;
-      netwlanstatus = false;
+      netethstatus = true;
+      netwlanstatus = true;
     };
 
     "org/gnome/settings-daemon/plugins/media-keys" = {

@@ -24,6 +24,8 @@ let
   # which is also how yuck reads a string. Kept identical to the LeftWM bar's
   # binding in modules/desktops/leftwm.nix (constraint #26: both bars in step).
   titleYuck = builtins.toJSON steelboreIdentity.banner;
+  # The network-rate expression, shared with the LeftWM bar.
+  netRate = import ../../lib/eww-net-rate.nix;
 
   # The emblem before the title, as the Plasma, GNOME and COSMIC panels show
   # it: the Branding repo's mark recoloured from the palette's `foreground`
@@ -120,6 +122,8 @@ in
       (defpoll cpu-icon :interval "3600s" "printf '\\xEF\\x92\\xBC'")
       (defpoll ram-icon :interval "3600s" "printf '\\xEE\\xBF\\x85'")
       (defpoll bat-icon :interval "3600s" "printf '\\xF3\\xB0\\x81\\xB9'")
+      (defpoll net-down-icon :interval "3600s" "printf '\\xF3\\xB0\\x87\\x9A'")  ;; nf-md-download U+F01DA
+      (defpoll net-up-icon   :interval "3600s" "printf '\\xF3\\xB0\\x95\\x92'")  ;; nf-md-upload U+F0552
 
       ;; Hardware state — one event-driven feed. `steelbore-beacon`
       ;; (pkgs/steelbore-beacon) blocks on three kernel event sources — the
@@ -181,6 +185,14 @@ in
               (label :class {cpu >= 90 ? "metric-crit" : cpu >= 75 ? "metric-warn" : "metric"} :text "''${cpu-icon} ''${cpu}%"))
             (eventbox :onclick "setsid -f wezterm start -- btm"
               (label :class {memory >= 90 ? "metric-crit" : memory >= 75 ? "metric-warn" : "metric"} :text "''${ram-icon} ''${memory}%"))
+            ;; Network, down then up, from lib/eww-net-rate.nix. A rate has no
+            ;; "too high", so no threshold colour. md-download/md-upload keep
+            ;; their ink inside the advance, so no space before the value
+            ;; (the battery label below explains the measurement).
+            (eventbox :onclick "setsid -f wezterm start -- btm"
+              (box :orientation "h" :spacing 6 :space-evenly false
+                (label :class "metric" :text {net-down-icon + ${netRate "NET_DOWN"}})
+                (label :class "metric" :text {net-up-icon + ${netRate "NET_UP"}})))
             ;; System tray. eww's `systray` is its own StatusNotifierItem
             ;; host *and* watcher (Rust, no extra daemon), so Bitwarden,
             ;; Claude Desktop and every other SNI app lands here under Niri
