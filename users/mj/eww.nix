@@ -235,17 +235,17 @@ in
               ;; XF86Audio keys' action), and the glyph flips with it.
               (eventbox :onclick "setsid -f wezterm start -- wiremix" :onrightclick "swayosd-client --output-volume mute-toggle"
                 (box :orientation "h" :spacing 3 :space-evenly false
-                  (label :class {beacon.muted ? "ind-muted" : "ind-live"}
+                  (label :class {beacon.muted ? "ind-muted ind-wide" : beacon.volume >= 66 ? "ind-live ind-wide" : "ind-live"}
                          :text {beacon.muted ? ico-vol-mute : beacon.volume >= 66 ? ico-vol-high : beacon.volume >= 33 ? ico-vol-med : ico-vol-low})
                   (label :class {beacon.muted ? "ind-muted" : "ind-live"} :text "''${beacon.volume}%")))
               (eventbox :onclick "setsid -f wezterm start -- wiremix" :onrightclick "sh -c 'wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle && swayosd-client --input-volume mute-toggle'"
                 (box :orientation "h" :spacing 3 :space-evenly false
-                  (label :class {beacon.mic_muted ? "ind-muted" : "ind-live"}
+                  (label :class {beacon.mic_muted ? "ind-muted ind-wide" : "ind-live"}
                          :text {beacon.mic_muted ? ico-mic-off : ico-mic-on})
                   (label :class {beacon.mic_muted ? "ind-muted" : "ind-live"} :text "''${beacon.mic}%")))
               ;; Display backlight.
               (box :orientation "h" :spacing 3 :space-evenly false
-                (label :class "ind-bright" :text ico-bright)
+                (label :class "ind-bright ind-bright-icon" :text ico-bright)
                 (label :class "ind-bright" :text "''${beacon.brightness}%")))
             ;; Battery last, as on every other panel. Drains, so low is bad;
             ;; "--" (no battery) stays neutral. It alone omits the literal
@@ -339,6 +339,13 @@ in
       .ind-live   { color: $success; }
       .ind-muted  { color: $error; }
       .ind-bright { color: $success; }  // matches .metric (cpu/ram/battery)
+      // Glyphs whose ink runs past their advance (fontTools, 13px JetBrainsMono
+      // Nerd Font): volume_high, volume_off and microphone_off by 150/1000 em
+      // (1.9px), brightness_5 by 342 (4.4px). Each icon label is pushed right by
+      // its overflow so the ink-to-digit gap is ~4px everywhere, like microphone
+      // and volume_medium, whose ink fits.
+      .ind-wide { margin-right: 2px; }
+      .ind-bright-icon { margin-right: 5px; }
       .ind-lock   { color: $warning; }
       // Separates the beacon cluster from the radio/network icons on its
       // left; the cpu label's own margin handles the right-hand side.

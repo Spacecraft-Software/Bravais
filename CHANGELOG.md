@@ -276,6 +276,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The bar's brightness icon no longer touches its percentage.** Its sun
+  glyph is drawn wider than the space the font gives it, so it ran into the
+  first digit; the loud-volume and muted icons were a little tight for the
+  same reason. Every icon now sits the same distance from its number, on
+  the Niri, Margo and LeftWM bars.
+
 - **`rebuild -b <branch>` after the PR merged builds `main` instead of
   stopping.** GitHub deletes a pull request's branch when it is merged, so
   re-running a PR-test command from your history used to stop with
