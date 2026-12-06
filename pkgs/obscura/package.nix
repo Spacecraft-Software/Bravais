@@ -28,6 +28,7 @@
   cmake,
   git,
   pkg-config,
+  zstd,
 }:
 
 let
@@ -76,6 +77,10 @@ rustPlatform.buildRustPackage (finalAttrs: {
   # Without this, the generic cmake hook tries to configure the source root and
   # fails before cargo ever runs.
   dontUseCmakeConfigure = true;
+
+  # NixOS 26.11's cargoSetupHook sets ZSTD_SYS_USE_PKG_CONFIG, so zstd-sys links
+  # the nixpkgs library through pkg-config instead of building its bundled copy.
+  buildInputs = [ zstd ];
 
   # A virtual workspace (no root package) rejects `--features` unless a package
   # is selected, so `-p` is load-bearing rather than an optimisation. This is

@@ -55,6 +55,7 @@
   nss,
   pango,
   systemd,
+  tpm2-tss,
   vulkan-loader,
   wayland,
   libx11,
@@ -121,6 +122,7 @@ stdenv.mkDerivation (finalAttrs: {
     pango
     (lib.getLib stdenv.cc.cc) # libstdc++ / libgcc_s
     systemd # libudev
+    tpm2-tss # libtss2-{esys,mu,tcti-device}: resources/native/remote-control-device
     wayland
     libx11
     libxcb
