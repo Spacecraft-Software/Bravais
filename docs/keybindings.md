@@ -80,12 +80,14 @@ Every session's top bar follows one layout, so moving between desktops
 doesn't move anything you look for:
 
 ```
-[emblem] STEELBORE OS :: BRAVAIS  [workspaces]   ·   clock   ·   cpu ram net · tray · layout · radios, audio, light · battery
+[emblem] STEELBORE OS :: BRAVAIS  [workspaces]   ·   clock   ·   cpu ram net · tray · layout · radios, audio, light · battery · power
 ```
 
 - **Clock:** `%Y-%m-%d %H:%M:%S`, centred. The eww bars add the UTC offset.
 - **Monitors:** cpu, ram and the network rate (down, up), at the head of the right side. The eww bars count only physical links (`lib/eww-net-rate.nix`).
 - **Layout:** the short code, `us` or `ar`. GNOME shows its own label for the input source (`en`), which has no setting.
+- **Emblem and banner:** one button opening the app menu — rofi on the eww bars, Kickoff on Plasma, the app grid on GNOME, the App Library on COSMIC.
+- **Power:** last on the right. The eww bars' glyph opens `steelbore-power-menu` (lock, log out, suspend, restart, power off, in rofi); Plasma's Lock/Logout applet opens its Leave screen; GNOME's system menu and COSMIC's power applet already sit there.
 
 | Session | Bar | Where it is set |
 |---|---|---|
@@ -106,10 +108,10 @@ so a left swipe goes to the next workspace on the right.
 
 | Gesture | Action | Where it comes from |
 |---|---|---|
-| 3-finger left/right | Next / previous workspace | Niri and GNOME under PaperWM (both scroll the column strip instead), Margo (`gesturebind`, `users/mj/margo.nix`) and Plasma Wayland (KWin) natively; Escape Pod on Plasma X11, LeftWM and COSMIC |
-| 3-finger up | Overview | GNOME natively (Activities) while PaperWM is off. Under PaperWM, an upward 3-finger swipe with the workspace preview closed still opens Activities; otherwise 3-finger vertical switches workspaces, as in Niri; Margo `gesturebind`; Plasma Wayland through the `steelbore-gestures` KWin script (`users/mj/plasma.nix`); Escape Pod (Super+W) on Plasma X11 and LeftWM. Niri has none (3-finger vertical switches workspaces) |
-| 4-finger up/down | Overview (Plasma: down is Grid View) | Niri, Plasma Wayland (KWin) and Margo natively; Escape Pod on Plasma X11 (Super+W / Super+G) and LeftWM (up only). COSMIC and GNOME have none |
-| 4-finger left/right | Next / previous workspace | COSMIC (`cosmic-comp` handles only 4 fingers) and Plasma Wayland (KWin) natively; Escape Pod on Plasma X11 and LeftWM |
+| 3-finger left/right | Next / previous workspace | Niri and GNOME under PaperWM (both scroll the column strip instead), Margo (`gesturebind`, `users/mj/margo.nix`) and Plasma Wayland (KWin) natively; Escape Pod on LeftWM and COSMIC |
+| 3-finger up | Overview | GNOME natively (Activities) while PaperWM is off. Under PaperWM, an upward 3-finger swipe with the workspace preview closed still opens Activities; otherwise 3-finger vertical switches workspaces, as in Niri; Margo `gesturebind`; Plasma Wayland through the `steelbore-gestures` KWin script (`users/mj/plasma.nix`); Escape Pod (Super+W) on LeftWM. Niri has none (3-finger vertical switches workspaces) |
+| 4-finger up/down | Overview (Plasma: down is Grid View) | Niri, Plasma Wayland (KWin) and Margo natively; Escape Pod on LeftWM (up only). COSMIC and GNOME have none |
+| 4-finger left/right | Next / previous workspace | COSMIC (`cosmic-comp` handles only 4 fingers) and Plasma Wayland (KWin) natively; Escape Pod on LeftWM |
 
 Niri's gestures are fixed in the compositor; that gap stays until it changes.
 
@@ -119,7 +121,7 @@ three-finger swipe, **Escape Pod** supplies them: the same session service
 that maps the side buttons reads the touchpad (read-only, never grabbed) and
 sends the shared keys (`modules/desktops/mouse-workspace-nav.nix`). Because
 the desktop still sees every swipe, the service picks a configuration per
-session — all swipes on Plasma X11 and LeftWM, three-finger left/right only
+session — all swipes on LeftWM, three-finger left/right only
 on COSMIC, none on GNOME or Plasma Wayland — so no swipe acts twice
 (constraint #57).
 

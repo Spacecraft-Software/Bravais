@@ -244,7 +244,7 @@ The largest single item is the 14.5 MiB uncompressed `kernel/x86/microcode/Genui
 
 tuigreet stamps every session found under `--sessions` with `XDG_SESSION_TYPE=wayland` (`crates/tuigreet/src/ipc.rs`, `wrap_session_command`); only `--xsessions` entries get `x11`. With `share/xsessions` listed under `--sessions`, Plasma X11 started believing it was on Wayland: `kcminit_startup`, `kded6`, `plasmashell`, `kactivitymanagerd` and the polkit agent each logged `Failed to create wl_display (No such file or directory)` (2026-10-07 23:44), and Orca exited with "Orca needs a usable display server, but the selected X11 or Wayland endpoint is unavailable" -- Electron derives `--ozone-platform` from `XDG_SESSION_TYPE`, and Orca checks that platform's endpoint before starting. Reproduced from a live X session: the same Orca launch fails with `XDG_SESSION_TYPE=wayland` and passes with `x11`. LeftWM had escaped only because `leftwm-xinitrc` re-exports `XDG_SESSION_TYPE=x11` itself.
 
-`modules/login/default.nix` therefore passes the X sessions directory to `--xsessions` together with `--no-xsession-wrapper`: every `Exec` there already runs `startx` (`start-leftwm`, `start-plasma-x11`), and tuigreet's default wrapper (`startx /usr/bin/env`) would start a second X server around it.
+`modules/login/default.nix` therefore passes the X sessions directory to `--xsessions` together with `--no-xsession-wrapper`: every `Exec` there already runs `startx` (`start-leftwm`; `start-plasma-x11` too until Plasma 6.8 dropped X11), and tuigreet's default wrapper (`startx /usr/bin/env`) would start a second X server around it.
 
 Since Gantry replaced tuigreet, the same rule holds in its terms: the X sessions stay under `share/xsessions`, which Gantry treats as X11, and `settings.general.xsession_wrapper = [ ]` keeps it from wrapping the `startx` already in each `Exec`.
 
@@ -361,14 +361,16 @@ unaffected.
 The unit's `ExecStartPost` waits up to 10 s for X to list
 `Escape Pod virtual keyboard <MainPID>` and otherwise fails the start, so
 `Restart=on-failure` makes the device again (five tries a minute). Keep the
-check while any X11 session (Plasma X11) can start the unit, and look in
+check: no session starts the unit on X11 since Plasma X11 was retired
+(Plasma 6.8 is Wayland-only), but the check costs nothing and the race
+returns with any new X11 session. Look in
 `Xorg.0.log`, not the unit's journal, when the buttons go dead on X11.
 LeftWM starts the same command from its theme hook without systemd and has
 no such retry.
 
 ### 57. Escape Pod's swipes go only to sessions whose desktop has none: a desktop sees every swipe
 
-Escape Pod reads the touchpad read-only and never grabs it (it must not: the touchpad has to go on moving the pointer, and the virtual pointer could not carry its multi-touch motion anyway). So the compositor receives every swipe as well. Where the desktop acts on a swipe itself -- GNOME (3 fingers), Plasma Wayland (3 and 4), COSMIC (4) -- a rule for the same swipe would act twice: two workspaces at once, or the overview opening and closing. `modules/desktops/mouse-workspace-nav.nix` therefore renders three configurations and the session unit picks one from `XDG_CURRENT_DESKTOP` and `XDG_SESSION_TYPE`: all swipes on Plasma X11 (KWin's gestures are Wayland-only), three-finger left/right only on COSMIC, none on GNOME and Plasma Wayland; LeftWM's theme hook uses the X11 one. A session the selector cannot place gets the side buttons alone. The `mouse-workspace-nav` flake check fails if the base configuration gains a gesture, or COSMIC's gains a four-finger or vertical one. Adding a desktop means deciding which swipes it lacks, not reusing a configuration.
+Escape Pod reads the touchpad read-only and never grabs it (it must not: the touchpad has to go on moving the pointer, and the virtual pointer could not carry its multi-touch motion anyway). So the compositor receives every swipe as well. Where the desktop acts on a swipe itself -- GNOME (3 fingers), Plasma Wayland (3 and 4), COSMIC (4) -- a rule for the same swipe would act twice: two workspaces at once, or the overview opening and closing. `modules/desktops/mouse-workspace-nav.nix` therefore renders three configurations and the session unit picks one from `XDG_CURRENT_DESKTOP` and `XDG_SESSION_TYPE`: all swipes on X11 (Plasma X11, the original target, was retired with Plasma 6.8), three-finger left/right only on COSMIC, none on GNOME and Plasma Wayland; LeftWM's theme hook uses the X11 one. A session the selector cannot place gets the side buttons alone. The `mouse-workspace-nav` flake check fails if the base configuration gains a gesture, or COSMIC's gains a four-finger or vertical one. Adding a desktop means deciding which swipes it lacks, not reusing a configuration.
 
 ### 58. Orca cannot register `orca-ide` itself, because appimage-run swallows `--appimage-extract`
 

@@ -11,6 +11,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A power button at the end of every bar.** The eww bars (Niri, Margo,
+  LeftWM) end with a power glyph that offers lock, log out, suspend,
+  restart and power off in rofi (`steelbore-power-menu`); Plasma's panel
+  gains the Lock/Logout applet, set to open the Leave screen. COSMIC's
+  power applet and GNOME's system menu already sat in that place.
+
+- **The emblem and banner open the app menu on every bar,** as Kickoff's
+  does on Plasma: rofi on the eww bars, the app grid on GNOME and the App
+  Library on COSMIC.
+
 - **Every top bar shows the network rate again, beside cpu and ram.**
   GNOME's Resource Monitor and COSMIC's minimon get back the network
   readings the one-layout change switched off, and the Niri, Margo, LeftWM
@@ -163,6 +173,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Even spacing on the eww bars.** Every icon now sits the same small
+  gap from its value (cpu, ram, network, battery included) and every item
+  is the same distance from the next, so the battery no longer stands
+  apart from the backlight and the network arrows no longer touch their
+  digits. Both eww bars match.
+
 - **The stable channel is now NixOS 26.11 (Aldebaran).** `nixpkgs` follows
   `nixos-26.11` and Home Manager `release-26.11`; GNOME moves to 51, with
   PaperWM 51 already in place. The AWS CLI is now v2 (v1 is deprecated), and
@@ -290,12 +306,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- **Plasma X11.** Plasma 6.8, in NixOS 26.11, ships only the Wayland
+  session and nixpkgs dropped KWin's X11 build, so the greeter entry
+  could no longer start. The `start-plasma-x11` launcher and its session
+  entries are gone; Plasma runs on Wayland, and LeftWM is the one X11
+  session. Escape Pod's all-swipes setup now serves LeftWM alone.
+
 - **Six GNOME extensions that cannot load on GNOME 50**: Forge, Launcher,
   Open Bar, Wayland or X11, Window Gestures and Window title is back. Each
   declares GNOME 49 at most, so GNOME refused them and Extension Manager
   flagged them with an error. Forge's key overrides went with it.
 
 ### Fixed
+
+- **The drop-down terminal works in LeftWM again.** LeftWM 0.5.5 starts a
+  scratchpad's program without a shell, so the whole command line was
+  taken as one program name; the program and its arguments are now given
+  apart (`lib/dropdown-terminal.nix`).
+
+- **No deprecation warning at every terminal start.** Nushell 0.116
+  deprecated `str downcase`; the two scripts that used it call
+  `str lowercase`.
+
+- **PaperWM loads on GNOME 51.** A copy of PaperWM installed by hand under
+  `~/.local/share/gnome-shell/extensions` (declaring GNOME 50 at most)
+  shadowed the system one, and GNOME refused it as incompatible. A local
+  copy of any extension Bravais installs is now moved aside, to
+  `extensions-shadowed/`, at activation.
 
 - **The bar's brightness icon no longer touches its percentage.** Its sun
   glyph is drawn wider than the space the font gives it, so it ran into the

@@ -30,8 +30,8 @@
     "UGREEN Receiver  Mouse"
     "UGREEN BLE Mouse"
   ];
-  # The touchpad, read (never grabbed) for swipes on Plasma X11, LeftWM and
-  # COSMIC; `escapepod device list` shows it with the status `swipes`.
+  # The touchpad, read (never grabbed) for swipes on LeftWM and COSMIC;
+  # `escapepod device list` shows it with the status `swipes`.
   steelbore.desktops.mouseWorkspaceNav.touchpadNames = [ "Elan Touchpad" ];
 
   # Remote access into this machine (headless X11 virtual session via LeftWM).

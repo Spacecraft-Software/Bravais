@@ -143,16 +143,10 @@ let
   xsetrootPkg = pkgs.xsetroot or pkgs.xorg.xsetroot;
   startxPath = "${xinitPkg}/bin:${xauthPkg}/bin:${xrdbPkg}/bin:${pkgs.util-linux}/bin";
 
-  # Pre-create the per-PID xauth file so xauth doesn't print
-  # "file ... does not exist" before startx generates it. bash's $$ is
-  # preserved across exec, so the touched file matches startx's PID.
-  # KWin handles a lone Super tap natively; nothing in the session starts
-  # xcape or another tap remapper (constraint #55).
-  start-plasma-x11 = pkgs.writeShellScriptBin "start-plasma-x11" ''
-    export PATH="${startxPath}:$PATH"
-    touch "$HOME/.serverauth.$$"
-    exec ${xinitPkg}/bin/startx ${pkgs.kdePackages.plasma-workspace}/bin/startplasma-x11 "$@"
-  '';
+  # Plasma X11 is gone: Plasma 6.8 (NixOS 26.11) ships only the Wayland
+  # session — plasma-workspace has no `startplasma-x11` and nixpkgs removed
+  # kwin-x11 as EOL upstream. Its startx entry is retired with it; Plasma
+  # (Wayland) is the KDE session.
 
   # LeftWM session — split into two scripts to avoid shell-quoting hell.
   #
@@ -310,13 +304,6 @@ let
     comment = "LeftWM tiling window manager (X11)";
   };
 
-  plasma-x11-xsession = mkXSession {
-    name = "Plasma X11";
-    sessionName = "plasma-x11-startx";
-    exec = "${start-plasma-x11}/bin/start-plasma-x11";
-    comment = "KDE Plasma 6 (X11, started via startx)";
-  };
-
   # Hide the upstream gnome-wayland.desktop alias — it's a duplicate of
   # gnome.desktop with only a different localized Name. Listed first in
   # sessionPackages so symlinkJoin's first-wins merge keeps our shadow.
@@ -340,27 +327,6 @@ let
         EOF
       '';
 
-  # Hide the upstream plasmax11.desktop — its Exec runs `startplasma-x11`
-  # directly without bringing up Xorg, so under greetd it crashes with
-  # "$DISPLAY is not set". Our plasma-x11-xsession (started via startx)
-  # is the working entry. Same first-wins symlinkJoin trick as the GNOME
-  # shadow above.
-  plasmax11-hidden =
-    pkgs.runCommand "plasmax11-hidden"
-      {
-        passthru.providedSessions = [ "plasmax11" ];
-      }
-      ''
-        mkdir -p $out/share/xsessions
-        cat > $out/share/xsessions/plasmax11.desktop <<EOF
-        [Desktop Entry]
-        Type=XSession
-        Name=Plasma (X11) (hidden)
-        NoDisplay=true
-        Hidden=true
-        Exec=true
-        EOF
-      '';
 in
 {
   # greetd display manager with Gantry (Spacecraft Software's greeter; it
@@ -387,8 +353,8 @@ in
       # compositor (see mkShellSession above), so shells are offered only
       # through their cosmic-comp + WezTerm session files.
       default_session = [ ];
-      # Every X session's Exec already runs startx (start-leftwm,
-      # start-plasma-x11); a wrapper would start a second X server. Same
+      # Every X session's Exec already runs startx (start-leftwm); a
+      # wrapper would start a second X server. Same
       # reason tuigreet ran with --no-xsession-wrapper.
       xsession_wrapper = [ ];
       # Film-style digital rain behind the login box.
@@ -420,7 +386,6 @@ in
     # Listed first so symlinkJoin's first-wins merge keeps our overrides
     # over the upstream packages' duplicates/broken entries.
     gnome-wayland-hidden
-    plasmax11-hidden
   ]
   ++ (with pkgs; [
     niri
@@ -432,7 +397,6 @@ in
   ++ [
     mjsh-session
     leftwm-xsession
-    plasma-x11-xsession
   ];
 
   # Available sessions for greetd environments
@@ -444,7 +408,6 @@ in
     ${lib.optionalString config.steelbore.desktops.margo.enable "start-margo"}
     start-cosmic
     start-plasma
-    start-plasma-x11
     start-gnome
     start-leftwm
     nu
@@ -456,7 +419,6 @@ in
   environment.systemPackages = [
     start-gnome
     start-plasma
-    start-plasma-x11
     start-niri
     start-leftwm
   ];

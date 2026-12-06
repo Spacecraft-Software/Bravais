@@ -446,7 +446,7 @@ def rebuild-classic [topic?: string, --dry, --no-sync, --branch (-b): string, --
     print $"(ansi dark_gray)  preflight takes the same flags and adds --reclaim, --gc-all,(ansi reset)"
     print $"(ansi dark_gray)  --journal-days, --mcp-deploy, --update-vendored and --json. See: preflight --help(ansi reset)"
     let answer = (input $"(ansi yellow)continue with rebuild-classic anyway? [y/N] (ansi reset)")
-    if ($answer | str trim | str downcase) not-in ["y" "yes"] {
+    if ($answer | str trim | str lowercase) not-in ["y" "yes"] {
       print $"(ansi green)aborted — run `preflight` instead(ansi reset)"
       return
     }

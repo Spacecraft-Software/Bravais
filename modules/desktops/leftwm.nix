@@ -317,8 +317,8 @@
       #   - /etc/X11/xinit/xserverrc telling xinit how to launch Xorg
       #   - services.xserver.exportConfiguration → /etc/X11/xorg.conf.d/*
       #   - xorg.xinit on systemPackages
-      # Without this, `startx` in our session wrappers (start-leftwm,
-      # start-plasma-x11) launches an Xorg that never finishes initializing
+      # Without this, `startx` in our session wrapper (start-leftwm)
+      # launches an Xorg that never finishes initializing
       # and the session hangs indefinitely.
       services.xserver.displayManager.startx.enable = true;
 
@@ -398,7 +398,10 @@
                   // terminal every session shares (lib/dropdown-terminal.nix):
                   // the full width and top part of the workspace. A float is
                   // a share of the workspace, an integer a pixel count.
-                  (name: "Terminal", value: "${dropdown.command}", x: 0, y: 0, width: 1.0, height: ${dropdownHeight}),
+                  // `value` is the program alone and `args` its arguments:
+                  // LeftWM 0.5.5 spawns `value` with no shell, so a whole
+                  // command line there names a program that does not exist.
+                  (name: "Terminal", value: "${dropdown.program}", args: ${builtins.toJSON dropdown.args}, x: 0, y: 0, width: 1.0, height: ${dropdownHeight}),
               ],
               window_rules: [],
               disable_current_tag_swap: false,
@@ -763,6 +766,7 @@
           (defpoll cpu-icon :interval "3600s" "printf '\\xEF\\x92\\xBC'")
           (defpoll ram-icon :interval "3600s" "printf '\\xEE\\xBF\\x85'")
           (defpoll bat-icon :interval "3600s" "printf '\\xF3\\xB0\\x81\\xB9'")
+          (defpoll power-icon :interval "3600s" "printf '\\xF3\\xB0\\x90\\xA5'")  ;; nf-md-power U+F0425
           (defpoll net-down-icon :interval "3600s" "printf '\\xF3\\xB0\\x87\\x9A'")  ;; nf-md-download U+F01DA
           (defpoll net-up-icon   :interval "3600s" "printf '\\xF3\\xB0\\x95\\x92'")  ;; nf-md-upload U+F0552
 
@@ -820,8 +824,12 @@
               ;; (true) gave each child an equal share and pushed the title out
               ;; against the clock.
               (box :orientation "h" :spacing 12 :space-evenly false :halign "start"
-                (image :class "logo" :path "${logoPng}" :image-width 18 :image-height 18)
-                (label :class "title" :text ${titleYuck})
+                ;; Emblem and banner open the app menu, as the Kickoff button
+                ;; carrying them does on Plasma (Super+Shift+D / Super+A).
+                (button :class "launcher" :onclick "setsid -f rofi -show drun"
+                  (box :orientation "h" :spacing 10 :space-evenly false
+                    (image :class "logo" :path "${logoPng}" :image-width 18 :image-height 18)
+                    (label :class "title" :text ${titleYuck})))
                 (literal :content leftwm-ws)
                 ;; :limit-width (characters, with an ellipsis) is the eww way to cap
                 ;; the title; GTK CSS has no max-width/text-overflow to do it. 45 keeps
@@ -831,22 +839,34 @@
               (label :class "clock" :text time)
               ;; :space-evenly false — eww boxes default to true, which spreads
               ;; the indicators across the whole right-hand third of the bar.
-              (box :orientation "h" :spacing 16 :space-evenly false :halign "end" :class "metrics"
+              (box :orientation "h" :spacing 10 :space-evenly false :halign "end" :class "metrics"
                 ;; Monitors first, as on every panel (docs/keybindings.md, "Bars").
                 ;; Threshold colors: amber = warning, red = dangerous; CPU/RAM
                 ;; climb, so high is bad. The label word is replaced by its Nerd
-                ;; Font glyph (cpu-icon/ram-icon); only the percentage stays text.
+                ;; Font glyph (cpu-icon/ram-icon).
+                ;;
+                ;; Spacing matches the Niri bar (users/mj/eww.nix, which has
+                ;; the measurements): items 10 px apart, every monitor icon and
+                ;; value 3 px apart, .metric-icon-wide paying back the cpu and
+                ;; memory glyphs' overflow — ~4 px icon-to-digit everywhere.
                 (button :onclick "setsid -f wezterm start -- btm"
-                  (label :class {cpu    >= 90 ? "metric-crit" : cpu    >= 75 ? "metric-warn" : "metric"} :text "''${cpu-icon} ''${cpu}%"))
+                  (box :orientation "h" :spacing 3 :space-evenly false
+                    (label :class {cpu >= 90 ? "metric-crit metric-icon-wide" : cpu >= 75 ? "metric-warn metric-icon-wide" : "metric metric-icon-wide"} :text cpu-icon)
+                    (label :class {cpu >= 90 ? "metric-crit" : cpu >= 75 ? "metric-warn" : "metric"} :text "''${cpu}%")))
                 (button :onclick "setsid -f wezterm start -- btm"
-                  (label :class {memory >= 90 ? "metric-crit" : memory >= 75 ? "metric-warn" : "metric"} :text "''${ram-icon} ''${memory}%"))
+                  (box :orientation "h" :spacing 3 :space-evenly false
+                    (label :class {memory >= 90 ? "metric-crit metric-icon-wide" : memory >= 75 ? "metric-warn metric-icon-wide" : "metric metric-icon-wide"} :text ram-icon)
+                    (label :class {memory >= 90 ? "metric-crit" : memory >= 75 ? "metric-warn" : "metric"} :text "''${memory}%")))
                 ;; Network, down then up, from lib/eww-net-rate.nix (shared
-                ;; with the Niri bar). No threshold colour; md glyphs, so no
-                ;; space before the value, as on the battery.
+                ;; with the Niri bar). No threshold colour.
                 (button :onclick "setsid -f wezterm start -- btm"
-                  (box :orientation "h" :spacing 6 :space-evenly false
-                    (label :class "metric" :text {net-down-icon + ${netRate "NET_DOWN"}})
-                    (label :class "metric" :text {net-up-icon + ${netRate "NET_UP"}})))
+                  (box :orientation "h" :spacing 10 :space-evenly false
+                    (box :orientation "h" :spacing 3 :space-evenly false
+                      (label :class "metric" :text net-down-icon)
+                      (label :class "metric" :text {${netRate "NET_DOWN"}}))
+                    (box :orientation "h" :spacing 3 :space-evenly false
+                      (label :class "metric" :text net-up-icon)
+                      (label :class "metric" :text {${netRate "NET_UP"}}))))
                 ;; System tray — SNI/D-Bus protocol. Works natively on X11
                 ;; (LeftWM); known issues on Wayland (not used here).
                 (systray :class "tray" :icon-size 16 :spacing 4 :space-evenly false :prepend-new true)
@@ -903,12 +923,17 @@
                   (box :orientation "h" :spacing 3 :space-evenly false
                     (label :class "ind-bright ind-bright-icon" :text ico-bright)
                     (label :class "ind-bright" :text "''${beacon.brightness}%")))
-                ;; Battery last, as on every panel. Drains, so low is bad; "--"
-                ;; (no battery) stays neutral. It alone omits the literal space
-                ;; before its value: md-battery's ink sits inside its 600-unit
-                ;; advance (RSB +50), while oct-cpu/fa-memory overflow theirs
-                ;; (RSB -400/-438) — matches the Niri bar (users/mj/eww.nix).
-                (label :class {battery == "--" ? "metric metric-group-start" : battery <= 15 ? "metric-crit metric-group-start" : battery <= 30 ? "metric-warn metric-group-start" : "metric metric-group-start"} :text "''${bat-icon}''${battery}%"))))
+                ;; Battery, then power, as on every panel. Drains, so low is bad; "--"
+                ;; (no battery) stays neutral. Icon and value 3 px apart like
+                ;; the rest; md-battery's ink fits its advance (RSB +50).
+                (box :orientation "h" :spacing 3 :space-evenly false
+                  (label :class {battery == "--" ? "metric" : battery <= 15 ? "metric-crit" : battery <= 30 ? "metric-warn" : "metric"} :text bat-icon)
+                  (label :class {battery == "--" ? "metric" : battery <= 15 ? "metric-crit" : battery <= 30 ? "metric-warn" : "metric"} :text "''${battery}%"))
+                ;; Power, last on every bar (COSMIC's applet, GNOME's system menu,
+                ;; Plasma's Leave button): lock, log out, suspend, restart or power
+                ;; off, picked in rofi (steelbore-power-menu, modules/desktops/shared.nix).
+                (button :onclick "setsid -f steelbore-power-menu"
+                  (label :class "power" :text power-icon)))))
 
           (defwindow bar
             :monitor 0
@@ -970,10 +995,12 @@
           // margin, not window padding: GTK ignores padding on the toplevel.
           .logo   { margin-left: 12px; }
           .title  { color: $foreground; }
-          // Space after cpu/ram, before the tray, marking the monitor group;
-          // the battery takes the same gap on its left.
-          .tray { margin-left: 4px; }
-          .metric-group-start { margin-left: 10px; }
+          .power  { color: $foreground; font-size: 16px; min-width: 18px; }
+          // Space after the monitors, before the tray, marking the group: with
+          // the box's 10 px spacing it makes 18 px, as before the beacon group.
+          .tray { margin-left: 8px; }
+          // oct-cpu / fa-memory ink overflow (users/mj/eww.nix explains).
+          .metric-icon-wide { margin-right: 6px; }
           .clock  { color: $info; }
           .metrics { padding-right: 12px; }
           .metric      { color: $success; }  // normal
@@ -1026,8 +1053,9 @@
           .ind-bright-icon { margin-right: 5px; }
           .ind-lock   { color: $warning; }
           // Separates the beacon cluster from the radio/network icons on its
-          // left; the cpu label's own margin handles the right-hand side.
-          .beacon-group { margin-left: 10px; }
+          // left (18 px with the box's spacing); the battery follows at the
+          // plain 10 px.
+          .beacon-group { margin-left: 8px; }
 
           .lang-en { color: $accent; }
           .lang-ar { color: $foreground; }

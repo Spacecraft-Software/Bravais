@@ -856,14 +856,14 @@ no module.
 
 ### 6.5 Status-Bar Hardware Indicators (`pkgs/steelbore-beacon`)
 
-**One bar layout in every session:** emblem, banner and workspaces on the left, the clock (`%Y-%m-%d %H:%M:%S`) centred, and on the right cpu, ram and network, the tray, the keyboard layout (`us`/`ar`), the radio, audio and backlight indicators, and the battery last. The eww bars (LeftWM, Niri, Margo), Plasma's panel, GNOME's top bar and COSMIC's panel are each set to it; [`docs/keybindings.md`](docs/keybindings.md), *Bars*, lists where and the two exceptions.
+**One bar layout in every session:** emblem, banner and workspaces on the left, the clock (`%Y-%m-%d %H:%M:%S`) centred, and on the right cpu, ram and network, the tray, the keyboard layout (`us`/`ar`), the radio, audio and backlight indicators, the battery, and a power button last. The eww bars (LeftWM, Niri, Margo), Plasma's panel, GNOME's top bar and COSMIC's panel are each set to it; [`docs/keybindings.md`](docs/keybindings.md), *Bars*, lists where and the two exceptions.
 
-**Bar item order.** Every bar shows these items in this order, left to right. A session draws an item with its own applet where it has one; the eww bars (LeftWM, Niri, Margo) draw every item themselves. Within the right side, the groups go from what the machine is doing (monitors) through what is running (tray) to how it is connected and set, ending with the battery.
+**Bar item order.** Every bar shows these items in this order, left to right. A session draws an item with its own applet where it has one; the eww bars (LeftWM, Niri, Margo) draw every item themselves. Within the right side, the groups go from what the machine is doing (monitors) through what is running (tray) to how it is connected and set, then the battery, and end with the power button.
 
 | # | Zone | Item | What it shows |
 |---|---|---|---|
-| 1 | Left | Emblem | The Steelbore OS logo, recoloured from the palette's `foreground` |
-| 2 | Left | Banner | `STEELBORE OS :: BRAVAIS`, from `lib/identity.nix` |
+| 1 | Left | Emblem | The Steelbore OS logo, recoloured from the palette's `foreground`; with the banner, one button that opens the app menu |
+| 2 | Left | Banner | `STEELBORE OS :: BRAVAIS`, from `lib/identity.nix`. Opens rofi's app menu on the eww bars, Kickoff on Plasma, the app grid on GNOME, the App Library on COSMIC |
 | 3 | Left | Workspaces | Numbered buttons: focused, holding windows, empty |
 | 4 | Centre | Clock | `%Y-%m-%d %H:%M:%S`; the eww bars add the UTC offset |
 | 5 | Right | CPU | Usage %; warning at 75 %, error at 90 % |
@@ -875,9 +875,10 @@ no module.
 | 11 | Right | Lock keys | Caps Lock and Num Lock, shown only while engaged (eww bars) |
 | 12 | Right | Audio | Output volume, then microphone; red while muted |
 | 13 | Right | Backlight | Brightness % |
-| 14 | Right | Battery | Charge %, always last; warning at 30 %, error at 15 % |
+| 14 | Right | Battery | Charge %; warning at 30 %, error at 15 % |
+| 15 | Right | Power | Always last. Lock, log out, suspend, restart, power off: `steelbore-power-menu` (rofi) on the eww bars, the Leave screen on Plasma (Lock/Logout applet), the system menu on GNOME, the power applet on COSMIC |
 
-Items 5–7 come from the system monitor each desktop already carries: KVitals on Plasma, Resource Monitor on GNOME and minimon on COSMIC. On those desktops items 10–14 sit in the shell's own status area or system menu, which keeps its internal order; the bar places that area after the layout and ends with the battery. A new bar item takes its place in this table before it is added to any session, and is added to every session ([`docs/keybindings.md`](docs/keybindings.md), *Bars*).
+Items 5–7 come from the system monitor each desktop already carries: KVitals on Plasma, Resource Monitor on GNOME and minimon on COSMIC. On those desktops items 10–14 sit in the shell's own status area or system menu, which keeps its internal order; the bar places that area after the layout, then the battery and the power button. On the eww bars every icon sits 3 px from its value and items 10 px apart. A new bar item takes its place in this table before it is added to any session, and is added to every session ([`docs/keybindings.md`](docs/keybindings.md), *Bars*).
 
 The eww bar carries live **audio**, **microphone**, **backlight** and
 **lock-key** indicators from one daemon, **steelbore-beacon** (Rust,
@@ -1017,7 +1018,7 @@ The greeter runs as user `greeter`. Keys: F1 settings, F2 session picker, F5 lin
 
 **Default session:** `services.displayManager.defaultSession = "niri"` is a plain definition. It has to be set because the upstream nixpkgs modules `plasma6.nix` and `niri.nix` (the latter on nixos-unstable only) both `mkDefault` this option and would otherwise collide (these are nixpkgs' own NixOS modules, not Bravais's `modules/desktops/niri.nix` or `users/mj/niri.nix`). A plain definition outranks both without `mkForce` (CONSTRAINTS.md #21). Gantry reads the session directories itself and remembers a returning user's last session.
 
-**X sessions:** Gantry treats sessions under `share/xsessions` as X11, so Plasma X11 gets `XDG_SESSION_TYPE=x11`. `xsession_wrapper = [ ]` because each X session's `Exec` already starts its own server (CONSTRAINTS.md #44).
+**X sessions:** Gantry treats sessions under `share/xsessions` as X11, so LeftWM gets `XDG_SESSION_TYPE=x11`. `xsession_wrapper = [ ]` because each X session's `Exec` already starts its own server (CONSTRAINTS.md #44).
 
 ### 8.2 Shell Sessions
 
@@ -1037,18 +1038,17 @@ mjsh is out-of-band (`~/.local/bin/mjsh`, not a Nix package), so its entry reads
 greetd doesn't start an X server (SDDM, GDM and LightDM do), so X11 sessions bring up Xorg themselves through `startx`. A `mkXSession` helper writes `share/xsessions/<name>.desktop` entries. `startx` calls `xinit`, `xauth`, `xrdb` and `mcookie` by bare name, so the launchers prepend them to `PATH`, using the `pkgs.xinit or pkgs.xorg.xinit` style of fallback that works on both channels (CONSTRAINTS.md #5). Each launcher pre-creates `~/.serverauth.$$` so xauth doesn't complain before startx creates it.
 
 - **LeftWM** (`leftwm`): `start-leftwm` → `startx leftwm-xinitrc`. `leftwm-xinitrc` exports `GDK_BACKEND=x11`, `XDG_SESSION_TYPE=x11`, `ELECTRON_OZONE_PLATFORM_HINT=x11` (without these, Chromium and Electron apps probe Wayland and crash), `NO_AT_BRIDGE=1`, the gitway `SSH_AUTH_SOCK`, and `XDG_CURRENT_DESKTOP=leftwm` (which routes xdg-desktop-portal to the GTK appearance backend). It then runs `dbus-run-session`, because eww (GTK) fails to initialize without a session bus. The inner script starts `numlockx`, `gitway-add`, the polkit-gnome authentication agent (started here rather than in the theme's `up` script, which re-runs on every `LoadTheme`), and `steelbore-keyring-check` after a 5 s delay. One second after starting leftwm it issues `LoadTheme` and `xsetroot -solid` with the `background` role token. Both must run after leftwm starts, because leftwm neither auto-loads its theme nor keeps the root background.
-- **Plasma X11** (`plasma-x11-startx`): `start-plasma-x11` → `startx startplasma-x11`. KWin opens Kickoff on a lone Super tap natively, as on Wayland; no tap remapper runs beside it (constraint #55).
+- **Plasma X11** — retired with NixOS 26.11: Plasma 6.8 is Wayland-only (plasma-workspace has no `startplasma-x11`, and nixpkgs removed `kwin-x11` as end-of-life upstream). LeftWM is the only X session.
 
 LeftWM is registered through this xsession, **not** through `services.xserver.windowManager.leftwm.enable`. That module's xsession runs leftwm without an X server and crash-loops under greetd.
 
-Every desktop gets a `start-<de>` launcher on `PATH`: `start-niri`, `start-plasma`, `start-plasma-x11`, `start-gnome` and `start-leftwm` are defined here. `start-cosmic` is **not**, because `pkgs.cosmic-session` already ships one, and defining a second would collide in `/run/current-system/sw/bin`.
+Every desktop gets a `start-<de>` launcher on `PATH`: `start-niri`, `start-plasma`, `start-gnome` and `start-leftwm` are defined here. `start-cosmic` is **not**, because `pkgs.cosmic-session` already ships one, and defining a second would collide in `/run/current-system/sw/bin`.
 
 ### 8.3 Registered Session Packages
 
 ```nix
 services.displayManager.sessionPackages = [
   gnome-wayland-hidden
-  plasmax11-hidden
 ]
 ++ (with pkgs; [
   niri
@@ -1060,14 +1060,12 @@ services.displayManager.sessionPackages = [
 ++ [
   mjsh-session
   leftwm-xsession
-  plasma-x11-xsession
 ];
 ```
 
-The two `*-hidden` packages come **first**, because `symlinkJoin` keeps the first copy of a file. Each ships a `NoDisplay`/`Hidden` desktop entry that shadows a broken or duplicate upstream one:
+The `*-hidden` package comes **first**, because `symlinkJoin` keeps the first copy of a file. It ships a `NoDisplay`/`Hidden` desktop entry that shadows a duplicate upstream one:
 
 - **`gnome-wayland`:** a duplicate of `gnome.desktop` with a different localized name
-- **`plasmax11`:** runs `startplasma-x11` without Xorg and fails with "$DISPLAY is not set". The working entry is `plasma-x11-xsession` (§8.2.1)
 
 GNOME's session is registered automatically by its NixOS module. GNOME on X11 isn't offered, because gnome-session 49 ships no `xsessions/`.
 
@@ -1079,7 +1077,6 @@ GNOME's session is registered automatically by its NixOS module. GNOME on X11 is
 start-niri
 start-cosmic
 start-plasma
-start-plasma-x11
 start-gnome
 start-leftwm
 nu
@@ -1140,7 +1137,7 @@ sessions while avoiding a competing daemon in GNOME.
 
 **Option:** `steelbore.desktops.mouseWorkspaceNav.enable` (plus `…deviceNames`, `…touchpadNames` and the read-only `…command`)
 
-**Touchpad swipes (2026-11-16):** the same Escape Pod service reads the touchpads named in `…touchpadNames` (read-only, never grabbed) and sends the shared workspace keys for three- and four-finger swipes, plus Super+W (overview) for a swipe up and Super+G (Plasma's Grid View) for a four-finger swipe down. The desktop still sees every swipe, so the unit picks one of three rendered configurations per session: all swipes on Plasma X11 and LeftWM (KWin's gestures are Wayland-only; LeftWM has none), three-finger left/right only on COSMIC (it swipes on four itself), none on GNOME and Plasma Wayland (constraint #57).
+**Touchpad swipes (2026-11-16):** the same Escape Pod service reads the touchpads named in `…touchpadNames` (read-only, never grabbed) and sends the shared workspace keys for three- and four-finger swipes, plus Super+W (overview) for a swipe up and Super+G (Plasma's Grid View) for a four-finger swipe down. The desktop still sees every swipe, so the unit picks one of three rendered configurations per session: all swipes on LeftWM (it has none of its own), three-finger left/right only on COSMIC (it swipes on four itself), none on GNOME and Plasma Wayland (constraint #57).
 
 Makes the two thumb buttons (`BTN_SIDE`/`BTN_EXTRA`) switch workspaces under **GNOME, Plasma, COSMIC and LeftWM**. Direction is deliberate: **back goes right, forward goes left** — do not "fix" it; `users/mj/niri.nix` is swapped to match and the two must move together.
 

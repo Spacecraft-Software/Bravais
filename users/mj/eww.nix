@@ -122,6 +122,7 @@ in
       (defpoll cpu-icon :interval "3600s" "printf '\\xEF\\x92\\xBC'")
       (defpoll ram-icon :interval "3600s" "printf '\\xEE\\xBF\\x85'")
       (defpoll bat-icon :interval "3600s" "printf '\\xF3\\xB0\\x81\\xB9'")
+      (defpoll power-icon :interval "3600s" "printf '\\xF3\\xB0\\x90\\xA5'")  ;; nf-md-power U+F0425
       (defpoll net-down-icon :interval "3600s" "printf '\\xF3\\xB0\\x87\\x9A'")  ;; nf-md-download U+F01DA
       (defpoll net-up-icon   :interval "3600s" "printf '\\xF3\\xB0\\x95\\x92'")  ;; nf-md-upload U+F0552
 
@@ -166,8 +167,12 @@ in
       (defwidget bar []
         (centerbox :orientation "h"
           (box :orientation "h" :spacing 10 :space-evenly false :halign "start"
-            (image :class "logo" :path "${logoPng}" :image-width 18 :image-height 18)
-            (label :class "title" :text ${titleYuck})
+            ;; Emblem and banner open the app menu, as the Kickoff button
+            ;; carrying them does on Plasma (Super+Shift+D / Super+A).
+            (eventbox :class "launcher" :onclick "setsid -f rofi -show drun"
+              (box :orientation "h" :spacing 10 :space-evenly false
+                (image :class "logo" :path "${logoPng}" :image-width 18 :image-height 18)
+                (label :class "title" :text ${titleYuck})))
             ;; The same tag classes as the LeftWM bar: mine = focused,
             ;; busy = holds windows, plain = empty.
             (box :orientation "h" :class "workspaces" :space-evenly false
@@ -176,23 +181,37 @@ in
                   (label :class {ws.focused ? "ws-button-mine" : ws.busy ? "ws-button-busy" : "ws-button"}
                          :text " ''${ws.idx} ")))))
           (label :class "clock" :text time)
-          (box :orientation "h" :spacing 8 :space-evenly false :halign "end" :class "metrics"
+          (box :orientation "h" :spacing 10 :space-evenly false :halign "end" :class "metrics"
             ;; Threshold colors: amber = warning, red = dangerous. CPU/RAM climb
             ;; (high is bad). The label word is replaced by its Nerd Font glyph
-            ;; (cpu-icon/ram-icon); only the percentage stays as text. CPU and
-            ;; RAM open bottom on click.
+            ;; (cpu-icon/ram-icon). CPU and RAM open bottom on click.
+            ;;
+            ;; Spacing, the same on both eww bars (constraint #26): items sit
+            ;; 10 px apart, as in the beacon group, and every monitor is icon
+            ;; and value as two labels 3 px apart, like the beacon indicators
+            ;; (whose comment below explains why a literal space cannot do it).
+            ;; oct-cpu and fa-memory overflow their 600-unit advance by 400
+            ;; and 438 (5.2/5.7 px at 13 px), which .metric-icon-wide pays
+            ;; back; md-download, md-upload and md-battery fit theirs. The
+            ;; visible icon-to-digit gap is then ~4 px on every item.
             (eventbox :onclick "setsid -f wezterm start -- btm"
-              (label :class {cpu >= 90 ? "metric-crit" : cpu >= 75 ? "metric-warn" : "metric"} :text "''${cpu-icon} ''${cpu}%"))
+              (box :orientation "h" :spacing 3 :space-evenly false
+                (label :class {cpu >= 90 ? "metric-crit metric-icon-wide" : cpu >= 75 ? "metric-warn metric-icon-wide" : "metric metric-icon-wide"} :text cpu-icon)
+                (label :class {cpu >= 90 ? "metric-crit" : cpu >= 75 ? "metric-warn" : "metric"} :text "''${cpu}%")))
             (eventbox :onclick "setsid -f wezterm start -- btm"
-              (label :class {memory >= 90 ? "metric-crit" : memory >= 75 ? "metric-warn" : "metric"} :text "''${ram-icon} ''${memory}%"))
+              (box :orientation "h" :spacing 3 :space-evenly false
+                (label :class {memory >= 90 ? "metric-crit metric-icon-wide" : memory >= 75 ? "metric-warn metric-icon-wide" : "metric metric-icon-wide"} :text ram-icon)
+                (label :class {memory >= 90 ? "metric-crit" : memory >= 75 ? "metric-warn" : "metric"} :text "''${memory}%")))
             ;; Network, down then up, from lib/eww-net-rate.nix. A rate has no
-            ;; "too high", so no threshold colour. md-download/md-upload keep
-            ;; their ink inside the advance, so no space before the value
-            ;; (the battery label below explains the measurement).
+            ;; "too high", so no threshold colour.
             (eventbox :onclick "setsid -f wezterm start -- btm"
-              (box :orientation "h" :spacing 6 :space-evenly false
-                (label :class "metric" :text {net-down-icon + ${netRate "NET_DOWN"}})
-                (label :class "metric" :text {net-up-icon + ${netRate "NET_UP"}})))
+              (box :orientation "h" :spacing 10 :space-evenly false
+                (box :orientation "h" :spacing 3 :space-evenly false
+                  (label :class "metric" :text net-down-icon)
+                  (label :class "metric" :text {${netRate "NET_DOWN"}}))
+                (box :orientation "h" :spacing 3 :space-evenly false
+                  (label :class "metric" :text net-up-icon)
+                  (label :class "metric" :text {${netRate "NET_UP"}}))))
             ;; System tray. eww's `systray` is its own StatusNotifierItem
             ;; host *and* watcher (Rust, no extra daemon), so Bitwarden,
             ;; Claude Desktop and every other SNI app lands here under Niri
@@ -259,13 +278,17 @@ in
               (box :orientation "h" :spacing 3 :space-evenly false
                 (label :class "ind-bright ind-bright-icon" :text ico-bright)
                 (label :class "ind-bright" :text "''${beacon.brightness}%")))
-            ;; Battery last, as on every other panel. Drains, so low is bad;
-            ;; "--" (no battery) stays neutral. It alone omits the literal
-            ;; space before its value: md-battery's ink sits inside its
-            ;; 600-unit advance (RSB +50), while oct-cpu/fa-memory overflow
-            ;; theirs (RSB -400/-438) into the following space — so a spaced
-            ;; battery label shows a ~3x wider visible gap than cpu/ram.
-            (label :class {battery == "--" ? "metric metric-group-start" : battery <= 15 ? "metric-crit metric-group-start" : battery <= 30 ? "metric-warn metric-group-start" : "metric metric-group-start"} :text "''${bat-icon}''${battery}%"))))
+            ;; Battery, then power, as on every other panel. Drains, so low is bad;
+            ;; "--" (no battery) stays neutral. Icon and value 3 px apart like
+            ;; the rest; md-battery's ink fits its advance (RSB +50).
+            (box :orientation "h" :spacing 3 :space-evenly false
+              (label :class {battery == "--" ? "metric" : battery <= 15 ? "metric-crit" : battery <= 30 ? "metric-warn" : "metric"} :text bat-icon)
+              (label :class {battery == "--" ? "metric" : battery <= 15 ? "metric-crit" : battery <= 30 ? "metric-warn" : "metric"} :text "''${battery}%"))
+            ;; Power, last on every bar (COSMIC's applet, GNOME's system menu,
+            ;; Plasma's Leave button): lock, log out, suspend, restart or power
+            ;; off, picked in rofi (steelbore-power-menu, modules/desktops/shared.nix).
+            (eventbox :onclick "setsid -f steelbore-power-menu"
+              (label :class "power" :text power-icon)))))
 
       (defwindow bar
         :monitor 0
@@ -305,11 +328,14 @@ in
       // which left the title flush against (and clipped by) the screen edge.
       .logo   { margin-left: 12px; }
       .title  { color: $foreground; }
+      .power  { color: $foreground; font-size: 16px; min-width: 18px; }
       .clock  { color: $info; }
       .metrics { padding-right: 12px; }
-      // Space after cpu/ram, before the tray, marking the monitor group.
-      .tray { margin-left: 10px; }
-      .metric-group-start { margin-left: 10px; }
+      // Space after the monitors, before the tray, marking the group: with
+      // the box's 10 px spacing it makes 18 px, as before the beacon group.
+      .tray { margin-left: 8px; }
+      // oct-cpu / fa-memory ink overflow (see the widget comment).
+      .metric-icon-wide { margin-right: 6px; }
       .metric      { color: $success; }  // normal
       .metric-warn { color: $warning; }  // >=75% cpu/ram, <=30% battery
       .metric-crit { color: $error; }     // >=90% cpu/ram, <=15% battery
@@ -360,8 +386,9 @@ in
       .ind-bright-icon { margin-right: 5px; }
       .ind-lock   { color: $warning; }
       // Separates the beacon cluster from the radio/network icons on its
-      // left; the cpu label's own margin handles the right-hand side.
-      .beacon-group { margin-left: 10px; }
+      // left (18 px with the box's spacing); the battery follows at the
+      // plain 10 px.
+      .beacon-group { margin-left: 8px; }
 
       .tray { padding: 0 4px; }
 
