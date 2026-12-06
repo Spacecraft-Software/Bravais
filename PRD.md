@@ -858,6 +858,27 @@ no module.
 
 **One bar layout in every session:** emblem, banner and workspaces on the left, the clock (`%Y-%m-%d %H:%M:%S`) centred, and on the right cpu, ram and network, the tray, the keyboard layout (`us`/`ar`), the radio, audio and backlight indicators, and the battery last. The eww bars (LeftWM, Niri, Margo), Plasma's panel, GNOME's top bar and COSMIC's panel are each set to it; [`docs/keybindings.md`](docs/keybindings.md), *Bars*, lists where and the two exceptions.
 
+**Bar item order.** Every bar shows these items in this order, left to right. A session draws an item with its own applet where it has one; the eww bars (LeftWM, Niri, Margo) draw every item themselves. Within the right side, the groups go from what the machine is doing (monitors) through what is running (tray) to how it is connected and set, ending with the battery.
+
+| # | Zone | Item | What it shows |
+|---|---|---|---|
+| 1 | Left | Emblem | The Steelbore OS logo, recoloured from the palette's `foreground` |
+| 2 | Left | Banner | `STEELBORE OS :: BRAVAIS`, from `lib/identity.nix` |
+| 3 | Left | Workspaces | Numbered buttons: focused, holding windows, empty |
+| 4 | Centre | Clock | `%Y-%m-%d %H:%M:%S`; the eww bars add the UTC offset |
+| 5 | Right | CPU | Usage %; warning at 75 %, error at 90 % |
+| 6 | Right | RAM | Usage %; the same thresholds |
+| 7 | Right | Network rate | Download, then upload; no threshold |
+| 8 | Right | Tray | StatusNotifierItem icons |
+| 9 | Right | Keyboard layout | `us` or `ar` |
+| 10 | Right | Radios | Bluetooth (off, on, connected), then Caffeine and the network link on the eww bars |
+| 11 | Right | Lock keys | Caps Lock and Num Lock, shown only while engaged (eww bars) |
+| 12 | Right | Audio | Output volume, then microphone; red while muted |
+| 13 | Right | Backlight | Brightness % |
+| 14 | Right | Battery | Charge %, always last; warning at 30 %, error at 15 % |
+
+Items 5–7 come from the system monitor each desktop already carries: KVitals on Plasma, Resource Monitor on GNOME and minimon on COSMIC. On those desktops items 10–14 sit in the shell's own status area or system menu, which keeps its internal order; the bar places that area after the layout and ends with the battery. A new bar item takes its place in this table before it is added to any session, and is added to every session ([`docs/keybindings.md`](docs/keybindings.md), *Bars*).
+
 The eww bar carries live **audio**, **microphone**, **backlight** and
 **lock-key** indicators from one daemon, **steelbore-beacon** (Rust,
 GPL-3.0-or-later), emitting JSON lines that both bars (Niri's and LeftWM's)
