@@ -352,6 +352,28 @@ refuse() {  # <exit> <code> <message> <hint>
     exit "$1"
 }
 
+# What became of a branch origin no longer has, from its pull requests on
+# GitHub: prints "MERGED <n>", "CLOSED <n>" or nothing (a merged one wins).
+# Never fails: no gh, logged out, offline or a non-GitHub origin prints
+# nothing. gh's own --jq does the JSON. Mirrors branch_fate in
+# pkgs/preflight/src/git_sync.rs.
+branch_fate() {  # <branch>
+    url=$(git -C "$REPO" remote get-url origin 2>/dev/null) || return 0
+    case $url in
+        https://github.com/*) slug=${url#https://github.com/} ;;
+        ssh://git@github.com/*) slug=${url#ssh://git@github.com/} ;;
+        git@github.com:*) slug=${url#git@github.com:} ;;
+        *) return 0 ;;
+    esac
+    slug=${slug%/}; slug=${slug%.git}
+    command -v gh >/dev/null 2>&1 || return 0
+    gh pr list --repo "$slug" --state all --head "$1" --json number,state \
+        --jq '.[] | "\(.state) \(.number)"' 2>/dev/null </dev/null |
+        awk '$1 == "MERGED" { print; found = 1; exit }
+             $1 == "CLOSED" && !closed { closed = $0 }
+             END { if (!found && closed) print closed }'
+}
+
 git_sync() {
     if [ "$(git -C "$REPO" rev-parse --is-inside-work-tree 2>/dev/null)" != true ]; then
         refuse 1 NOT_A_CHECKOUT "$REPO is not a git checkout (or git is not on PATH)" \
@@ -374,8 +396,19 @@ git_sync() {
     default=${default#origin/}
     [ -n "$default" ] || default=main
     why=""
-    if [ -n "$branch" ]; then
+    if [ -n "$branch" ] && git -C "$REPO" rev-parse --verify --quiet "origin/$branch^{commit}" >/dev/null; then
         want=$branch
+    elif [ -n "$branch" ]; then
+        fate=$(branch_fate "$branch")
+        case $fate in
+            MERGED\ *) want=$default; why=" ('$branch' was merged in #${fate#MERGED } and deleted on origin)" ;;
+            *)
+                closed=""
+                case $fate in CLOSED\ *) closed=" (pull request #${fate#CLOSED } was closed without merging)" ;; esac
+                refuse 3 NO_SUCH_BRANCH "origin has no branch '$branch'$closed" \
+                    "git -C $REPO branch --remotes   # the branches origin has; without --branch the run builds the current branch" || return 0
+                ;;
+        esac
     elif [ -z "$current" ]; then
         want=$default; why=" (HEAD was detached)"
     elif ! git -C "$REPO" config --get "branch.$current.merge" >/dev/null; then

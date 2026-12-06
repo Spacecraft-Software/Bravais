@@ -38,6 +38,12 @@
 //      local work, and silently leaving it for `main` would be the same
 //      surprise in the other direction. One already merged into the default
 //      branch has no work of its own, so it goes to the default branch too.
+//      A `--branch` origin no longer has is looked up on GitHub (`gh pr
+//      list --head`): when its pull request was merged, its work is on the
+//      default branch, so the run builds that, saying why -- the usual case
+//      is a PR-test command re-run from history after the PR merged and
+//      GitHub deleted the branch. Closed unmerged, never a PR, or no answer
+//      from `gh`: refused (`NO_SUCH_BRANCH`), naming which.
 //   4. Fast-forward only. A branch with commits origin does not have is
 //      refused, never merged or reset: rewriting someone's work to make a
 //      rebuild go is not this tool's call.
@@ -46,7 +52,7 @@
 // branch name, is validated at parse time (`parse_branch`) and passed after
 // the option list so it can never be read as a flag.
 
-use std::process::Command;
+use std::process::{Command, Stdio};
 
 use crate::output::Exit;
 
@@ -118,6 +124,103 @@ pub enum Why {
     Detached,
     UpstreamGone,
     AlreadyMerged,
+    /// `--branch` named a branch origin deleted after merging this pull
+    /// request, so the default branch holds its work.
+    RequestedMerged(u64),
+}
+
+/// What became of a branch origin no longer has, by its pull requests.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PrFate {
+    /// A pull request from it was merged.
+    Merged(u64),
+    /// Its pull request was closed without merging.
+    Closed(u64),
+    /// No pull request from it, or GitHub could not be asked.
+    Unknown,
+}
+
+/// Read `number state` lines (from `gh pr list --jq`). A merged pull request
+/// wins over a closed one: a branch reused after a closed attempt can still
+/// have been merged later.
+pub fn pr_fate(lines: &str) -> PrFate {
+    let prs: Vec<(u64, &str)> = lines
+        .lines()
+        .filter_map(|l| {
+            let (n, state) = l.trim().split_once(' ')?;
+            Some((n.parse().ok()?, state))
+        })
+        .collect();
+    let find = |want: &str| prs.iter().find(|(_, s)| *s == want).map(|(n, _)| *n);
+    find("MERGED").map_or_else(
+        || find("CLOSED").map_or(PrFate::Unknown, PrFate::Closed),
+        PrFate::Merged,
+    )
+}
+
+/// `OWNER/REPO` of a GitHub remote URL (https, ssh or scp-style); `None` for
+/// any other host, which has no pull requests to ask about.
+pub fn github_repo(url: &str) -> Option<String> {
+    let path = [
+        "https://github.com/",
+        "ssh://git@github.com/",
+        "git@github.com:",
+    ]
+    .iter()
+    .find_map(|p| url.strip_prefix(p))?;
+    let path = path.trim_end_matches('/');
+    let path = path.strip_suffix(".git").unwrap_or(path);
+    let (owner, repo) = path.split_once('/')?;
+    (!owner.is_empty() && !repo.is_empty() && !repo.contains('/'))
+        .then(|| format!("{owner}/{repo}"))
+}
+
+/// Ask GitHub what became of `branch` (see [`PrFate`]). Never fatal: no
+/// `gh`, logged out, offline or a non-GitHub origin is [`PrFate::Unknown`].
+/// The branch name was validated by [`parse_branch`] and is its own argv
+/// element after `--head`, so it cannot be read as a flag.
+fn branch_fate(dir: &str, branch: &str) -> PrFate {
+    let Some(repo) = git(dir, &["remote", "get-url", "origin"]).and_then(|u| github_repo(&u))
+    else {
+        return PrFate::Unknown;
+    };
+    Command::new("gh")
+        .args([
+            "pr", "list", "--repo", &repo, "--state", "all", "--head", branch,
+        ])
+        .args([
+            "--json",
+            "number,state",
+            "--jq",
+            r#".[] | "\(.number) \(.state)""#,
+        ])
+        .stdin(Stdio::null())
+        .stderr(Stdio::null())
+        .output()
+        .ok()
+        .filter(|o| o.status.success())
+        .map_or(PrFate::Unknown, |o| {
+            pr_fate(&String::from_utf8_lossy(&o.stdout))
+        })
+}
+
+/// The refusal for a `--branch` origin does not have, saying what is known.
+fn no_such_branch(dir: &str, branch: &str, fate: PrFate) -> Refusal {
+    let why = match fate {
+        PrFate::Closed(n) => format!(" (pull request #{n} was closed without merging)"),
+        PrFate::Merged(_) | PrFate::Unknown => String::new(),
+    };
+    Refusal {
+        exit: Exit::NotFound,
+        ..Refusal::new(
+            "NO_SUCH_BRANCH",
+            format!("origin has no branch '{branch}'{why}"),
+            format!(
+                "git -C {dir} branch --remotes   # the branches origin has; \
+                 without --branch the run builds the current branch"
+            ),
+        )
+    }
 }
 
 /// Decide which branch to build. Pure, so the policy is testable without git.
@@ -427,7 +530,7 @@ impl Plan {
         let action = if self.switching {
             format!("switch to {branch}{note} and fast-forward to {target}")
         } else {
-            format!("fast-forward {branch} to {target}")
+            format!("fast-forward {branch}{note} to {target}")
         };
         format!("dry run; would {action} ({behind} commit(s) behind); building the tree as it is")
     }
@@ -487,7 +590,15 @@ fn plan(req: Request) -> Result<Plan, Refusal> {
         }
     });
 
-    let (branch, why) = choose(req.branch, current.as_deref(), upstream, &default, dir)?;
+    let (branch, why) = match choose(req.branch, current.as_deref(), upstream, &default, dir)? {
+        (b, Why::Requested) if !exists(dir, &format!("origin/{b}^{{commit}}")) => {
+            match branch_fate(dir, &b) {
+                PrFate::Merged(n) => (default.clone(), Why::RequestedMerged(n)),
+                fate => return Err(no_such_branch(dir, &b, fate)),
+            }
+        }
+        chosen => chosen,
+    };
     let switching = current.as_deref() != Some(branch.as_str());
     let target = if switching {
         format!("origin/{branch}")
@@ -522,6 +633,10 @@ fn plan(req: Request) -> Result<Plan, Refusal> {
         Why::AlreadyMerged => format!(
             " ('{}' is already in {default})",
             current.as_deref().unwrap_or_default()
+        ),
+        Why::RequestedMerged(n) => format!(
+            " ('{}' was merged in #{n} and deleted on origin)",
+            req.branch.unwrap_or_default()
         ),
         Why::Requested | Why::Current => String::new(),
     };
@@ -640,6 +755,35 @@ mod tests {
     fn a_requested_branch_wins() {
         let got = choose(Some("pr-1"), Some("feat"), Upstream::Live, "main", D).map(|c| c.0);
         assert_eq!(got.ok().as_deref(), Some("pr-1"));
+    }
+
+    #[test]
+    fn a_merged_pull_request_wins_over_a_closed_one() {
+        assert_eq!(pr_fate("12 CLOSED\n295 MERGED\n"), PrFate::Merged(295));
+        assert_eq!(pr_fate("12 CLOSED\n"), PrFate::Closed(12));
+        assert_eq!(pr_fate("7 OPEN\n"), PrFate::Unknown);
+        assert_eq!(pr_fate(""), PrFate::Unknown);
+        assert_eq!(pr_fate("garbage\n"), PrFate::Unknown);
+    }
+
+    #[test]
+    fn github_remotes_name_their_repository() {
+        let want = Some("Spacecraft-Software/Bravais".to_owned());
+        for url in [
+            "https://github.com/Spacecraft-Software/Bravais",
+            "https://github.com/Spacecraft-Software/Bravais.git",
+            "git@github.com:Spacecraft-Software/Bravais.git",
+            "ssh://git@github.com/Spacecraft-Software/Bravais/",
+        ] {
+            assert_eq!(github_repo(url), want, "{url}");
+        }
+        for url in [
+            "https://gitlab.com/a/b",
+            "https://github.com/a",
+            "git@github.com:a/b/c",
+        ] {
+            assert_eq!(github_repo(url), None, "{url}");
+        }
     }
 
     #[test]

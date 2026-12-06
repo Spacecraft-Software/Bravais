@@ -186,6 +186,28 @@ def --wrapped bravais-git [repo: string, ...args: string]: nothing -> record {
   ^git -C $repo ...$args | complete
 }
 
+# What became of a branch origin no longer has, from its pull requests on
+# GitHub: { state: MERGED|CLOSED|"", number }. A merged one wins over a
+# closed one. Never fails: no `gh`, logged out, offline or a non-GitHub
+# origin gives an empty state. Mirrors branch_fate in
+# pkgs/preflight/src/git_sync.rs.
+def bravais-branch-fate [repo: string, branch: string]: nothing -> record {
+  let none = { state: "", number: 0 }
+  let url = (bravais-git $repo remote get-url origin).stdout | str trim
+  let m = ($url | parse --regex '^(?:https://github\.com/|ssh://git@github\.com/|git@github\.com:)(?<owner>[^/]+)/(?<repo>[^/]+?)(?:\.git)?/?$')
+  if ($m | is-empty) { return $none }
+  let gh = (do { ^gh pr list --repo $"($m.0.owner)/($m.0.repo)" --state all --head $branch --json number,state } | complete)
+  if $gh.exit_code != 0 { return $none }
+  let prs = (try { $gh.stdout | from json } catch { [] })
+  let merged = ($prs | where state == "MERGED")
+  let closed = ($prs | where state == "CLOSED")
+  if not ($merged | is-empty) {
+    { state: "MERGED", number: $merged.0.number }
+  } else if not ($closed | is-empty) {
+    { state: "CLOSED", number: $closed.0.number }
+  } else { $none }
+}
+
 # Bring the checkout up to date with origin before anything is built, so a
 # rebuild compiles origin's code and not whatever the checkout happens to
 # hold. Mirrors git_sync in pkgs/preflight/src/git_sync.rs, which carries the
@@ -193,7 +215,9 @@ def --wrapped bravais-git [repo: string, ...args: string]: nothing -> record {
 # (reported in `carried`; refused only when the incoming commits touch them
 # too); fetch --prune;
 # keep the current branch while its upstream exists, else (detached, or
-# merged and deleted upstream) go to origin's default branch; refuse a
+# merged and deleted upstream) go to origin's default branch; a --branch
+# origin no longer has goes to the default branch too when its pull request
+# was merged, and is refused otherwise; refuse a
 # local-only branch; fast-forward only.
 #
 # Returns a record rather than raising: `ok` false carries the same `code`,
@@ -225,7 +249,17 @@ def bravais-git-sync [repo: string, branch: any, dry: bool, lock_regenerated: bo
   let default = (if $origin_head.exit_code == 0 { $origin_head.stdout | str trim | str replace --regex '^origin/' "" } else { "main" })
 
   let choice = if $branch != null {
-    { want: $branch, why: "" }
+    if (bravais-git $repo rev-parse --verify --quiet $"origin/($branch)^{commit}").exit_code == 0 {
+      { want: $branch, why: "" }
+    } else {
+      let fate = (bravais-branch-fate $repo $branch)
+      if $fate.state == "MERGED" {
+        { want: $default, why: $" \('($branch)' was merged in #($fate.number) and deleted on origin\)" }
+      } else {
+        let closed = (if $fate.state == "CLOSED" { $" \(pull request #($fate.number) was closed without merging\)" } else { "" })
+        return (do $refuse 3 "NO_SUCH_BRANCH" $"origin has no branch '($branch)'($closed)" $"git -C ($repo) branch --remotes   # the branches origin has; without --branch the run builds the current branch")
+      }
+    }
   } else if $current == null {
     { want: $default, why: " (HEAD was detached)" }
   } else if (bravais-git $repo config --get $"branch.($current).merge").exit_code != 0 {
