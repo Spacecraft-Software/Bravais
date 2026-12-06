@@ -76,9 +76,35 @@ let
       ${kdotool} set_desktop_for_window "$1" "$(${kdotool} get_desktop)"
       ${kdotool} windowstate --add above --add skip_taskbar --add skip_pager \
         --add no_border "$1"
+      plasma_place "$1"
+      ${kdotool} windowactivate "$1"
+    }
+
+    plasma_place() {
       ${kdotool} windowsize "$1" 100% ${toString heightPercent}%
       ${kdotool} windowmove "$1" 0% 0%
-      ${kdotool} windowactivate "$1"
+    }
+
+    plasma_geometry() {
+      ${kdotool} getwindowgeometry "$1" 2>/dev/null | tr -d ' ' | tr '\n' ' '
+    }
+
+    # Under Wayland the window is listed before WezTerm has committed its
+    # first frame, and that commit, at WezTerm's own 80x24, undoes a resize
+    # sent earlier (X11 has no such race). So for a second after a launch,
+    # put it back whenever its geometry moves off what was set.
+    plasma_settle() {
+      want=$(plasma_geometry "$1")
+      n=0
+      while [ "$n" -lt 10 ]; do
+        sleep 0.1
+        now=$(plasma_geometry "$1")
+        if [ -n "$now" ] && [ "$now" != "$want" ]; then
+          plasma_place "$1"
+          want=$(plasma_geometry "$1")
+        fi
+        n=$((n + 1))
+      done
     }
 
     plasma_find() {
@@ -95,6 +121,7 @@ let
           id=$(plasma_find)
           if [ -n "$id" ]; then
             plasma_show "$id"
+            plasma_settle "$id"
             return
           fi
           sleep 0.1
