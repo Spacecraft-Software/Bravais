@@ -66,7 +66,7 @@
 
     # Desktop environments
     desktops.gnome.enable = true;
-    desktops.cosmic.enable = true; # stable pkgs (nixos-26.05)
+    desktops.cosmic.enable = true; # stable pkgs (nixos-26.11)
     desktops.cosmicUnmax.enable = true; # same post-open self-maximize revert, COSMIC side
     desktops.plasma.enable = true;
     desktops.niri.enable = true;

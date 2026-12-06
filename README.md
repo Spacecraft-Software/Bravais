@@ -295,7 +295,7 @@ machine. Adding a machine = drop a `hosts/<machine>/` dir + two output lines in 
 
 | Configuration | Machine | Channel | March |
 |---------------|---------|---------|-------|
-| `steelbore-thinkpad` | ThinkPad (i7-8665U, Whiskey Lake) | stable (26.05) | `v3` (AVX2; CPU has no AVX-512) |
+| `steelbore-thinkpad` | ThinkPad (i7-8665U, Whiskey Lake) | stable (26.11) | `v3` (AVX2; CPU has no AVX-512) |
 | `steelbore-thinkpad-unstable` | ThinkPad | unstable (rolling) | `v3` |
 | `bravais` | alias → `steelbore-thinkpad` (stable) | | |
 
@@ -384,7 +384,7 @@ nixos-rebuild build --flake .#bravais
 # Switch to new configuration (default alias → stable ThinkPad)
 sudo nixos-rebuild switch --flake .#bravais
 
-# ThinkPad (stable 26.05, x86-64-v3)
+# ThinkPad (stable 26.11, x86-64-v3)
 sudo nixos-rebuild switch --flake .#steelbore-thinkpad
 
 # ThinkPad on the unstable channel (bleeding-edge packages)

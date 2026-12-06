@@ -516,6 +516,13 @@ in
     # Nushell configuration
     nushell = {
       enable = true;
+      # Home Manager 26.11 turns this on by default for a `home.stateVersion`
+      # of 26.11 or later, which would make every Nushell source
+      # hm-session-vars.sh. Off keeps the behaviour from before: PATH is
+      # appended once by `nuPathAppend` below, and the session variables come
+      # from the login environment. Stated so the default flipping with
+      # stateVersion changes nothing.
+      loadSessionVariables = false;
       configFile.text = ''
         # `su` reminder. `--wrapped` collects every argument, including flags
         # Nushell would otherwise try to parse itself, and `^` calls the

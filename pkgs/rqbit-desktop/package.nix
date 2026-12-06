@@ -17,6 +17,7 @@
   nodejs,
   pkg-config,
   wrapGAppsHook3,
+  aws-lc,
   openssl,
   glib-networking,
   webkitgtk_4_1,
@@ -50,7 +51,10 @@ rustPlatform.buildRustPackage {
     wrapGAppsHook3
   ];
 
+  # aws-lc: NixOS 26.11's cargoSetupHook sets AWS_LC_SYS_USE_SYSTEM, so
+  # aws-lc-sys links the nixpkgs library rather than building its own.
   buildInputs = [
+    aws-lc
     openssl
     glib-networking
     webkitgtk_4_1

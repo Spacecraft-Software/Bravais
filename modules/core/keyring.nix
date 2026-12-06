@@ -9,17 +9,19 @@
 let
   # The gcr 3 package, under whichever attribute the channel spells it.
   #
-  # This is the constraint #5 stable/unstable split, and NEITHER name works on
-  # both: stable 26.05 has `gcr` (3.41.2) and no `gcr_3`, while nixos-unstable
-  # has `gcr_3` (3.41.2) and has REMOVED `gcr` -- "error: 'gcr' attribute has
+  # This is the constraint #5 stable/unstable split. Stable 26.11 and
+  # nixos-unstable both carry `gcr_3` now, so the `or` branch is no longer
+  # reached; it stayed from 26.05, which had `gcr` (3.41.2) and no `gcr_3`
+  # while unstable had already REMOVED `gcr` -- "error: 'gcr' attribute has
   # been removed from nixpkgs. Use a 'gcr_*' attribute with an explicit ABI
   # version instead." That removal is a throwing attribute rather than a
   # missing one, so the fallback has to be ordered with the surviving name
   # FIRST: `gcr_3` resolves on unstable and Nix never evaluates the `or`
   # branch, while on stable `gcr_3` is genuinely absent and the fallback picks
-  # up `gcr`. Reversing the order throws on unstable.
+  # up `gcr`. Reversing the order throws on both channels now.
   #
-  # Drop the fallback once stable also carries `gcr_3`, per constraint #5.
+  # Stable carries `gcr_3` as of 26.11, so the fallback can be dropped; it is
+  # kept as defence in depth under constraint #5 until that is done on its own.
   gcr3 = pkgs.gcr_3 or pkgs.gcr;
 in
 {

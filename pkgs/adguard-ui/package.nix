@@ -17,6 +17,7 @@
   wrapGAppsHook4,
   gtk4,
   libadwaita,
+  sqlite,
 }:
 
 let
@@ -40,9 +41,12 @@ rustPlatform.buildRustPackage {
     wrapGAppsHook4
   ];
 
+  # sqlite: NixOS 26.11's cargoSetupHook sets LIBSQLITE3_SYS_USE_PKG_CONFIG,
+  # so libsqlite3-sys links the nixpkgs library, not its bundled copy.
   buildInputs = [
     gtk4
     libadwaita
+    sqlite
   ];
 
   # Its suite runs the real `adguard-cli` and reads the user's AdGuard state.

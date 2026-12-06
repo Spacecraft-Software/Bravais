@@ -163,6 +163,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The stable channel is now NixOS 26.11 (Aldebaran).** `nixpkgs` follows
+  `nixos-26.11` and Home Manager `release-26.11`; GNOME moves to 51, with
+  PaperWM 51 already in place. The AWS CLI is now v2 (v1 is deprecated), and
+  Nushell keeps not loading Home Manager's session variables, which 26.11
+  would otherwise switch on. Both `stateVersion`s stay at 26.05.
+
 - **GNOME keeps PaperWM tiling on NixOS 26.11.** 26.11 ships GNOME 51,
   and the PaperWM build nixpkgs carries stops at GNOME 50, so GNOME there
   would have fallen back to O-Tiling, without the Niri-style layout and

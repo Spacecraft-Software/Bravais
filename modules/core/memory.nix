@@ -10,7 +10,6 @@
 {
   config,
   lib,
-  options,
   pkgs,
   ...
 }:
@@ -119,16 +118,9 @@ in
   # Diagnostics — so a recurrence is *capturable* (the last one left no proof: no persistent
   # evidence of what was killed). Both are NixOS defaults, affirmed here so they can't
   # silently regress.
-  # `services.journald.storage` was renamed to
-  # `services.journald.settings.Journal.Storage` on nixos-unstable, where the old
-  # spelling still resolves but warns. Stable 26.05 declares ONLY the old one, so a
-  # straight rename fails to evaluate there. Select on what the channel actually
-  # declares -- same shape as the package fallbacks in constraint #5 -- and delete
-  # the `else` branch once stable carries `settings`.
-  services.journald =
-    if options.services.journald ? settings then
-      { settings.Journal.Storage = "persistent"; }
-    else
-      { storage = "persistent"; };
+  # The structured spelling; the old `services.journald.storage` still resolves but
+  # warns. Both channels declare it since stable moved to 26.11 (26.05 had only the
+  # old one, which is why this used to select on the option).
+  services.journald.settings.Journal.Storage = "persistent";
   systemd.coredump.enable = true;
 }
