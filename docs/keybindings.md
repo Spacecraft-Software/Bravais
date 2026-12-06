@@ -94,7 +94,7 @@ doesn't move anything you look for:
 | LeftWM | eww | `modules/desktops/leftwm.nix` (constraint #26: keep it in step with the next row) |
 | Niri, Margo | eww | `users/mj/eww.nix`; workspaces from `steelbore-bar-workspaces` (`modules/desktops/shared.nix`) |
 | Plasma | Panel | `users/mj/plasma.nix`: Breeze style drawn from the colour scheme, re-applied at login if COSMIC replaced it; spacers either side of the clock; KVitals pinned to cpu, ram and net down/up |
-| GNOME | Top bar | `users/mj/gnome.nix`: Panel Date Format for the clock; Resource Monitor with cpu, ram and network |
+| GNOME | Top bar | `users/mj/gnome.nix`: Panel Date Format for the clock; Resource Monitor with cpu, ram and network; the bar painted from the palette (canvas, foreground, accent line) by the banner extension's stylesheet (`pkgs/steelbore-gnome-banner`) |
 | COSMIC | Panel | `modules/desktops/cosmic.nix`: clock `format_strftime`; minimon first on the right, then the tray, Connected and the layout; minimon shows cpu, ram and network; neither applet repeated on the dock |
 
 Two things don't follow the layout:

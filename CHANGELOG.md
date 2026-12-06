@@ -11,6 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **GNOME's top bar in the palette's colours, like the eww bars.** The
+  canvas behind it, the foreground for its text and a 2 px accent line
+  along the bottom, from the active theme, so `theme set` moves it too.
+  The banner extension carries the stylesheet; the bar stays clear in the
+  overview and on the lock screen. It shows after a GNOME re-login.
+
 - **A power button at the end of every bar.** The eww bars (Niri, Margo,
   LeftWM) end with a power glyph that offers lock, log out, suspend,
   restart and power off in rofi (`steelbore-power-menu`); Plasma's panel

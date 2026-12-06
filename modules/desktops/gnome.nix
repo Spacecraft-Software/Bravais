@@ -7,6 +7,7 @@
   unstablePkgs,
   paperwmSrc,
   resourceMonitorSrc,
+  steelborePalette,
   ...
 }:
 
@@ -115,8 +116,11 @@ in
       # Super alone opens the app grid; enabled from users/mj/gnome.nix.
       gnomeExtensions.start-overlay-in-application-view
       # The identity banner beside the logo in the top bar, as the eww bars
-      # and Plasma's launcher show it; enabled from users/mj/gnome.nix.
-      (import ../../pkgs { inherit pkgs; }).steelbore-gnome-banner
+      # and Plasma's launcher show it, and the bar painted from the palette
+      # as they are; enabled from users/mj/gnome.nix.
+      ((import ../../pkgs { inherit pkgs; }).steelbore-gnome-banner.override {
+        panel = { inherit (steelborePalette) background foreground accent; };
+      })
     ];
 
     # Portal routing — NixOS's services.desktopManager.gnome.enable already
