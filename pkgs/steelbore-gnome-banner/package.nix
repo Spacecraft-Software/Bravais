@@ -51,19 +51,31 @@ let
 
     export default class SteelboreBanner extends Extension {
         enable() {
-            // dontCreateMenu: a button, not a menu. A click or tap opens the
-            // app grid (or closes the overview when it is open), as the
-            // banner opens the app menu on every other bar.
+            // dontCreateMenu: a button, not a menu. A click, tap, Return or
+            // Space opens the app grid, from the desktop or from the window
+            // overview; with the grid already shown it closes the overview.
+            // This is how the banner opens the app menu on every other bar.
             this._button = new PanelMenu.Button(0.0, BANNER, true);
+            const toggleApps = () => {
+                if (Main.overview.visible &&
+                    Main.overview.dash.showAppsButton.checked)
+                    Main.overview.hide();
+                else
+                    Main.overview.showApps();
+            };
             this._button.connect('event', (_actor, event) => {
                 const type = event.type();
                 if (type !== Clutter.EventType.BUTTON_RELEASE &&
                     type !== Clutter.EventType.TOUCH_END)
                     return Clutter.EVENT_PROPAGATE;
-                if (Main.overview.visible)
-                    Main.overview.hide();
-                else
-                    Main.overview.showApps();
+                toggleApps();
+                return Clutter.EVENT_STOP;
+            });
+            this._button.connect('key-release-event', (_actor, event) => {
+                const key = event.get_key_symbol();
+                if (key !== Clutter.KEY_Return && key !== Clutter.KEY_space)
+                    return Clutter.EVENT_PROPAGATE;
+                toggleApps();
                 return Clutter.EVENT_STOP;
             });
             const box = new St.BoxLayout({style_class: 'panel-status-menu-box'});

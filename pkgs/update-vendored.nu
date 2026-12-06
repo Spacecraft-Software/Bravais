@@ -179,7 +179,7 @@ def up-codex [check: bool] {
     try {
       ^curl -sI --max-time 60 $url
       | lines
-      | where {|l| ($l | str lowercase | str starts-with "etag:")}
+      | where {|l| $l =~ '(?i)^etag:'}
       | first
       | parse -r '"(?<x>[^"]+)"'
       | get 0.x

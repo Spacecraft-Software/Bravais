@@ -637,7 +637,11 @@ in
         $DRY_RUN_CMD ${pkgs.coreutils}/bin/mkdir -p "$stbAside"
         $DRY_RUN_CMD ${pkgs.coreutils}/bin/mv "$stbExt/$stbUuid" \
           "$stbAside/$stbUuid.$(${pkgs.coreutils}/bin/date +%Y%m%d%H%M%S)"
-        echo "gnome: moved a local copy of $stbUuid aside; the system one now loads"
+        if [ -z "''${DRY_RUN_CMD:-}" ]; then
+          echo "gnome: moved a local copy of $stbUuid aside; the system one loads at the next login"
+        else
+          echo "gnome: would move a local copy of $stbUuid aside"
+        fi
       fi
     done
   '';
