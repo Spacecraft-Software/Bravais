@@ -155,6 +155,7 @@
     * **Sniffnet** 🦀 `[GUI 🖱️]` *(Application to comfortably monitor your network traffic)*
     * **Mullvad VPN** 🦀 `[GUI 🖱️]` *(Privacy-focused VPN client app)*
     * **rqbit** 🦀 `[GUI 🖱️]` *(Fast and simple BitTorrent client)*
+    * **rqbit desktop** 🦀 `[GUI 🖱️]` *(rqbit's Tauri desktop app, built from source)*
     * **Fragments** 🦀 `[GUI 🖱️]` *(GTK4 BitTorrent client — Flatpak)*
 
 ### **10. Terminal Environment**

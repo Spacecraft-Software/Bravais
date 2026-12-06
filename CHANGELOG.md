@@ -11,6 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **rqbit has a desktop app.** *rqbit desktop* sits beside the `rqbit` CLI
+  in the application menu: the same BitTorrent client in its own window,
+  with no browser tab to keep open. nixpkgs does not package it, so Bravais
+  builds it from rqbit's source, pinned to a release; a new release is a
+  one-word edit of the tag in `flake.nix`.
+
 - **AdGuard's ad blocker, with a desktop app.** `adguard-cli` filters ads,
   trackers and malicious sites as a local proxy, and *AdGuard UI* in the
   application menu gives it a GTK window and a tray icon. AdGuard CLI needs

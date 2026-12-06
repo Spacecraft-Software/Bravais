@@ -1543,7 +1543,7 @@ Enabled by `steelbore.packages.networking.enable`.
 - **Network Mgmt:** impala (Rust, iwd TUI), iwd
 - **HTTP Clients:** xh (Rust), monolith (Rust), curlFull, wget2
 - **Diagnostics (Rust):** gping, trippy, lychee, rustscan, sniffglue, bandwhich
-- **GUI Apps (Rust):** sniffnet, mullvad-vpn, rqbit (CLI + web UI)
+- **GUI Apps (Rust):** sniffnet, mullvad-vpn, rqbit (CLI + web UI), rqbit desktop (Tauri, built from source from the `rqbit` flake input, pinned to a release tag; `pkgs/rqbit-desktop`)
 - **Download Managers:** aria2, uget
 - **Chat / IRC (Rust):** halloy (iced GUI, multi-server IRCv3), tiny (crossterm TUI)
 - **Clipboard:** wl-clipboard, wl-clipboard-rs (Rust)

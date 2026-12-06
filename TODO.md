@@ -303,6 +303,7 @@ This document tracks the implementation status of the Bravais NixOS distribution
 - [✓] Install HTTP clients (xh, monolith, curlFull, wget2)
 - [✓] Install Rust diagnostics (gping, trippy, lychee, rustscan, sniffglue, bandwhich)
 - [✓] Install GUI tools (sniffnet, mullvad-vpn, rqbit)
+- [✓] rqbit desktop app, built from source from the `rqbit` flake input (`pkgs/rqbit-desktop`)
 - [✓] Install download managers (aria2, uget)
 - [✓] Install clipboard tools (wl-clipboard, wl-clipboard-rs)
 - [✓] Install DNS & services (dnsmasq, atftp, adguardhome)
