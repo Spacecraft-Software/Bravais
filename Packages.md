@@ -136,6 +136,8 @@
     * **iwd** ⚠️ `[CLI ⌨️]` *(Modern Wi-Fi daemon by Intel - C)*
     * **nmstate** 🦀 `[CLI ⌨️]` *(Declarative network configuration tool)*
     * **AdGuard VPN CLI** 🐹 `[CLI ⌨️]` *(Command-line interface for AdGuard VPN)*
+    * **AdGuard CLI** `[CLI ⌨️]` *(AdGuard ad blocker as a local filtering proxy; closed source)*
+    * **AdGuard UI** 🦀 `[GUI 🖱️]` *(GTK 4 / libadwaita front end for AdGuard CLI)*
 * **Diagnostics & Tools**
     * **xh** 🦀 `[CLI ⌨️]` *(Friendly and fast `curl` replacement)*
     * **monolith** 🦀 `[CLI ⌨️]` *(Saves complete web pages as single HTML files)*

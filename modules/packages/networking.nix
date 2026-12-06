@@ -4,9 +4,18 @@
   config,
   lib,
   pkgs,
+  adguardSrc,
   ...
 }:
 
+let
+  # AdGuard CLI and its GTK front end, from their flake inputs; neither is in
+  # nixpkgs.
+  adguardPkgs = import ../../pkgs {
+    inherit pkgs;
+    adguard = adguardSrc;
+  };
+in
 {
   options.steelbore.packages.networking = {
     enable = lib.mkEnableOption "Networking and internet tools";
@@ -20,6 +29,7 @@
     # here and the routing advice existed only as a comment beside it.
     #
     # Note `adguardhome` below is a DIFFERENT product: a DNS blocker, not a VPN.
+    # So is `adguard-cli`: AdGuard's ad blocker, a local filtering proxy.
     environment.systemPackages = with pkgs; [
       # Network Management
       impala # Rust — TUI for iwd
@@ -60,6 +70,8 @@
       dnsmasq
       atftp
       adguardhome
+      adguardPkgs.adguard-cli # Closed source — AdGuard ad blocker, filtering proxy (pkgs/adguard-cli)
+      adguardPkgs.adguard-ui # Rust — GTK 4 front end for AdGuard CLI (pkgs/adguard-ui)
     ];
   };
 }
