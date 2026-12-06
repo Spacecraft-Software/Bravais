@@ -268,8 +268,13 @@ let
   # lives in the X server itself, not a config file, so a *live* read needs
   # xkb-switch (-p prints the active layout) rather than `setxkbmap -query`
   # (which only echoes the static config, not which of the two is active).
+  #
+  # `--code` prints the short lowercase code instead ("us", "ar"), the
+  # spelling Plasma and COSMIC show in their panels; the eww bars use it so
+  # every session labels the layout the same way.
   layoutState = pkgs.writeShellScriptBin "steelbore-layout-state" ''
     set -eu
+    layout_name() {
     if [ -n "''${NIRI_SOCKET:-}" ]; then
       ${pkgs.niri}/bin/niri msg --json keyboard-layouts 2>/dev/null \
         | ${pkgs.jaq}/bin/jaq -r '.names[.current_idx] // "??"' 2>/dev/null || echo "??"
@@ -285,6 +290,104 @@ let
     else
       ${pkgs.xkb-switch}/bin/xkb-switch -p 2>/dev/null || echo "??"
     fi
+    }
+    name=$(layout_name)
+    if [ "''${1:-}" = --code ]; then
+      # Niri and Margo report display names, xkb-switch an XKB code
+      # (possibly with a variant, "us(intl)"); the code is the layout part.
+      case "$name" in
+        *Arabic* | ara* | ar) echo ar ;;
+        *"English (US)"* | us | us\(*) echo us ;;
+        *) printf '%s\n' "''${name%%(*}" | ${pkgs.coreutils}/bin/tr -d ' ' \
+             | ${pkgs.coreutils}/bin/tr '[:upper:]' '[:lower:]' ;;
+      esac
+    else
+      printf '%s\n' "$name"
+    fi
+  '';
+
+  # Workspaces for the Niri and Margo eww bar (users/mj/eww.nix), which have
+  # no panel of their own to show them; LeftWM's bar gets its tags from
+  # leftwm-state instead.
+  #
+  #   steelbore-bar-workspaces listen   one JSON array per change, for a
+  #                                     `deflisten`: [{"idx":1,"focused":
+  #                                     true,"busy":true}, ...]
+  #   steelbore-bar-workspaces focus N  switch to workspace / tag N
+  #
+  # Niri: the workspaces of the focused output, re-read on every event of
+  # `niri msg event-stream` that names workspaces or windows. Margo: tags 1-9
+  # of the active output from `mctl get state` (busy = a client carries the
+  # tag's bit), re-read on every `mctl watch state` frame and once a second
+  # when the stream is down. An array is printed only when it changed.
+  # `niri` and `mctl` come from PATH: each compositor's own copy matches its
+  # IPC, and this never pulls a compositor into a closure without it.
+  barWorkspaces = pkgs.writeShellScriptBin "steelbore-bar-workspaces" ''
+    set -u
+    jaq=${pkgs.jaq}/bin/jaq
+
+    current() {
+      if [ -n "''${NIRI_SOCKET:-}" ]; then
+        niri msg -j workspaces 2>/dev/null | $jaq -c '
+          ([.[] | select(.is_focused) | .output][0]) as $o
+          | [.[] | select(.output == $o)] | sort_by(.idx)
+          | map({idx, focused: .is_active, busy: (.active_window_id != null)})'
+      elif [ -n "''${MARGO_SOCKET:-}" ]; then
+        mctl get state 2>/dev/null | $jaq -c '
+          ([.outputs[] | select(.active)][0] // .outputs[0]) as $o
+          | ($o.active_tag_mask // 0) as $m
+          | [.clients[] | select(.monitor == $o.name) | .tags] as $ct
+          | [range(1; (.tag_count // 9) + 1) as $i
+             | (reduce range(1; $i) as $_ (1; . * 2)) as $bit
+             | {idx: $i,
+                focused: ((($m / $bit) | floor) % 2 == 1),
+                busy: ([$ct[] | select(((. / $bit) | floor) % 2 == 1)] | length > 0)}]'
+      fi
+    }
+
+    last=""
+    emit() {
+      now=$(current) || return 0
+      [ -n "$now" ] || return 0
+      if [ "$now" != "$last" ]; then
+        printf '%s\n' "$now"
+        last=$now
+      fi
+    }
+
+    case "''${1:-}" in
+      listen)
+        emit
+        if [ -n "''${NIRI_SOCKET:-}" ]; then
+          while :; do
+            niri msg -j event-stream 2>/dev/null | while IFS= read -r ev; do
+              case "$ev" in
+                *Workspace* | *Window*) emit ;;
+              esac
+            done
+            sleep 1
+          done
+        elif [ -n "''${MARGO_SOCKET:-}" ]; then
+          while :; do
+            mctl watch state 2>/dev/null | while IFS= read -r _; do emit; done
+            sleep 1
+            emit
+          done
+        fi
+        ;;
+      focus)
+        n=''${2:?workspace number}
+        if [ -n "''${NIRI_SOCKET:-}" ]; then
+          niri msg action focus-workspace "$n"
+        elif [ -n "''${MARGO_SOCKET:-}" ]; then
+          mctl tags "$((1 << (n - 1)))"
+        fi
+        ;;
+      *)
+        echo "usage: steelbore-bar-workspaces listen | focus N" >&2
+        exit 2
+        ;;
+    esac
   '';
 
   # Keyring helpers, split in two on purpose.
@@ -663,6 +766,7 @@ in
         outputScale
         osd
         layoutState
+        barWorkspaces
         keyringCheck
         keyringUnlock
         # Explicit on both sessions (already system-wide via core

@@ -11,6 +11,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Every desktop's top bar now has the same layout.** The emblem and
+  workspaces are on the left, the clock is in the centre, and on the right
+  come cpu and ram, then the tray, the keyboard layout, the radio, audio and
+  brightness indicators, and the battery last. The clock reads
+  `2026-12-06 03:07:01` everywhere, and the layout reads `us` or `ar`. The
+  Niri and Margo bar now shows its workspaces, and Plasma's panel takes the
+  theme's colours instead of Breeze grey. On COSMIC the system monitor and
+  phone applets move to the panel's right side and leave the dock. See
+  docs/keybindings.md, *Bars*.
+
 - **rqbit has a desktop app.** *rqbit desktop* sits beside the `rqbit` CLI
   in the application menu: the same BitTorrent client in its own window,
   with no browser tab to keep open. nixpkgs does not package it, so Bravais
@@ -265,6 +275,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   flagged them with an error. Forge's key overrides went with it.
 
 ### Fixed
+
+- **The Steelbore OS title is no longer cut off on the Niri and Margo bar.**
+  It sat flush against the screen edge.
 
 - **The drop-down terminal fills the top of the screen on Plasma Wayland.**
   The first time Super+` opened it, it came up small in the corner at

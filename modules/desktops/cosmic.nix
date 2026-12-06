@@ -34,6 +34,109 @@ let
     '';
   };
 
+  # One bar layout for every session (docs/keybindings.md, "Bars"): emblem,
+  # banner and workspaces on the left, the clock in the centre, and on the
+  # right the monitors, then the tray, then the rest, battery near the end.
+  #
+  # cosmic-panel keeps its applet lists in plugins_wings, RON as cosmic-config
+  # writes it: `Some(([` on the first line, one quoted id per line, `], [`
+  # between the left and right wings and `]))` (or `], []))`) to close. This
+  # awk rewrites one such file. On the top panel ("panel") it moves the
+  # minimon system monitor to the head of the right wing, and the Connected
+  # applet and the keyboard layout (InputSources) to just after the tray
+  # (StatusArea), in that order; on the dock ("dock") it drops minimon and
+  # Connected
+  # both, since the panel already shows them. Every other applet keeps its
+  # place, and a file of any other shape is printed unchanged.
+  wingsAwk = pkgs.writeText "steelbore-cosmic-wings.awk" ''
+    BEGIN { mon = "\"io.github.cosmic_utils.minimon-applet\""
+            con = "\"io.github.nwxnw.cosmic-ext-connected\""
+            tray = "\"com.system76.CosmicAppletStatusArea\""
+            kbd = "\"com.system76.CosmicAppletInputSources\"" }
+    { raw[NR] = $0 }
+    NR == 1 { ok = ($0 == "Some(([") ; side = "L"; next }
+    /^    "[^"]+",$/ { id = $0; sub(/^    /, "", id); sub(/,$/, "", id)
+                     if (side == "L") L[++nl] = id; else R[++nr] = id; next }
+    $0 == "], [" { side = "R"; next }
+    $0 == "]))" || $0 == "], []))" { closed = 1; next }
+    { ok = 0 }
+    END {
+      if (!ok || !closed) { for (i = 1; i <= NR; i++) print raw[i]; exit }
+      hasMon = 0; hasCon = 0; hasKbd = 0
+      for (i = 1; i <= nl; i++) { if (L[i] == mon) hasMon = 1; if (L[i] == con) hasCon = 1 }
+      for (i = 1; i <= nr; i++) { if (R[i] == mon) hasMon = 1; if (R[i] == con) hasCon = 1
+                                  if (R[i] == kbd) hasKbd = 1 }
+      hasTray = 0
+      for (i = 1; i <= nr; i++) if (R[i] == tray) hasTray = 1
+      # Without a tray in the right wing the layout applet stays where it is.
+      moveKbd = (mode == "panel" && hasKbd && hasTray)
+      print "Some((["
+      for (i = 1; i <= nl; i++) if (L[i] != mon && L[i] != con) print "    " L[i] ","
+      n = 0
+      if (mode == "panel" && hasMon) out[++n] = mon
+      placed = 0
+      for (i = 1; i <= nr; i++) {
+        if (R[i] == mon || R[i] == con) continue
+        if (R[i] == kbd && moveKbd) continue
+        out[++n] = R[i]
+        if (mode == "panel" && R[i] == tray) {
+          if (hasCon) { out[++n] = con; placed = 1 }
+          if (moveKbd) out[++n] = kbd
+        }
+      }
+      if (mode == "panel" && hasCon && !placed) out[++n] = con
+      if (n == 0) { print "], []))"; exit }
+      print "], ["
+      for (i = 1; i <= n; i++) print "    " out[i] ","
+      print "]))"
+    }
+  '';
+
+  cosmicConfig = "${config.home-manager.users.${primaryUser}.xdg.configHome}/cosmic";
+
+  panelLayoutActivation = {
+    after = [
+      "writeBoundary"
+      "cosmicPanelBanner"
+    ];
+    before = [ ];
+    data = ''
+      for stbWings in panel:Panel dock:Dock; do
+        stbMode=''${stbWings%%:*}
+        stbFile="${cosmicConfig}/com.system76.CosmicPanel.''${stbWings#*:}/v1/plugins_wings"
+        [ -f "$stbFile" ] || continue
+        stbNew=$(${lib.getExe pkgs.gawk} -v mode="$stbMode" -f ${wingsAwk} "$stbFile")
+        if [ "$stbNew" != "$(${pkgs.coreutils}/bin/cat "$stbFile")" ]; then
+          $DRY_RUN_CMD ${pkgs.coreutils}/bin/printf '%s\n' "$stbNew" > "$stbFile"
+        fi
+      done
+
+      # The clock: ISO 8601 with seconds, as every other bar shows it.
+      # format_strftime (cosmic-applets' TimeAppletConfig) overrides the
+      # locale layout; a plain file rather than an xdg.configFile link so the
+      # applet's own settings page can still write beside it.
+      stbTime="${cosmicConfig}/com.system76.CosmicAppletTime/v1"
+      $DRY_RUN_CMD ${pkgs.coreutils}/bin/mkdir -p "$stbTime"
+      if [ "$(${pkgs.coreutils}/bin/cat "$stbTime/format_strftime" 2>/dev/null)" != '"%Y-%m-%d %H:%M:%S"' ]; then
+        $DRY_RUN_CMD ${pkgs.coreutils}/bin/printf '%s' '"%Y-%m-%d %H:%M:%S"' > "$stbTime/format_strftime"
+      fi
+
+      # minimon on the panel shows cpu and ram, the monitors the other bars
+      # show: the temperature, network and disk readings are hidden (their
+      # four *_visible switches off), not removed, so they come back from the
+      # applet's settings. Only the top-level switches, at four spaces, are
+      # touched; colours and the rest stay the user's.
+      stbMon="${cosmicConfig}/io.github.cosmic_utils.minimon-applet-panel/v1"
+      for stbMetric in cputemp network1 network2 disks1 disks2; do
+        [ -f "$stbMon/$stbMetric" ] || continue
+        if ${lib.getExe pkgs.gnugrep} -qE '^    (chart|value|label|icon)_visible: true,$' "$stbMon/$stbMetric"; then
+          $DRY_RUN_CMD ${lib.getExe pkgs.gnused} -E -i \
+            's/^(    (chart|value|label|icon)_visible): true,$/\1: false,/' "$stbMon/$stbMetric"
+        fi
+      done
+    '';
+  };
+
   # COSMIC switches between a Dark and a Light Builder by time of day, so it
   # needs BOTH polarities from one build. Each comes from a registered
   # palette's role tokens: the active theme for its own polarity, and its
@@ -150,6 +253,7 @@ in
     # defaults — they render correctly once the top-level colors below are set.
     home-manager.users.${primaryUser} = {
       home.activation.cosmicPanelBanner = panelBannerActivation;
+      home.activation.cosmicPanelLayout = panelLayoutActivation;
       xdg.configFile = {
         # Dark Builder — active at night via auto_switch.
         "${darkBuilderDir}/bg_color".text = bgColorDark;

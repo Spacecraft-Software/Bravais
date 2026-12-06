@@ -91,6 +91,10 @@
       gnomeExtensions.appindicator
       gnomeExtensions.clipboard-indicator
       gnomeExtensions.space-bar
+      # The top-bar clock in ISO 8601 (%Y-%m-%d %H:%M:%S), as every other
+      # bar shows it: GNOME's own clock follows the locale and has no format
+      # setting. Declares GNOME 45-50; the format is in users/mj/gnome.nix.
+      gnomeExtensions.panel-date-format
       # Super alone opens the app grid; enabled from users/mj/gnome.nix.
       gnomeExtensions.start-overlay-in-application-view
       # The identity banner beside the logo in the top bar, as the eww bars

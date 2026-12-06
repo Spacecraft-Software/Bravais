@@ -7,6 +7,7 @@
   pkgs,
   steelborePalette,
   steelboreIdentity,
+  brandingSrc,
   ...
 }:
 
@@ -31,6 +32,16 @@
       # escaped, which is also how yuck reads a string. Kept identical to the
       # Niri bar's binding in users/mj/eww.nix (constraint #26: both bars in step).
       titleYuck = builtins.toJSON steelboreIdentity.banner;
+
+      # The emblem before the title — kept identical to the Niri bar's
+      # binding in users/mj/eww.nix (constraint #26).
+      logoPng = "${
+        (import ../../pkgs {
+          inherit pkgs;
+          branding = brandingSrc;
+        }).steelbore-branding.override
+          { fill = steelborePalette.foreground; }
+      }/share/pixmaps/${steelboreIdentity.logo}.png";
 
       # Keep skippy-xd's upstream configuration and tune only its colors and
       # the paging view used by the LeftWM hot corner.
@@ -734,14 +745,13 @@
           (defpoll caf_state :interval "3s"
             "if [ -e \"$XDG_RUNTIME_DIR/steelbore-caffeine.active\" ] || [ -e \"/tmp/steelbore-caffeine.active\" ]; then echo on; else echo off; fi")
 
-          ;; Keyboard language indicator — active layout name from the shared
-          ;; `steelbore-layout-state` helper (modules/desktops/shared.nix),
-          ;; read live via xkb-switch on X11. `lang_state` carries a short
-          ;; code ("EN"/"AR") derived from the same string, used only for
-          ;; the CSS class. 1 s so it updates promptly after Ctrl+Space.
-          (defpoll lang :interval "1s" "steelbore-layout-state")
-          (defpoll lang_state :interval "1s"
-            "case $(steelbore-layout-state) in *Arabic*|*ara*) echo ar;; *) echo en;; esac")
+          ;; Keyboard language indicator — the active layout's short code ("us",
+          ;; "ar") from the shared `steelbore-layout-state --code` helper
+          ;; (modules/desktops/shared.nix), read live via xkb-switch on X11;
+          ;; the same label as the Niri bar, Plasma and COSMIC. The code
+          ;; doubles as the CSS class key. 1 s so it updates promptly after
+          ;; Ctrl+Space.
+          (defpoll lang :interval "1s" "steelbore-layout-state --code")
 
           ;; Static metric glyphs — emitted once (the icon never changes),
           ;; polled on a long interval so eww re-evaluates the constant only
@@ -806,6 +816,7 @@
               ;; (true) gave each child an equal share and pushed the title out
               ;; against the clock.
               (box :orientation "h" :spacing 12 :space-evenly false :halign "start"
+                (image :class "logo" :path "${logoPng}" :image-width 18 :image-height 18)
                 (label :class "title" :text ${titleYuck})
                 (literal :content leftwm-ws)
                 ;; :limit-width (characters, with an ellipsis) is the eww way to cap
@@ -817,21 +828,31 @@
               ;; :space-evenly false — eww boxes default to true, which spreads
               ;; the indicators across the whole right-hand third of the bar.
               (box :orientation "h" :spacing 16 :space-evenly false :halign "end" :class "metrics"
-                ;; Keyboard language — leftmost in the metrics group. Text
-                ;; from `lang`, color from `lang_state` (en=steel blue,
-                ;; ar=molten amber). Right click cycles — matches the Ctrl+Space toggle.
+                ;; Monitors first, as on every panel (docs/keybindings.md, "Bars").
+                ;; Threshold colors: amber = warning, red = dangerous; CPU/RAM
+                ;; climb, so high is bad. The label word is replaced by its Nerd
+                ;; Font glyph (cpu-icon/ram-icon); only the percentage stays text.
+                (button :onclick "setsid -f wezterm start -- btm"
+                  (label :class {cpu    >= 90 ? "metric-crit" : cpu    >= 75 ? "metric-warn" : "metric"} :text "''${cpu-icon} ''${cpu}%"))
+                (button :onclick "setsid -f wezterm start -- btm"
+                  (label :class {memory >= 90 ? "metric-crit" : memory >= 75 ? "metric-warn" : "metric"} :text "''${ram-icon} ''${memory}%"))
+                ;; System tray — SNI/D-Bus protocol. Works natively on X11
+                ;; (LeftWM); known issues on Wayland (not used here).
+                (systray :class "tray" :icon-size 16 :spacing 4 :space-evenly false :prepend-new true)
+                ;; Keyboard language. Text and color from `lang` (us = accent,
+                ;; ar = foreground). Right click cycles — matches the Ctrl+Space toggle.
                 (button :onrightclick "xkb-switch -n"
-                  (label :class {lang_state == "ar" ? "lang-ar" : "lang-en"} :text lang))
-                ;; Caffeine — glyph from `caf`,
-                ;; color from caf_state (on=green, off=red). Right click toggles.
-                (button :onrightclick "steelbore-caffeine"
-                  (label :class {caf_state == "on" ? "caf-on" : "caf-off"} :text caf))
+                  (label :class {lang == "ar" ? "lang-ar" : "lang-en"} :text lang))
                 ;; Bluetooth — glyph from `bt`, color from bt_state (3-state:
                 ;; off=red, on=dim steel blue, connected=green). Left click
                 ;; opens bluetui; right click toggles the radio, like the
                 ;; XF86Bluetooth key.
                 (button :onclick "setsid -f wezterm start -- bluetui" :onrightclick "setsid -f steelbore-bt-toggle"
                   (label :class {bt_state == "off" ? "bt-off" : bt_state == "connected" ? "bt-connected" : "bt-on"} :text bt))
+                ;; Caffeine — glyph from `caf`,
+                ;; color from caf_state (on=green, off=red). Right click toggles.
+                (button :onrightclick "steelbore-caffeine"
+                  (label :class {caf_state == "on" ? "caf-on" : "caf-off"} :text caf))
                 ;; Network — glyph from `net`, color from net_state. Left click
                 ;; opens the NetworkManager TUI; right click toggles Wi-Fi.
                 (button :onclick "setsid -f wezterm start -- nmtui" :onrightclick "setsid -f steelbore-wifi-toggle"
@@ -871,22 +892,12 @@
                   (box :orientation "h" :spacing 3 :space-evenly false
                     (label :class "ind-bright" :text ico-bright)
                     (label :class "ind-bright" :text "''${beacon.brightness}%")))
-                ;; Threshold colors: amber = warning, red = dangerous. CPU/RAM climb
-                ;; (high is bad); battery drains (low is bad). "--" (no battery) stays
-                ;; neutral. The label word is replaced by its Nerd Font glyph
-                ;; (cpu-icon/ram-icon/bat-icon); only the percentage stays as text.
-                ;; Battery alone omits the literal space before its value:
-                ;; md-battery's ink sits inside its 600-unit advance (RSB +50),
-                ;; while oct-cpu/fa-memory overflow theirs (RSB -400/-438) into
-                ;; the following space — matches the Niri bar (users/mj/eww.nix).
-                (button :onclick "setsid -f wezterm start -- btm"
-                  (label :class {cpu    >= 90 ? "metric-crit" : cpu    >= 75 ? "metric-warn" : "metric"} :text "''${cpu-icon} ''${cpu}%"))
-                (button :onclick "setsid -f wezterm start -- btm"
-                  (label :class {memory >= 90 ? "metric-crit" : memory >= 75 ? "metric-warn" : "metric"} :text "''${ram-icon} ''${memory}%"))
-                (label :class {battery == "--" ? "metric" : battery <= 15 ? "metric-crit" : battery <= 30 ? "metric-warn" : "metric"} :text "''${bat-icon}''${battery}%")
-                ;; System tray — SNI/D-Bus protocol. Works natively on X11
-                ;; (LeftWM); known issues on Wayland (not used here).
-                (systray :class "tray" :icon-size 16 :spacing 4 :space-evenly false :prepend-new true))))
+                ;; Battery last, as on every panel. Drains, so low is bad; "--"
+                ;; (no battery) stays neutral. It alone omits the literal space
+                ;; before its value: md-battery's ink sits inside its 600-unit
+                ;; advance (RSB +50), while oct-cpu/fa-memory overflow theirs
+                ;; (RSB -400/-438) — matches the Niri bar (users/mj/eww.nix).
+                (label :class {battery == "--" ? "metric metric-group-start" : battery <= 15 ? "metric-crit metric-group-start" : battery <= 30 ? "metric-warn metric-group-start" : "metric metric-group-start"} :text "''${bat-icon}''${battery}%"))))
 
           (defwindow bar
             :monitor 0
@@ -946,7 +957,12 @@
           }
 
           // margin, not window padding: GTK ignores padding on the toplevel.
-          .title  { color: $foreground; margin-left: 12px; }
+          .logo   { margin-left: 12px; }
+          .title  { color: $foreground; }
+          // Space after cpu/ram, before the tray, marking the monitor group;
+          // the battery takes the same gap on its left.
+          .tray { margin-left: 4px; }
+          .metric-group-start { margin-left: 10px; }
           .clock  { color: $info; }
           .metrics { padding-right: 12px; }
           .metric      { color: $success; }  // normal

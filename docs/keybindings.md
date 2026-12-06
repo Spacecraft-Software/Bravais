@@ -74,6 +74,31 @@ brings it to the current workspace and focuses it. Clicking another window
 leaves it down. F12 is left alone, so applications keep it (a browser's
 developer tools, for one); on Plasma it stays Yakuake's stock key.
 
+## Bars
+
+Every session's top bar follows one layout, so moving between desktops
+doesn't move anything you look for:
+
+```
+[emblem] STEELBORE OS :: BRAVAIS  [workspaces]   ·   clock   ·   cpu ram · tray · layout · radios, audio, light · battery
+```
+
+- **Clock:** `%Y-%m-%d %H:%M:%S`, centred. The eww bars add the UTC offset.
+- **Monitors:** cpu and ram only, at the head of the right side.
+- **Layout:** the short code, `us` or `ar`. GNOME shows its own label for the input source (`en`), which has no setting.
+
+| Session | Bar | Where it is set |
+|---|---|---|
+| LeftWM | eww | `modules/desktops/leftwm.nix` (constraint #26: keep it in step with the next row) |
+| Niri, Margo | eww | `users/mj/eww.nix`; workspaces from `steelbore-bar-workspaces` (`modules/desktops/shared.nix`) |
+| Plasma | Panel | `users/mj/plasma.nix`: Breeze style drawn from the colour scheme, re-applied at login if COSMIC replaced it; spacers either side of the clock; KVitals pinned to cpu and ram |
+| GNOME | Top bar | `users/mj/gnome.nix`: Panel Date Format for the clock; Resource Monitor with network off |
+| COSMIC | Panel | `modules/desktops/cosmic.nix`: clock `format_strftime`; minimon first on the right, then the tray, Connected and the layout; neither applet repeated on the dock |
+
+Two things don't follow the layout:
+- **Plasma's hour has no leading zero before 10:00** (`3:16:05`). The clock takes the hour from the locale's short time format, and `en_US` gives `h:mm`. Constraint #31 explains why the locale stays.
+- **The panels' own settings pages still work,** but a rebuild puts these settings back.
+
 ## Touchpad gestures
 
 One scheme where the compositor lets it be one. Fingers follow the content,

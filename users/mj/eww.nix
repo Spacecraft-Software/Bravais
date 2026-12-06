@@ -7,6 +7,7 @@
   pkgs,
   steelborePalette,
   steelboreIdentity,
+  brandingSrc,
   ...
 }:
 
@@ -23,6 +24,19 @@ let
   # which is also how yuck reads a string. Kept identical to the LeftWM bar's
   # binding in modules/desktops/leftwm.nix (constraint #26: both bars in step).
   titleYuck = builtins.toJSON steelboreIdentity.banner;
+
+  # The emblem before the title, as the Plasma, GNOME and COSMIC panels show
+  # it: the Branding repo's mark recoloured from the palette's `foreground`
+  # role, built exactly as modules/theme/branding.nix builds it, so the
+  # store path is the one already in the system closure. Kept identical to
+  # the LeftWM bar (constraint #26).
+  logoPng = "${
+    (import ../../pkgs {
+      inherit pkgs;
+      branding = brandingSrc;
+    }).steelbore-branding.override
+      { fill = steelborePalette.foreground; }
+  }/share/pixmaps/${steelboreIdentity.logo}.png";
 in
 {
   xdg.configFile = {
@@ -85,14 +99,18 @@ in
       (defpoll caf_state :interval "3s"
         "if [ -e \"$XDG_RUNTIME_DIR/steelbore-caffeine.active\" ] || [ -e \"/tmp/steelbore-caffeine.active\" ]; then echo on; else echo off; fi")
 
-      ;; Keyboard language indicator — active layout name from the shared
-      ;; `steelbore-layout-state` helper (modules/desktops/shared.nix),
-      ;; e.g. "English (US)" / "Arabic" on Niri. `lang_state` carries a
-      ;; short code ("EN"/"AR") derived from the same string, used only
-      ;; for the CSS class. 1 s so it updates promptly after Mod+Space.
-      (defpoll lang :interval "1s" "steelbore-layout-state")
-      (defpoll lang_state :interval "1s"
-        "case $(steelbore-layout-state) in *Arabic*|*ara*) echo ar;; *) echo en;; esac")
+      ;; Keyboard language indicator — the active layout's short code ("us",
+      ;; "ar") from the shared `steelbore-layout-state --code` helper
+      ;; (modules/desktops/shared.nix), the label Plasma and COSMIC show.
+      ;; The code doubles as the CSS class key. 1 s so it updates promptly
+      ;; after Mod+Space.
+      (defpoll lang :interval "1s" "steelbore-layout-state --code")
+
+      ;; Workspaces of the focused output (Niri) or tags 1-9 (Margo), one JSON
+      ;; array per change from `steelbore-bar-workspaces`
+      ;; (modules/desktops/shared.nix): [{"idx":1,"focused":true,"busy":true}].
+      ;; Event-driven like `beacon` below, so a switch shows at once.
+      (deflisten workspaces :initial "[]" "steelbore-bar-workspaces listen")
 
       ;; Static metric glyphs — emitted once (the icon never changes),
       ;; polled on a long interval so eww re-evaluates the constant only
@@ -135,23 +153,45 @@ in
       (defpoll ico-caps      :interval "3600s" "printf '\\xF3\\xB0\\x98\\xB2'")  ;; nf-md-apple_keyboard_caps U+F0632
       (defpoll ico-num       :interval "3600s" "printf '\\xF3\\xB0\\x8E\\xA5'")  ;; nf-md-numeric U+F03A5
 
+      ;; One layout for every session's bar (docs/keybindings.md, "Bars"):
+      ;;   left    emblem, identity banner, workspaces
+      ;;   centre  clock
+      ;;   right   cpu, ram | tray | layout | radios, audio, light | battery
+      ;; the order the Plasma, GNOME and COSMIC panels use, monitors first and
+      ;; battery last.
       (defwidget bar []
         (centerbox :orientation "h"
-          (label :class "title" :halign "start" :text ${titleYuck})
+          (box :orientation "h" :spacing 10 :space-evenly false :halign "start"
+            (image :class "logo" :path "${logoPng}" :image-width 18 :image-height 18)
+            (label :class "title" :text ${titleYuck})
+            ;; The same tag classes as the LeftWM bar: mine = focused,
+            ;; busy = holds windows, plain = empty.
+            (box :orientation "h" :class "workspaces" :space-evenly false
+              (for ws in workspaces
+                (eventbox :onclick "steelbore-bar-workspaces focus ''${ws.idx}"
+                  (label :class {ws.focused ? "ws-button-mine" : ws.busy ? "ws-button-busy" : "ws-button"}
+                         :text " ''${ws.idx} ")))))
           (label :class "clock" :text time)
           (box :orientation "h" :spacing 8 :space-evenly false :halign "end" :class "metrics"
+            ;; Threshold colors: amber = warning, red = dangerous. CPU/RAM climb
+            ;; (high is bad). The label word is replaced by its Nerd Font glyph
+            ;; (cpu-icon/ram-icon); only the percentage stays as text. CPU and
+            ;; RAM open bottom on click.
+            (eventbox :onclick "setsid -f wezterm start -- btm"
+              (label :class {cpu >= 90 ? "metric-crit" : cpu >= 75 ? "metric-warn" : "metric"} :text "''${cpu-icon} ''${cpu}%"))
+            (eventbox :onclick "setsid -f wezterm start -- btm"
+              (label :class {memory >= 90 ? "metric-crit" : memory >= 75 ? "metric-warn" : "metric"} :text "''${ram-icon} ''${memory}%"))
             ;; System tray. eww's `systray` is its own StatusNotifierItem
             ;; host *and* watcher (Rust, no extra daemon), so Bitwarden,
             ;; Claude Desktop and every other SNI app lands here under Niri
-            ;; and Margo, which have no panel of their own. Leftmost so
-            ;; icons appearing or leaving never shift the indicators.
+            ;; and Margo, which have no panel of their own.
             (systray :class "tray" :icon-size 16 :spacing 4 :space-evenly false :prepend-new true)
-            ;; Keyboard language — leftmost in the metrics group. Text from
-            ;; `lang`, color from `lang_state` (en=steel blue, ar=molten amber).
-            ;; Right click cycles the layout, like Mod+Space: niri if it is
-            ;; the compositor, otherwise Margo's dispatcher.
+            ;; Keyboard language. Text and color from `lang` (us = accent,
+            ;; ar = foreground). Right click cycles the layout, like
+            ;; Mod+Space: niri if it is the compositor, otherwise Margo's
+            ;; dispatcher.
             (eventbox :onrightclick "sh -c 'niri msg action switch-layout next 2>/dev/null || mctl dispatch cyclekblayout'"
-              (label :class {lang_state == "ar" ? "lang-ar" : "lang-en"} :text lang))
+              (label :class {lang == "ar" ? "lang-ar" : "lang-en"} :text lang))
             ;; Bluetooth — glyph from `bt`, color from bt_state (3-state:
             ;; off=red, on=dim steel blue, connected=green). Left click
             ;; opens bluetui (every TUI launch is `setsid -f`: eww kills a
@@ -207,24 +247,13 @@ in
               (box :orientation "h" :spacing 3 :space-evenly false
                 (label :class "ind-bright" :text ico-bright)
                 (label :class "ind-bright" :text "''${beacon.brightness}%")))
-            ;; Threshold colors: amber = warning, red = dangerous. CPU/RAM climb
-            ;; (high is bad); battery drains (low is bad). "--" (no battery) stays
-            ;; neutral. The label word is replaced by its Nerd Font glyph
-            ;; (cpu-icon/ram-icon/bat-icon); only the percentage stays as text.
-            ;; Battery alone omits the literal space before its value:
-            ;; md-battery's ink sits inside its 600-unit advance (RSB +50),
-            ;; while oct-cpu/fa-memory overflow theirs (RSB -400/-438) into
-            ;; the following space — so a spaced battery label shows a ~3x
-            ;; wider visible gap than cpu/ram. No space = matching gaps.
-            ;; "metric-group-start" adds a bit of breathing room ahead of the
-            ;; cpu/ram/battery trio, setting it visually apart from the
-            ;; radio/caffeine cluster (lang/bt/caf/net) to its left.
-            ;; CPU and RAM open bottom on click.
-            (eventbox :class "metric-group-start" :onclick "setsid -f wezterm start -- btm"
-              (label :class {cpu >= 90 ? "metric-crit" : cpu >= 75 ? "metric-warn" : "metric"} :text "''${cpu-icon} ''${cpu}%"))
-            (eventbox :onclick "setsid -f wezterm start -- btm"
-              (label :class {memory >= 90 ? "metric-crit" : memory >= 75 ? "metric-warn" : "metric"} :text "''${ram-icon} ''${memory}%"))
-            (label :class {battery == "--" ? "metric" : battery <= 15 ? "metric-crit" : battery <= 30 ? "metric-warn" : "metric"} :text "''${bat-icon}''${battery}%"))))
+            ;; Battery last, as on every other panel. Drains, so low is bad;
+            ;; "--" (no battery) stays neutral. It alone omits the literal
+            ;; space before its value: md-battery's ink sits inside its
+            ;; 600-unit advance (RSB +50), while oct-cpu/fa-memory overflow
+            ;; theirs (RSB -400/-438) into the following space — so a spaced
+            ;; battery label shows a ~3x wider visible gap than cpu/ram.
+            (label :class {battery == "--" ? "metric metric-group-start" : battery <= 15 ? "metric-crit metric-group-start" : battery <= 30 ? "metric-warn metric-group-start" : "metric metric-group-start"} :text "''${bat-icon}''${battery}%"))))
 
       (defwindow bar
         :monitor 0
@@ -260,9 +289,14 @@ in
           padding: 0 12px;
       }
 
+      // margin, not window padding: GTK ignores padding on the toplevel,
+      // which left the title flush against (and clipped by) the screen edge.
+      .logo   { margin-left: 12px; }
       .title  { color: $foreground; }
       .clock  { color: $info; }
       .metrics { padding-right: 12px; }
+      // Space after cpu/ram, before the tray, marking the monitor group.
+      .tray { margin-left: 10px; }
       .metric-group-start { margin-left: 10px; }
       .metric      { color: $success; }  // normal
       .metric-warn { color: $warning; }  // >=75% cpu/ram, <=30% battery
@@ -311,6 +345,13 @@ in
       .beacon-group { margin-left: 10px; }
 
       .tray { padding: 0 4px; }
+
+      // Workspaces / tags, as the LeftWM bar draws them: the focused one
+      // underlined in the foreground, busy ones in the accent, empty ones dim.
+      // An inset shadow rather than a border, matching that bar.
+      .ws-button-mine { color: $foreground; box-shadow: inset 0 -2px $foreground; padding: 0 4px; }
+      .ws-button-busy { color: $accent; padding: 0 4px; }
+      .ws-button      { color: $accent; opacity: 0.5; padding: 0 4px; }
 
       .lang-en { color: $accent; }
       .lang-ar { color: $foreground; }
