@@ -11,16 +11,16 @@
 # app on its own cadence, so the entries do not move together.
 {
   wordcraft = {
-    version = "0.19.1";
-    hash = "sha256-ec48oixafPAa8p+HaZJTK/xVZJSs6ZDVpCSjIzLEbmw=";
+    version = "0.20.1";
+    hash = "sha256-SVoLum7HYc7q3t2Zdq9aQOoG4H8/J7KPRlHYHsscblA=";
   };
   photocraft = {
-    version = "0.23.1";
-    hash = "sha256-XJ3rWPB71U8yOl2YW+0pW0xbFXieAmUeLyA9Xo7yEaU=";
+    version = "0.24.2";
+    hash = "sha256-1fXOYfDuvMKazayyFcwW6VrJP6kKzhG+f4EUcBIGk64=";
   };
   vectorcraft = {
-    version = "0.25.1";
-    hash = "sha256-wktyYWDyIXQzkg8+Fkuo8/TknbkfGTto1Pb753tYeRg=";
+    version = "0.25.2";
+    hash = "sha256-e0ACGQhb2+Qvj3PLkFwxYaMkBRUERuUYGpU8E97wk8o=";
   };
   filmcraft = {
     version = "0.21.0";
@@ -43,8 +43,8 @@
     hash = "sha256-qny6qVnwPWGWec7UUmbJ8WFQiPhmoDjqIX8rcOOR71g=";
   };
   figcraft = {
-    version = "0.19.0";
-    hash = "sha256-XeXD0YtNROPpJABJqVrRAptaZQCItNDwRJ6hv2Wjh/Y=";
+    version = "0.20.0";
+    hash = "sha256-u/M5c/SBtPfBswFQwWwgTolfDyrzl0e9WZFmbwwqksI=";
   };
   soundcraft = {
     version = "0.21.0";
