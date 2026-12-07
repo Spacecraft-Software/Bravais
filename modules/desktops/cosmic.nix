@@ -210,6 +210,17 @@ in
     services.desktopManager.cosmic.enable = true;
     services.displayManager.cosmic-greeter.enable = false; # Use greetd
 
+    # COSMIC's logout stops cosmic-session.target but never the
+    # graphical-session.target it binds to (start-cosmic has no exit step),
+    # so the target outlived the session. The next session found it active:
+    # Plasma does not mind, but gnome-session's init worker aborts and GNOME
+    # never starts (constraint #60). Propagate the stop. A drop-in, since the
+    # unit itself ships in the cosmic-session package.
+    systemd.user.targets.cosmic-session = {
+      overrideStrategy = "asDropin";
+      unitConfig.PropagatesStopTo = [ "graphical-session.target" ];
+    };
+
     # NixOS's services.desktopManager.cosmic.enable already wires up
     # xdg.portal (cosmic + gtk backends), programs.dconf, cosmic-screenshot,
     # and dbus services for COSMIC. We add only the explicit per-DE portal
