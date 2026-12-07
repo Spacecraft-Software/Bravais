@@ -17,6 +17,9 @@ let
   toRgb = steelborePalette.convert.srgbaFloat;
   # The identity banner applet (pkgs/steelbore-cosmic-banner).
   banner = (import ../../pkgs { inherit pkgs; }).steelbore-cosmic-banner;
+  # Builds the theme applications read from the Builder written below
+  # (pkgs/steelbore-cosmic-theme).
+  themeBuilder = (import ../../pkgs { inherit pkgs; }).steelbore-cosmic-theme;
   # A Home Manager DAG entry written out: `lib.hm` exists only inside HM
   # modules, and this is a NixOS module.
   panelBannerActivation = {
@@ -193,9 +196,9 @@ let
 
   someRgb = body: "Some(${body})";
 
-  darkBuilderDir = ".config/cosmic/com.system76.CosmicTheme.Dark.Builder/v1";
-  lightBuilderDir = ".config/cosmic/com.system76.CosmicTheme.Light.Builder/v1";
-  modeDir = ".config/cosmic/com.system76.CosmicTheme.Mode/v1";
+  darkBuilderDir = "cosmic/com.system76.CosmicTheme.Dark.Builder/v1";
+  lightBuilderDir = "cosmic/com.system76.CosmicTheme.Light.Builder/v1";
+  modeDir = "cosmic/com.system76.CosmicTheme.Mode/v1";
 in
 
 {
@@ -256,18 +259,39 @@ in
     # one home-manager.users.<user> block: Nix forbids defining that dynamic
     # key twice in one attribute set.)
 
-    # Steelbore-themed Builder overrides for cosmic-theme. cosmic-settings-daemon
-    # watches these via inotify, so changes apply without logout. palette /
+    # Steelbore-themed Builder overrides for cosmic-theme. palette /
     # corner_radii / spacing / gaps / active_hint / is_frosted / window_hint /
     # primary_container_bg / secondary_container_bg are intentionally left to
     # defaults — they render correctly once the top-level colors below are set.
+    #
+    # The Builder alone changes nothing on screen: applications read the
+    # derived theme (com.system76.CosmicTheme.{Dark,Light}), which only COSMIC
+    # Settings builds — cosmic-settings-daemon does it for the greeter alone.
+    # `cosmicTheme` below builds it after every activation, and running COSMIC
+    # applications follow the file change live. Paths are relative to
+    # ~/.config (xdg.configFile): until 2026-12-07 they carried a stray
+    # `.config/` prefix, so the Builder landed in ~/.config/.config/cosmic and
+    # COSMIC kept whatever COSMIC Settings had last written. `force`: COSMIC
+    # Settings writes these files as real files, which would otherwise fail
+    # the Home Manager activation (constraint #30).
     home-manager.users.${primaryUser} = {
       home.activation.cosmicPanelBanner = panelBannerActivation;
       home.activation.cosmicPanelLayout = panelLayoutActivation;
-      xdg.configFile = {
+      home.activation.cosmicTheme = {
+        # Spelled as a DAG entry: a NixOS module has no lib.hm.
+        after = [ "linkGeneration" ];
+        before = [ ];
+        data = ''
+          $DRY_RUN_CMD ${lib.getExe themeBuilder}
+        '';
+      };
+      xdg.configFile = lib.mapAttrs (_: file: file // { force = true; }) {
         # Dark Builder — active at night via auto_switch.
         "${darkBuilderDir}/bg_color".text = bgColorDark;
-        "${darkBuilderDir}/accent".text = someRgb rgb.foreground;
+        # The palette's accent role, as the light Builder and GNOME's bar
+        # line use it (it was `foreground` until 2026-12-07: amber under
+        # Modern, but plain white under BlackPinkPanther).
+        "${darkBuilderDir}/accent".text = someRgb rgb.accent;
         "${darkBuilderDir}/success".text = someRgb rgb.success;
         "${darkBuilderDir}/warning".text = someRgb rgb.foreground;
         "${darkBuilderDir}/destructive".text = someRgb rgb.error;
