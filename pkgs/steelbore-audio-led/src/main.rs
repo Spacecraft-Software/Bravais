@@ -14,7 +14,7 @@
 // single mute event and write one byte to sysfs — so this is a single-threaded
 // libpulse event loop. Concurrency would add synchronization overhead with no
 // benefit. Resilience is delegated to systemd: if the audio server restarts and
-// the mainloop ends, the process exits non-zero and `Restart=on-failure` brings
+// the connection drops, the process exits non-zero and `Restart=on-failure` brings
 // it back, re-reading the initial state on start.
 //
 // `mimalloc` (M-MIMALLOC-APPS) is intentionally omitted: there is no allocation
@@ -86,6 +86,14 @@ fn main() -> Result<()> {
             IterateResult::Success(_) => {}
             IterateResult::Quit(_) => bail!("pulse mainloop quit"),
             IterateResult::Err(err) => return Err(anyhow!("pulse mainloop error: {err}")),
+        }
+        // A server that goes away (pipewire-pulse restarts when a session
+        // ends) fails the context but does not end the mainloop: without this
+        // check the daemon idled on a dead connection and the LEDs stopped
+        // following the mute keys. Exiting non-zero hands the reconnect to
+        // systemd's `Restart=on-failure`.
+        if matches!(context.get_state(), State::Failed | State::Terminated) {
+            bail!("lost the connection to the audio server");
         }
     }
 }
