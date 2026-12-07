@@ -345,6 +345,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **GNOME starts after a COSMIC session.** COSMIC's logout left the
+  shared graphical-session target running, and GNOME's session startup
+  stopped on it; COSMIC's logout now ends that target too.
+
 - **COSMIC follows the active theme.** Its palette files went to
   `~/.config/.config/cosmic`, where COSMIC never looks, and COSMIC only
   rebuilds its theme when COSMIC Settings applies one, so it stayed in
