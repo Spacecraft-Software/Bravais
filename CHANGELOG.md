@@ -179,6 +179,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **GNOME focuses the window under the pointer**, as Margo and LeftWM
+  do: hovering a window focuses it at once, without raising it, and the
+  setting is now part of the configuration rather than a manual one.
+
 - **COSMIC stays in the theme's own light or dark mode.** It switched to
   the light reading by time of day, so BlackPinkPanther's black canvas
   showed only at night; each rebuild now sets dark or light from the
