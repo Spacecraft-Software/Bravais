@@ -179,6 +179,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The desktop theme is BlackPinkPanther.** `theme.nix` names
+  `steelbore-blackpinkpanther` in place of Steelbore Modern.
+
 - **The ThinkPad loads the Intel graphics driver in the initrd.** With
   Fairing as the splash, i915 now loads before the first frame instead
   of 5.9 s into stage 2, where it took the screen from simpledrm and
