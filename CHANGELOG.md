@@ -179,6 +179,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **COSMIC stays in the theme's own light or dark mode.** It switched to
+  the light reading by time of day, so BlackPinkPanther's black canvas
+  showed only at night; each rebuild now sets dark or light from the
+  active palette, as GNOME and Plasma do. The toggle in COSMIC Settings
+  still works until the next rebuild.
+
 - **COSMIC's dark theme takes the palette's accent colour.** It used the
   text colour, which was amber under Steelbore Modern but white under
   BlackPinkPanther; it is now pink there, and Modern's accent elsewhere.

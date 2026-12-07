@@ -150,7 +150,7 @@ let
     '';
   };
 
-  # COSMIC switches between a Dark and a Light Builder by time of day, so it
+  # COSMIC keeps a Dark and a Light Builder (the Settings toggle picks one), so it
   # needs BOTH polarities from one build. Each comes from a registered
   # palette's role tokens: the active theme for its own polarity, and its
   # Standard §11.6.2 counterpart (`meta.pair`, resolved as `counterpart`) for
@@ -199,6 +199,8 @@ let
   darkBuilderDir = "cosmic/com.system76.CosmicTheme.Dark.Builder/v1";
   lightBuilderDir = "cosmic/com.system76.CosmicTheme.Light.Builder/v1";
   modeDir = "cosmic/com.system76.CosmicTheme.Mode/v1";
+  # RON booleans, as COSMIC Settings writes them.
+  isDark = if steelborePalette.meta.polarity == "dark" then "true" else "false";
 in
 
 {
@@ -292,12 +294,19 @@ in
         # Spelled as a DAG entry: a NixOS module has no lib.hm.
         after = [ "linkGeneration" ];
         before = [ ];
+        # is_dark follows the active palette's polarity (Standard §11.6.5),
+        # as GNOME's color-scheme and Plasma's colour scheme do. It is
+        # written as a real file, not linked from the store, so the
+        # light/dark toggle in COSMIC Settings still works until the next
+        # activation; `install` replaces whatever is there, symlink or not.
         data = ''
+          $DRY_RUN_CMD install -D -m 644 ${pkgs.writeText "cosmic-is-dark" isDark} \
+            "''${XDG_CONFIG_HOME:-$HOME/.config}/${modeDir}/is_dark"
           $DRY_RUN_CMD ${lib.getExe themeBuilder}
         '';
       };
       xdg.configFile = lib.mapAttrs (_: file: file // { force = true; }) {
-        # Dark Builder — active at night via auto_switch.
+        # Dark Builder — used while is_dark is true.
         "${darkBuilderDir}/bg_color".text = bgColorDark;
         # The palette's accent role, as the light Builder and GNOME's bar
         # line use it (it was `foreground` until 2026-12-07: amber under
@@ -309,7 +318,7 @@ in
         "${darkBuilderDir}/text_tint".text = someRgb rgb.foreground;
         "${darkBuilderDir}/neutral_tint".text = someRgb rgb.accent;
 
-        # Light Builder — active during the day via auto_switch. Every field is
+        # Light Builder — used while is_dark is false. Every field is
         # the light counterpart's own role, measured against its own canvas in
         # steelbore.toml, so nothing here needs a hand-picked "on paper" shade.
         "${lightBuilderDir}/bg_color".text = bgColorLight;
@@ -320,10 +329,13 @@ in
         "${lightBuilderDir}/text_tint".text = someRgb rgbLight.foreground;
         "${lightBuilderDir}/neutral_tint".text = someRgb rgbLight.structure;
 
-        # Auto-switch dark/light by time of day. We deliberately do NOT manage
-        # is_dark — cosmic-settings-daemon needs to flip it on schedule, which
-        # it can't do if the file is a read-only Nix store symlink.
-        "${modeDir}/auto_switch".text = "true";
+        # No time-of-day switching: the desktop stays in the active palette's
+        # polarity (is_dark, written by `cosmicTheme` above), as every other
+        # session does. It was "true" here, but the stray `.config/` prefix
+        # kept it from ever applying; once that was fixed on 2026-12-07,
+        # COSMIC turned to the Light Builder every morning. Both Builders are
+        # still written, so the Settings toggle shows the counterpart.
+        "${modeDir}/auto_switch".text = "false";
       };
     };
   };
