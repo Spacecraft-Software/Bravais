@@ -135,11 +135,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796461811,
-        "narHash": "sha256-atJmah9rHA1NKn7m3IUBDy1/uwQoiw/qDbpcREhHgV4=",
+        "lastModified": 1796607677,
+        "narHash": "sha256-Ki/d+fqzG7pRwppsHLNwINtYSdR0VS2nNUqvvaZWX88=",
         "ref": "main",
-        "rev": "2c08a35ec645e0bfa5112f931596b3120ed085bd",
-        "revCount": 19,
+        "rev": "0cda81577fc79dcb49d410f021bdd75528d1518c",
+        "revCount": 20,
         "type": "git",
         "url": "https://github.com/Spacecraft-Software/Fairing"
       },
@@ -308,11 +308,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796531898,
-        "narHash": "sha256-qbubcicmDsxsUVthUv5WFdfAdWdFfyQmlPjSkFQ4MZs=",
+        "lastModified": 1796619730,
+        "narHash": "sha256-oTnQZxyHhr3Gi29Qv6jkeM8pAI1H3qezzf3M7te2+pQ=",
         "owner": "nix-community",
         "repo": "home-manager",
-        "rev": "f06f91ad43ac40f9919a32d671feff3777260870",
+        "rev": "b477e688fdb29844e805cc87dd2417875fbdb853",
         "type": "github"
       },
       "original": {
