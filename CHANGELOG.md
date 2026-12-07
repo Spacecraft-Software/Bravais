@@ -179,6 +179,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Dependencies bumped (2026-12-07).** Flake inputs: `construct` and
+  `theme` (together, with the `.github/skills/` copy re-synced),
+  `fairing`, `home-manager-unstable` and `pathfinder`. Vendored pins:
+  Artcraft's bundles, Claude Desktop, CodeRabbit CLI, Codex Desktop,
+  GitHub Copilot app, Ollama and OpenCode Desktop.
+
 - **Even spacing on the eww bars.** Every icon now sits the same small
   gap from its value (cpu, ram, network, battery included) and every item
   is the same distance from the next, so the battery no longer stands
