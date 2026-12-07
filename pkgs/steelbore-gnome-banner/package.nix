@@ -6,7 +6,7 @@
 # and Plasma's launcher button carries it as its label. GNOME's top bar can
 # only be extended by a Shell extension, so this is one: a panel button
 # holding the OS logo (`logo`, the hicolor icon pkgs/steelbore-branding
-# installs) and the banner, placed right after Activities. Clicking it opens
+# installs) and the banner, placed first in the bar. Clicking it opens
 # the app grid, as the banner opens the app menu on every other bar. Nothing is retyped: both strings are baked in from the identity
 # at build time, so a rename is one edit to lib/identity.nix.
 #
@@ -14,7 +14,8 @@
 # so a GNOME release bump needs no edit here — the one upkeep chore of a
 # hand-written extension. The API used (PanelMenu.Button, addToStatusArea,
 # St widgets, the GNOME 45+ ES-module Extension class) is the documented,
-# stable surface; no private `_leftBox` access.
+# stable surface; no private `_leftBox` access (the box is reached as the
+# button container's parent).
 #
 # The extension also paints the top bar like the eww bars: the palette's
 # canvas, its foreground for text, and a 2 px accent line along the bottom.
@@ -116,11 +117,25 @@ let
                 y_align: Clutter.ActorAlign.CENTER,
             }));
             this._button.add_child(box);
-            // Index 1 of the left box: right after Activities.
-            Main.panel.addToStatusArea(this.uuid, this._button, 1, 'left');
+            // First in the left box, as the banner opens every other bar.
+            // Extensions enabled later (Space Bar, PaperWM) insert their own
+            // items at the front too and pushed the banner behind them, so
+            // it moves back to the front whenever the box gains a child.
+            // set_child_at_index emits no child-added, so this cannot loop.
+            Main.panel.addToStatusArea(this.uuid, this._button, 0, 'left');
+            const container = this._button.container;
+            this._leftBox = container.get_parent();
+            this._childAdded = this._leftBox.connect('child-added', () => {
+                if (this._leftBox.get_child_at_index(0) !== container)
+                    this._leftBox.set_child_at_index(container, 0);
+            });
         }
 
         disable() {
+            if (this._childAdded)
+                this._leftBox?.disconnect(this._childAdded);
+            this._childAdded = null;
+            this._leftBox = null;
             this._button?.destroy();
             this._button = null;
         }
