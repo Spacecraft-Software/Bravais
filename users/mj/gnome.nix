@@ -204,6 +204,16 @@ in
     # GNOME's clock ticks once a minute unless clock-show-seconds is on, and
     # panel-date-format redraws on that tick, so the seconds need both.
     "org/gnome/desktop/interface".clock-show-seconds = true;
+    # Focus follows the pointer, as on Margo, LeftWM (`focus_behaviour:
+    # Sloppy`) and the other window managers: a window takes focus when the
+    # pointer enters it, without being raised, and keeps it over the desktop
+    # ("sloppy", where "mouse" would drop it). Mutter otherwise waits for
+    # the pointer to stop before moving focus; Margo moves it at once.
+    "org/gnome/desktop/wm/preferences" = {
+      focus-mode = "sloppy";
+      auto-raise = false;
+    };
+    "org/gnome/mutter".focus-change-on-pointer-rest = false;
     "org/gnome/shell/extensions/panel-date-format".format = "%Y-%m-%d %H:%M:%S";
     # Resource Monitor at its defaults: cpu, ram and the wired and wireless
     # network rates. Stated rather than left unset because dconf keeps a
