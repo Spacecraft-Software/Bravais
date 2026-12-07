@@ -196,7 +196,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `theme` (together, with the `.github/skills/` copy re-synced),
   `fairing`, `home-manager-unstable` and `pathfinder`. Vendored pins:
   Artcraft's bundles, Claude Desktop, CodeRabbit CLI, Codex Desktop,
-  GitHub Copilot app, Ollama and OpenCode Desktop.
+  GitHub Copilot app, Ollama and OpenCode Desktop. A later bump the
+  same day moved `escapepod` and `home-manager-unstable` again.
 
 - **Even spacing on the eww bars.** Every icon now sits the same small
   gap from its value (cpu, ram, network, battery included) and every item
