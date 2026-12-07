@@ -341,6 +341,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **COSMIC follows the active theme.** Its palette files went to
+  `~/.config/.config/cosmic`, where COSMIC never looks, and COSMIC only
+  rebuilds its theme when COSMIC Settings applies one, so it stayed in
+  whatever colours were last set there. The files now land in
+  `~/.config/cosmic`, and a new step (`steelbore-cosmic-theme`) builds the
+  theme from them at every rebuild.
+
+- **The mute and mic-mute LEDs keep following the keys.** When the audio
+  server restarted (it does when a session ends), the LED daemon kept
+  waiting on the dead connection and the LEDs froze. It now exits on a
+  lost connection, and systemd starts it again.
+
+- **The banner opens GNOME's top bar again.** Extensions that load after
+  it (Space Bar, PaperWM) put their items in front of it; it now takes
+  the first place and returns there when another item is added.
+
 - **A theme switch now recolours Plasma.** Plasma kept the old palette's
   colours under the new theme's name, because the rebuild wrote only the
   name and Plasma skips a scheme it thinks is already applied. Each

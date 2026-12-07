@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+[package]
+name = "steelbore-cosmic-theme"
+version = "0.1.0"
+edition = "2024"
+description = "Builds COSMIC's dark and light themes from their Builder configuration"
+license = "GPL-3.0-or-later"
+publish = false
+
+[dependencies]
+anyhow = "1"
+# Both from libcosmic, pinned through Cargo.lock to the revision the COSMIC
+# banner applet (and nixpkgs' COSMIC applets) build against. Bump with
+# `cargo update -p libcosmic` in ../steelbore-cosmic-banner and copy the lock
+# entries over, never alone.
+cosmic-config = { git = "https://github.com/pop-os/libcosmic" }
+cosmic-theme = { git = "https://github.com/pop-os/libcosmic" }
+
+# Release flags. Kept: opt-level 3 and thin LTO, as the banner applet builds.
+# Not set: `-C target-cpu=native`, since a Nix build must not depend on the
+# build machine's CPU; the host's march pin applies through nixpkgs.
+[profile.release]
+opt-level = 3
+panic = "abort"
+lto = "thin"
