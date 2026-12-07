@@ -185,6 +185,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   blanked it for about 0.3 s. The first frame comes about 0.25 s later
   and the initrd grows by about 6 MiB; Plymouth still keeps i915 out.
 
+- **Dependencies bumped (2026-12-07).** Flake inputs: `construct` and
+  `theme` (together, with the `.github/skills/` copy re-synced),
+  `fairing`, `home-manager-unstable` and `pathfinder`. Vendored pins:
+  Artcraft's bundles, Claude Desktop, CodeRabbit CLI, Codex Desktop,
+  GitHub Copilot app, Ollama and OpenCode Desktop.
+
 - **Even spacing on the eww bars.** Every icon now sits the same small
   gap from its value (cpu, ram, network, battery included) and every item
   is the same distance from the next, so the battery no longer stands
