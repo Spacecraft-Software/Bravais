@@ -44,5 +44,5 @@
 # its `-high-contrast` sibling, and propose anything new to Construct's
 # steelbore.toml instead.
 {
-  active = "steelbore";
+  active = "steelbore-blackpinkpanther";
 }

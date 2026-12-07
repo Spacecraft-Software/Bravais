@@ -179,6 +179,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The desktop theme is BlackPinkPanther.** `theme.nix` names
+  `steelbore-blackpinkpanther` in place of Steelbore Modern.
+
 - **The ThinkPad loads the Intel graphics driver in the initrd.** With
   Fairing as the splash, i915 now loads before the first frame instead
   of 5.9 s into stage 2, where it took the screen from simpledrm and
@@ -337,6 +340,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   flagged them with an error. Forge's key overrides went with it.
 
 ### Fixed
+
+- **A theme switch now recolours Plasma.** Plasma kept the old palette's
+  colours under the new theme's name, because the rebuild wrote only the
+  name and Plasma skips a scheme it thinks is already applied. Each
+  Plasma login now checks the colours themselves against the active
+  scheme and applies it when they differ.
 
 - **The drop-down terminal works in LeftWM again.** LeftWM 0.5.5 starts a
   scratchpad's program without a shell, so the whole command line was
