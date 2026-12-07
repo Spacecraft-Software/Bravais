@@ -337,34 +337,36 @@ in
   # ═══════════════════════════════════════════════════════════════════════════
   # Active colour scheme — the §11.6.5 polarity/palette agreement for Plasma
   # ═══════════════════════════════════════════════════════════════════════════
-  # kdeglobals is rewritten by Plasma itself, so it is edited with
-  # kwriteconfig6 on activation rather than symlinked (same reasoning as the
-  # clock keys below). Plasma applies a changed ColorScheme on the next login;
-  # `plasma-apply-colorscheme` from a running session applies it live.
-  home.activation.plasmaColorScheme = lib.mkIf (themeAssets.kde != null) (
-    lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-      $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kdeglobals" \
-        --group General --key ColorScheme "${themeAssets.name}"
-    ''
-  );
-
-  # kdeglobals is shared with COSMIC, whose settings daemon writes its own
-  # scheme there (ColorScheme=CosmicDark and every [Colors:*] group) at each
-  # COSMIC login, so the scheme set above was gone by the next Plasma login
-  # and the panel came up in someone else's colours. Plasma sources
-  # ~/.config/plasma-workspace/env/*.sh at the start of every session, X11
-  # and Wayland alike, before plasmashell reads the file: re-apply the scheme
-  # there whenever another desktop has replaced it. plasma-apply-colorscheme
-  # does nothing when kdeglobals already names the scheme, which is also why
-  # this is skipped then. offscreen: no display server is up yet.
+  # Setting the `ColorScheme=` key alone does not change a colour: Plasma
+  # copies a scheme's colours into kdeglobals only when it applies the
+  # scheme, and plasma-apply-colorscheme does nothing when kdeglobals already
+  # names it. An activation step that wrote the name therefore left a theme
+  # switch on the old palette's colours under the new name (2026-12-07,
+  # Modern -> BlackPinkPanther). Applying also records `ColorSchemeHash`, the
+  # SHA-1 of the scheme file, so the hash says whether the colours in
+  # kdeglobals are the active scheme's: a theme switch, a changed scheme file
+  # upstream, and COSMIC's settings daemon (which writes its own scheme and
+  # every [Colors:*] group into the shared kdeglobals at each COSMIC login)
+  # all show up as a mismatch.
+  #
+  # Plasma sources ~/.config/plasma-workspace/env/*.sh at the start of every
+  # session, X11 and Wayland alike, before plasmashell reads the file, so the
+  # scheme is (re)applied there on a mismatch. The name is cleared first so
+  # plasma-apply-colorscheme does not skip it. offscreen: no display server
+  # is up yet. A running session keeps its colours until the next login;
+  # `QT_QPA_PLATFORM=offscreen plasma-apply-colorscheme <name>` applies one
+  # live.
   xdg.configFile."plasma-workspace/env/steelbore-colorscheme.sh" =
     lib.mkIf (themeAssets.kde != null)
       {
         text = ''
           # SPDX-License-Identifier: GPL-3.0-or-later
-          # Re-applies the Steelbore colour scheme if another desktop replaced it
-          # (users/mj/plasma.nix). Sourced by startplasma, so POSIX and no exit.
-          if [ "$(${kreadconfig} --file kdeglobals --group General --key ColorScheme)" != ${lib.escapeShellArg themeAssets.name} ]; then
+          # Applies the Steelbore colour scheme when kdeglobals does not hold
+          # its colours (users/mj/plasma.nix). Sourced by startplasma, so
+          # POSIX and no exit.
+          if [ "$(${kreadconfig} --file kdeglobals --group General --key ColorScheme)" != ${lib.escapeShellArg themeAssets.name} ] ||
+            [ "$(${kreadconfig} --file kdeglobals --group General --key ColorSchemeHash)" != ${builtins.hashFile "sha1" themeAssets.kde} ]; then
+            ${kwriteconfig} --file kdeglobals --group General --key ColorScheme ""
             QT_QPA_PLATFORM=offscreen \
               ${lib.getExe' pkgs.kdePackages.plasma-workspace "plasma-apply-colorscheme"} \
               ${lib.escapeShellArg themeAssets.name} >/dev/null 2>&1 || true

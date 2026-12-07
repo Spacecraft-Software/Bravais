@@ -338,6 +338,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A theme switch now recolours Plasma.** Plasma kept the old palette's
+  colours under the new theme's name, because the rebuild wrote only the
+  name and Plasma skips a scheme it thinks is already applied. Each
+  Plasma login now checks the colours themselves against the active
+  scheme and applies it when they differ.
+
 - **The drop-down terminal works in LeftWM again.** LeftWM 0.5.5 starts a
   scratchpad's program without a shell, so the whole command line was
   taken as one program name; the program and its arguments are now given
