@@ -24,11 +24,11 @@
 
 stdenv.mkDerivation (finalAttrs: {
   pname = "ollama";
-  version = "0.40.19";
+  version = "0.40.21";
 
   src = fetchurl {
     url = "https://github.com/ollama/ollama/releases/download/v${finalAttrs.version}/ollama-linux-amd64.tar.zst";
-    hash = "sha256-jrmfndkcgvTFGiyJFBW/vfB71D9ifYJRTEff1hPSBw8=";
+    hash = "sha256-zROPjjNDOtfVwieFnn3AT2Mz5p+xrRcp2l2XJgIGTXs=";
   };
 
   nativeBuildInputs = [

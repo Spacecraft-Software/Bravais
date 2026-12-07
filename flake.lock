@@ -74,11 +74,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795967441,
-        "narHash": "sha256-zsEvMcPDFk3/OqBnErPQJ0OKJYssoRPStswwbv6c6/8=",
+        "lastModified": 1796463065,
+        "narHash": "sha256-WmQLqte75vJFNtTa13c774d+dv1aU7grEqbemj9OYVs=",
         "owner": "Spacecraft-Software",
         "repo": "Construct",
-        "rev": "228e282c97eb70d1a700be9908755349cc79cfbf",
+        "rev": "a0e46d990b7036fef4aff0614fad914a9dd541cc",
         "type": "github"
       },
       "original": {
@@ -135,11 +135,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1794162192,
-        "narHash": "sha256-nYZWL6B7LX/XaIgHdfoqbbQSzFwWR4BcWh8S2Wxprqs=",
+        "lastModified": 1796461811,
+        "narHash": "sha256-atJmah9rHA1NKn7m3IUBDy1/uwQoiw/qDbpcREhHgV4=",
         "ref": "main",
-        "rev": "f689c54213376359a622ef38e3cde12667df98d0",
-        "revCount": 17,
+        "rev": "2c08a35ec645e0bfa5112f931596b3120ed085bd",
+        "revCount": 19,
         "type": "git",
         "url": "https://github.com/Spacecraft-Software/Fairing"
       },
@@ -308,11 +308,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796230872,
-        "narHash": "sha256-9a7gXi6n3D0sDrTLAxe7nPuGnORAJLEUD5RdYAnQaIs=",
+        "lastModified": 1796531898,
+        "narHash": "sha256-qbubcicmDsxsUVthUv5WFdfAdWdFfyQmlPjSkFQ4MZs=",
         "owner": "nix-community",
         "repo": "home-manager",
-        "rev": "143473a3f5ea6e53c3b3160ea2fa1bf0d57c2440",
+        "rev": "f06f91ad43ac40f9919a32d671feff3777260870",
         "type": "github"
       },
       "original": {
@@ -433,11 +433,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796238482,
-        "narHash": "sha256-q8r3Z+wkmxl5wduuQcnyPp0aXDibVMaETF4Cygj0Zy4=",
+        "lastModified": 1796362116,
+        "narHash": "sha256-Zte99qijuRwipaRyGGN2PvaTk2BAdWWtDXicykDYOKM=",
         "owner": "Spacecraft-Software",
         "repo": "Pathfinder",
-        "rev": "a28c47f6cf64014d3296f202d0caefee7f3a2013",
+        "rev": "4915ad084beaead7fadf90cd3ab59eea60b6e53e",
         "type": "github"
       },
       "original": {
@@ -598,11 +598,11 @@
     "theme": {
       "flake": false,
       "locked": {
-        "lastModified": 1790279038,
-        "narHash": "sha256-QYrwaqZGg6N1et8K4oQiVwcVwJBvMr6Jyg+qhU7o3TY=",
+        "lastModified": 1796369566,
+        "narHash": "sha256-6gVsraifBTCuiVlHmq6WemI1m9AfmeTQXXWrqK/kUTM=",
         "owner": "Spacecraft-Software",
         "repo": "Theme",
-        "rev": "1c63a2edc8e6960c8b4936de0cf3a891e75471c3",
+        "rev": "2d82568731ac6799d09596bc8b9cc9ac5673301d",
         "type": "github"
       },
       "original": {
