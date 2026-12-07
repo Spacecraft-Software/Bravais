@@ -47,6 +47,15 @@
     user = primaryUser;
   };
 
+  # Load i915 in the initrd so Fairing's first frame goes to the real
+  # driver. Without it i915 loads at ~5.9 s in stage 2, unbinds simpledrm
+  # and blanks the screen for ~0.3 s while the splash re-acquires it. Costs
+  # ~0.25 s before the first frame and ~6 MiB of initrd (i915 firmware for
+  # every Intel GPU generation): re-measure the initrd against the ESP
+  # budget (constraint #43). Applies only while Fairing is the splash;
+  # Plymouth keeps i915 out of its initrd.
+  steelbore.fairing.kmsModules = [ "i915" ];
+
   # i7-8665U is x86-64-v3 (AVX2/BMI2/FMA) but has NO AVX-512, so v4 would
   # emit illegal instructions on this CPU. Pin to v3.
   steelbore.platform.x86_64 = {

@@ -179,6 +179,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The ThinkPad loads the Intel graphics driver in the initrd.** With
+  Fairing as the splash, i915 now loads before the first frame instead
+  of 5.9 s into stage 2, where it took the screen from simpledrm and
+  blanked it for about 0.3 s. The first frame comes about 0.25 s later
+  and the initrd grows by about 6 MiB; Plymouth still keeps i915 out.
+
 - **Dependencies bumped (2026-12-07).** Flake inputs: `construct` and
   `theme` (together, with the `.github/skills/` copy re-synced),
   `fairing`, `home-manager-unstable` and `pathfinder`. Vendored pins:

@@ -15,10 +15,13 @@
 #   the fallback: one word here brings it back.
 #
 # Either renders on simpledrm (built into the XanMod kernel, up from the first
-# kernel second); i915 loads in stage 2 and takes the display over, which may
-# show as a brief flicker. Do NOT add i915 to the initrd for "early KMS"
-# (Fairing's `kmsModules`): it drags in ~6 MiB of already-compressed firmware
-# for every Intel GPU generation and breaks the ESP budget (#43).
+# kernel second); i915 loads in stage 2 and takes the display over, which
+# blanks the screen for ~0.3 s. Plymouth must never have i915 in its initrd:
+# the ~6 MiB of already-compressed firmware for every Intel GPU generation
+# breaks the ESP budget on top of Plymouth's rendering stack (#43). Fairing's
+# initrd carries no such stack, so an Intel host may set
+# `steelbore.fairing.kmsModules = [ "i915" ]` (the ThinkPad does) and
+# re-measure the built initrd against #43.
 {
   config,
   lib,
