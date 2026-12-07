@@ -288,7 +288,10 @@ in
       xdg.configFile = lib.mapAttrs (_: file: file // { force = true; }) {
         # Dark Builder — active at night via auto_switch.
         "${darkBuilderDir}/bg_color".text = bgColorDark;
-        "${darkBuilderDir}/accent".text = someRgb rgb.foreground;
+        # The palette's accent role, as the light Builder and GNOME's bar
+        # line use it (it was `foreground` until 2026-12-07: amber under
+        # Modern, but plain white under BlackPinkPanther).
+        "${darkBuilderDir}/accent".text = someRgb rgb.accent;
         "${darkBuilderDir}/success".text = someRgb rgb.success;
         "${darkBuilderDir}/warning".text = someRgb rgb.foreground;
         "${darkBuilderDir}/destructive".text = someRgb rgb.error;

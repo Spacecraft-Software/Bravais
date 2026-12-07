@@ -179,6 +179,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **COSMIC's dark theme takes the palette's accent colour.** It used the
+  text colour, which was amber under Steelbore Modern but white under
+  BlackPinkPanther; it is now pink there, and Modern's accent elsewhere.
+
 - **The desktop theme is BlackPinkPanther.** `theme.nix` names
   `steelbore-blackpinkpanther` in place of Steelbore Modern.
 
