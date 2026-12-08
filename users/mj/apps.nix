@@ -645,6 +645,21 @@ in
     $DRY_RUN_CMD ${pkgs.tealdeer}/bin/tldr --update >/dev/null 2>&1 || true
   '';
 
+  # Gear Lever's launcher for the old, pre-neo BrowserOS AppImage shares the
+  # id `browseros.desktop` with the Nix package's entry
+  # (modules/packages/browsers.nix), and the user directory wins: the menu
+  # and the default-apps binding kept opening the stale copy. Remove it, but
+  # only while it is that Gear Lever entry — any other file by the name is
+  # left alone. The AppImage itself stays for Gear Lever to delete.
+  home.activation.browserosStaleLauncher = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    stale="''${XDG_DATA_HOME:-$HOME/.local/share}/applications/browseros.desktop"
+    if [ -f "$stale" ] && [ ! -L "$stale" ] \
+      && grep -q '^Exec=.*/Applications/browseros\.appimage' "$stale"; then
+      $DRY_RUN_CMD rm -f "$stale"
+    fi
+    unset stale
+  '';
+
   # Install zellij's config.kdl as a writable file (see zellijConfigFile in the
   # let-block). Must be writable so zellij can persist runtime config changes
   # without erroring; refreshed each activation so Nix remains source of truth.

@@ -374,7 +374,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   current neo release) had no menu entry or icon, so the launcher only
   offered an older, hand-installed AppImage, and choosing BrowserOS as
   the default browser opened that old copy too. It now installs its own
-  "BrowserOS neo" entry and icons.
+  "BrowserOS neo" entry and icons, and removes Gear Lever's launcher for
+  the old copy, which shadowed it.
 
 - **LeftWM shows clearly which window has focus.** Only the focused
   window now gets a coloured border, in the theme's focus colour, as on
