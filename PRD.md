@@ -730,7 +730,7 @@ inheritance with two explicit lists:
 | | Services |
 |---|---|
 | **`fprintAllow`** | `sudo`, `sudo-i`, `polkit-1`, `gtklock`, `swaylock`, `xlock`, `vlock`, `kde-fingerprint`, and `cosmic-greeter` while it is only the COSMIC lock screen |
-| **`fprintDeny`** | session entry (`greetd`, `login`); `PAM_OLDAUTHTOK` users (`passwd`, `chpasswd`); account mutation (`chsh`, `chfn`, `user*`, `group*`); `su`, `su-l`; `i3lock` (runs PAM only after Enter, so a scan would delay every password unlock); non-conversational (`runuser`, `runuser-l`, `systemd-run0`, `systemd-user`, `cups`); and `cosmic-greeter` if it becomes the display manager |
+| **`fprintDeny`** | session entry (`greetd`, `login`); `PAM_OLDAUTHTOK` users (`passwd`, `chpasswd`); account mutation (`chsh`, `chfn`, `user*`, `group*`); `su`, `su-l`; `xsecurelock` (a `sufficient` scan would hold its password prompt back on every unlock); non-conversational (`runuser`, `runuser-l`, `systemd-run0`, `systemd-user`, `cups`); and `cosmic-greeter` if it becomes the display manager |
 
 **The rule:** fingerprint *authenticates*, it cannot *decrypt*. Wherever it
 touches a secret it gates release of something the **login keyring** holds,
@@ -1227,7 +1227,7 @@ Input: keyboard layouts `us,ara` (switched by `Mod+Space`; `grp:ctrl_space_toggl
 Key bindings (Mod = Super; primary binds carry `hotkey-overlay-title`, aliases are silent):
 
 - **Session:** `Mod+Shift+E` quit, `Mod+L` lock (gtklock), `Mod+Shift+C` Caffeine (pauses swayidle), `Mod+Shift+Slash` hotkey overlay, `Mod+Shift+U` keyring unlock (rescue — `pam_gnome_keyring` normally unlocks at login)
-- **Idle:** swayidle locks at 5 min, powers off monitors at 6 min, locks before suspend
+- **Idle:** swayidle shows Gantry's screensaver (`steelbore-screensaver`: `gantry saver run` in a fullscreen WezTerm of its own) at 4 min and ends it on activity, locks at 5 min (then stops the screensaver), powers off monitors at 6 min, locks before suspend. Margo uses the same timings.
 - **Applications:** `Mod+Return` WezTerm, `Mod+D` anyrun; `Mod+A` rofi app menu, `Mod+Ctrl+B`/`Mod+Shift+B` bluetui/overskride, `Mod+Ctrl+A`/`Mod+Shift+A` wiremix/pavucontrol
 - **Windows:** `Mod+Q` close, `Mod+F` fullscreen, `Mod+Shift+F` maximize column, `Mod+V` / `Mod+Shift+V` floating, `Mod+O` overview
 - **Focus / move:** `Mod+Arrows` or `Mod+Alt+H/J/K/L` focus; `Mod+Ctrl+Arrows` and `Mod+Shift+H/J/K/L` move (plain `Mod+L` is gtklock); `Mod+BracketLeft/Right` consume/expel
@@ -1250,7 +1250,7 @@ Audio, mic, backlight and Caps/Num Lock come from one event-driven `deflisten` o
 **Services:** `services.xserver.enable = true`, `services.xserver.displayManager.startx.enable = true`. LeftWM is intentionally **not** registered via `services.xserver.windowManager.leftwm.enable`: that xsession runs `leftwm` directly, and since greetd does not start Xorg, leftwm panics in a respawn loop. `modules/login/default.nix` registers its own xsession that wraps LeftWM in `startx`.
 
 **Companion packages:**
-leftwm, leftwm-theme, leftwm-config, rlaunch, rofi, dmenu, eww, picom, dunst, xss-lock + i3lock (`programs.i3lock`), feh, xclip, xsel, maim, xdotool, skippy-xd (workspace overview for the hot corner), numlockx, xkb-switch (layout for the eww language indicator)
+leftwm, leftwm-theme, leftwm-config, rlaunch, rofi, dmenu, eww, picom, dunst, xss-lock + xsecurelock (own PAM service; Gantry's screensaver inside, through Alacritty `--embed`), feh, xclip, xsel, maim, xdotool, skippy-xd (workspace overview for the hot corner), numlockx, xkb-switch (layout for the eww language indicator)
 
 **LeftWM Configuration** (`~/.config/leftwm/config.ron`, written by Home Manager from `modules/desktops/leftwm.nix`):
 
@@ -1259,8 +1259,8 @@ leftwm, leftwm-theme, leftwm-config, rlaunch, rofi, dmenu, eww, picom, dunst, xs
 
 Key bindings:
 
-- **Session:** `Mod+Shift+E` kill session, `Mod+L` or `Ctrl+Alt+L` lock (`loginctl lock-session` → xss-lock → i3lock), `Mod+Shift+C` Caffeine, `Mod+Shift+U` keyring unlock (rescue)
-- **Idle:** xss-lock (started by `leftwm-session-inner`) runs i3lock when the X screensaver fires at 300 s and before sleep; DPMS powers the panel off at 360 s — the same timings as Niri's swayidle. gtklock cannot run under X (CONSTRAINTS.md #45).
+- **Session:** `Mod+Shift+E` kill session, `Mod+L` or `Ctrl+Alt+L` lock (`loginctl lock-session` → xss-lock → xsecurelock), `Mod+Shift+C` Caffeine, `Mod+Shift+U` keyring unlock (rescue)
+- **Idle:** xss-lock (started by `leftwm-session-inner`) runs xsecurelock when the X screensaver fires at 300 s and before sleep, with Gantry's screensaver (`gantry saver run`) animating behind its password prompt; DPMS powers the panel off at 360 s — the same timings as Niri's swayidle. gtklock cannot run under X (CONSTRAINTS.md #45).
 - **Applications:** `Mod+Return` WezTerm, `Mod+D` rlaunch, `Mod+Shift+D` rofi. Rio remains unsuitable because it renders blank under startx-spawned Xorg.
 - **Windows:** `Mod+Q` close, `Mod+F` fullscreen, `Mod+V` float
 - **Focus / move:** `Mod+K/J` or `Mod+Up/Down`; `Mod+Shift+K/J`. Up/down only: lefthk-core lacks the Left/Right commands and one panics its parser, disabling every bind; sloppy focus and tile-drag cover left/right.
@@ -2145,8 +2145,8 @@ All five sessions are enabled together in `hosts/common.nix` (`steelbore.desktop
 | GNOME   | Wayland  | GNOME Shell                     | GNOME Shell                          | GNOME Shell          | upstream (GNOME Shell)            |
 | COSMIC  | Wayland  | COSMIC Panel                 | cosmic-launcher                         | cosmic-notifications | upstream (COSMIC)                 |
 | Plasma 6| Wayland  | Plasma Panel                 | KRunner                                 | KDE Notifications    | upstream (Plasma)                 |
-| Niri    | Wayland  | eww                          | anyrun (`Mod+D`)                        | dunst                | gtklock + swayidle                |
-| LeftWM  | X11      | eww (separate `eww-leftwm` config) | rlaunch (`Mod+D`), rofi (`Mod+Shift+D`) | dunst            | i3lock via xss-lock (`Mod+L`/`Ctrl+Alt+L`, idle, sleep) |
+| Niri    | Wayland  | eww                          | anyrun (`Mod+D`)                        | dunst                | gtklock + swayidle, Gantry screensaver at 4 min |
+| LeftWM  | X11      | eww (separate `eww-leftwm` config) | rlaunch (`Mod+D`), rofi (`Mod+Shift+D`) | dunst            | xsecurelock + Gantry screensaver via xss-lock (`Mod+L`/`Ctrl+Alt+L`, idle, sleep) |
 
 Notes:
 
@@ -2351,7 +2351,7 @@ A `--version` call proves only that a binary is on PATH, not that a session star
 
 - **Manual:** Panel or bar visible: the eww bar under Niri and LeftWM (clock in ISO 8601 with a UTC offset), the native panel under COSMIC, GNOME and Plasma.
 - **Manual:** A test notification (`dunstify test`) renders through dunst under Niri and LeftWM.
-- **Manual:** Lock screen: `Mod+L` (Niri) engages gtklock and `Mod+L` (LeftWM, also `Ctrl+Alt+L`) engages i3lock; unlocking with the password works. LeftWM also locks after 300 s idle unless Caffeine is on.
+- **Manual:** Lock screen: `Mod+L` (Niri) engages gtklock and `Mod+L` (LeftWM, also `Ctrl+Alt+L`) engages xsecurelock with Gantry's screensaver behind the prompt; unlocking with the password works. LeftWM also locks after 300 s idle unless Caffeine is on.
 - **Manual:** Fingerprint unlocks gtklock and falls through to the password prompt on a failed scan; it is never offered at the greetd login (policy: `modules/hardware/fingerprint.nix`, §6.1).
 - **Manual:** Niri: `Mod+Shift+Slash` opens the hotkey overlay with every primary bind titled.
 - **Manual:** Mouse side buttons switch workspace in every desktop, and the TrackPoint is unaffected.

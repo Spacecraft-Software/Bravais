@@ -131,10 +131,73 @@ let
     fi
   '';
 
+  tt = import ../../lib/terminal-theme.nix steelborePalette;
+
+  # The screensaver window: Gantry's `saver run` (the greeter's clock, art
+  # and background effect, in the active theme from SPACECRAFT_THEME) in a
+  # WezTerm of its own. This config is the whole of that WezTerm's setup, so
+  # the user's own terminal settings never leak in: fullscreen from the first
+  # frame (no compositor window rule needed in any session), no tab bar,
+  # padding or translucency, and the window closes however Gantry exits, as
+  # it exits non-zero when stopped by a signal.
+  saverWezterm = pkgs.writeText "steelbore-screensaver.lua" ''
+    local wezterm = require 'wezterm'
+    local config = wezterm.config_builder()
+    config.font = wezterm.font '${tt.theme.font}'
+    config.font_size = 12.0
+    config.enable_tab_bar = false
+    config.window_decorations = 'NONE'
+    config.window_padding = { left = 0, right = 0, top = 0, bottom = 0 }
+    config.window_background_opacity = 1.0
+    config.colors = { background = '${steelborePalette.background}' }
+    config.exit_behavior = 'Close'
+    config.audible_bell = 'Disabled'
+    config.check_for_updates = false
+    wezterm.on('gui-startup', function(cmd)
+      local _, _, window = wezterm.mux.spawn_window(cmd or {})
+      window:gui_window():toggle_fullscreen()
+    end)
+    return config
+  '';
+
+  # `steelbore-screensaver start|stop` — what the Wayland idle daemons run
+  # (users/mj/niri.nix, users/mj/margo.nix): start shows the screensaver,
+  # stop ends it. --always-new-process keeps it out of the user's running
+  # WezTerm, so stopping it can never close a real terminal; the PID file
+  # makes start idempotent and stop exact. Any key, click or mouse move ends
+  # it too (Gantry exits on input). Nothing starts while Caffeine is on.
+  # LeftWM shows the same screensaver inside xsecurelock instead (#45).
+  screensaver = pkgs.writeShellScriptBin "steelbore-screensaver" ''
+    runtime="''${XDG_RUNTIME_DIR:-/tmp}"
+    pidfile="$runtime/steelbore-screensaver.pid"
+    case "''${1:-start}" in
+      start)
+        [ -e "$runtime/steelbore-caffeine.active" ] && exit 0
+        if [ -s "$pidfile" ] && kill -0 "$(cat "$pidfile")" 2>/dev/null; then
+          exit 0
+        fi
+        ${pkgs.wezterm}/bin/wezterm --config-file ${saverWezterm} start \
+          --always-new-process --class steelbore-screensaver \
+          -- ${lib.getExe config.services.gantry.package} saver run &
+        echo "$!" > "$pidfile"
+        ;;
+      stop)
+        if [ -s "$pidfile" ]; then
+          kill "$(cat "$pidfile")" 2>/dev/null || true
+          rm -f "$pidfile"
+        fi
+        ;;
+      *)
+        echo "usage: steelbore-screensaver start|stop" >&2
+        exit 2
+        ;;
+    esac
+  '';
+
   # X11 idle timers for the LeftWM session (CONSTRAINTS.md #45), mirroring
   # Niri's swayidle config in users/mj/niri.nix: lock at 300 s, monitors off
   # at 360 s. The X server's screensaver fires at 300 s and xss-lock (started
-  # by leftwm-session-inner, modules/login/default.nix) runs i3lock on it;
+  # by leftwm-session-inner, modules/login/default.nix) runs xsecurelock on it;
   # DPMS powers the panel off at 360 s. With the Caffeine flag present both
   # timers are cleared instead, so one command applies whichever state the
   # flag records — at session start and on every Caffeine toggle.
@@ -791,6 +854,7 @@ in
         airplaneToggle
         caffeineToggle
         xIdle
+        screensaver
         kbdLightCycle
         outputScale
         osd

@@ -148,6 +148,70 @@ let
   # kwin-x11 as EOL upstream. Its startx entry is retired with it; Plasma
   # (Wayland) is the KDE session.
 
+  # LeftWM's screen lock (CONSTRAINTS.md #45): xsecurelock, with Gantry's
+  # screensaver drawn inside it.
+  #
+  # nixpkgs builds xsecurelock against the `login` PAM service, the session
+  # entry stack the fingerprint policy keeps password-only for other
+  # reasons; it is rebuilt here against a service of its own, declared in
+  # modules/desktops/leftwm.nix and denied fingerprint in
+  # modules/hardware/fingerprint.nix.
+  xsecurelock = pkgs.xsecurelock.overrideAttrs (old: {
+    configureFlags = map (
+      flag:
+      if lib.hasPrefix "--with-pam-service-name=" flag then
+        "--with-pam-service-name=xsecurelock"
+      else
+        flag
+    ) old.configureFlags;
+  });
+
+  # The saver xsecurelock runs on each monitor. It may draw only into the
+  # window xsecurelock hands it ($XSCREENSAVER_WINDOW): every other window
+  # stays behind the lock. WezTerm cannot draw into another window, so this
+  # one terminal is Alacritty (`--embed`). xsecurelock owns the keyboard and
+  # pointer, so Gantry never sees a key, let alone the password; xsecurelock
+  # stops the saver when it unlocks. Gantry paints its own colours (the
+  # active theme, from SPACECRAFT_THEME); this config only sizes the cells
+  # and paints the canvas behind them.
+  # Every terminal's font (lib/terminal-theme.nix).
+  terminalFont = (import ../../lib/terminal-theme.nix steelborePalette).theme.font;
+  saverAlacritty = (pkgs.formats.toml { }).generate "steelbore-lock-saver.toml" {
+    font = {
+      normal.family = terminalFont;
+      size = 12.0;
+    };
+    window = {
+      padding = {
+        x = 0;
+        y = 0;
+      };
+      opacity = 1.0;
+    };
+    colors.primary.background = steelborePalette.background;
+  };
+  lockSaver = pkgs.writeShellScript "steelbore-lock-saver" ''
+    exec ${pkgs.alacritty}/bin/alacritty --embed "$XSCREENSAVER_WINDOW" \
+      --config-file ${saverAlacritty} \
+      -e ${lib.getExe config.services.gantry.package} saver run
+  '';
+
+  # What xss-lock runs. The password prompt takes the palette's canvas and
+  # text, with its error role for warnings; Gantry already shows the clock,
+  # so xsecurelock's own date line is off. BLANK_TIMEOUT -1 leaves blanking
+  # to steelbore-x-idle's DPMS timer (360 s), as before.
+  lockCommand = pkgs.writeShellScript "steelbore-x-lock" ''
+    export XSECURELOCK_SAVER=${lockSaver}
+    export XSECURELOCK_BLANK_TIMEOUT=-1
+    export XSECURELOCK_SHOW_DATETIME=0
+    export XSECURELOCK_PASSWORD_PROMPT=asterisks
+    export XSECURELOCK_FONT='${terminalFont}:size=14'
+    export XSECURELOCK_AUTH_BACKGROUND_COLOR='${steelborePalette.background}'
+    export XSECURELOCK_AUTH_FOREGROUND_COLOR='${steelborePalette.foreground}'
+    export XSECURELOCK_AUTH_WARNING_COLOR='${steelborePalette.error}'
+    exec ${xsecurelock}/bin/xsecurelock
+  '';
+
   # LeftWM session — split into two scripts to avoid shell-quoting hell.
   #
   # The OUTER script (`leftwm-xinitrc`) is what startx execs. It sets up
@@ -204,19 +268,17 @@ let
     ( sleep 5 ; steelbore-keyring-check ) &
     # Idle lock + blank, and lock before suspend (CONSTRAINTS.md #45).
     # gtklock is Wayland-only (ext-session-lock), so X sessions lock with
-    # i3lock. steelbore-x-idle (modules/desktops/shared.nix) arms the X
-    # server's screensaver at 300 s and DPMS off at 360 s, or clears both
-    # while Caffeine is on; xss-lock runs i3lock when the screensaver fires,
-    # on `loginctl lock-session` (Ctrl+Alt+L) and before sleep. --nofork
-    # with --transfer-sleep-lock: i3lock releases xss-lock's sleep delay
-    # once the lock is up, so suspend never outruns the lock. Started here,
-    # not in the theme's `up` script, for the polkit agent's reason above.
-    # -e: an empty Enter is not a failed attempt (no fingerprint here; see
-    # the i3lock entry in modules/hardware/fingerprint.nix).
+    # xsecurelock (steelbore-x-lock above), Gantry's screensaver inside it.
+    # steelbore-x-idle (modules/desktops/shared.nix) arms the X server's
+    # screensaver at 300 s and DPMS off at 360 s, or clears both while
+    # Caffeine is on; xss-lock runs the lock when the screensaver fires, on
+    # `loginctl lock-session` (Mod+L, Ctrl+Alt+L) and before sleep.
+    # --transfer-sleep-lock: xsecurelock releases xss-lock's sleep delay
+    # (XSS_SLEEP_LOCK_FD) once the lock is up, so suspend never outruns the
+    # lock. Started here, not in the theme's `up` script, for the polkit
+    # agent's reason above.
     steelbore-x-idle
-    ${pkgs.xss-lock}/bin/xss-lock --transfer-sleep-lock -- \
-      ${pkgs.i3lock}/bin/i3lock --nofork --ignore-empty-password \
-        --show-failed-attempts --color='${lib.removePrefix "#" steelborePalette.background}' &
+    ${pkgs.xss-lock}/bin/xss-lock --transfer-sleep-lock -- ${lockCommand} &
     # After leftwm is up, force-apply the Steelbore theme and re-set the
     # root background. Both calls must happen AFTER leftwm starts:
     #

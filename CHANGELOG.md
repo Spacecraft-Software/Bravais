@@ -11,6 +11,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A screensaver on Niri, Margo and LeftWM, built on Gantry.** Gantry's
+  own screensaver (the background effect, a big clock, the date and the
+  art, in the active theme) now runs on the desktop too. Niri and Margo show
+  it after 4 minutes idle in a fullscreen WezTerm and drop it on any key,
+  click or mouse move; the lock still comes at 5 minutes. LeftWM locks with
+  xsecurelock instead of i3lock, with the screensaver animating behind the
+  password prompt (drawn by Alacritty, the one terminal that can draw inside
+  the lock). Its password prompt takes the theme's colours and it unlocks by
+  password only, as before.
+
 - **GNOME's top bar in the palette's colours, like the eww bars.** The
   canvas behind it, the foreground for its text and a 2 px accent line
   along the bottom, from the active theme, so `theme set` moves it too.

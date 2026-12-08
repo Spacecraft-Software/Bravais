@@ -146,7 +146,9 @@ in
       # eww's systray (modules/desktops/shared.nix).
       exec-once = ${pkgs.networkmanagerapplet}/bin/nm-applet --indicator
       exec-once = swayosd-server
-      exec-once = swayidle -w timeout 300 'gtklock -d' timeout 360 'mctl dispatch dpms off' resume 'mctl dispatch dpms on' before-sleep 'gtklock -d'
+      # Gantry's screensaver a minute before the lock, as under Niri
+      # (users/mj/niri.nix): gone on activity, stopped once gtklock holds.
+      exec-once = swayidle -w timeout 240 'steelbore-screensaver start' resume 'steelbore-screensaver stop' timeout 300 'gtklock -d && steelbore-screensaver stop' timeout 360 'mctl dispatch dpms off' resume 'mctl dispatch dpms on' before-sleep 'gtklock -d'
       exec-once = ${pkgs.polkit_gnome}/libexec/polkit-gnome-authentication-agent-1
       exec-once = sh -c "sleep 5 && steelbore-keyring-check"
 
