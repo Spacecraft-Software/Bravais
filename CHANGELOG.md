@@ -196,6 +196,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Cursor is now Grok Build, at its latest release.** Cursor renamed its
+  editor; the menu entry reads Grok Build and the command is `grok-build`,
+  with `cursor` kept as a second name. It is the official package run in
+  the same kind of FHS environment as before, so extensions' downloaded
+  tools keep working, and the existing settings and extensions carry over.
+  `update-vendored.nu grok-build` bumps it.
+
+- **Goose Desktop comes from Goose's own Flatpak.** It replaces the
+  repackaged `.deb`, pinned and bumped the same way
+  (`update-vendored.nu goose-desktop`). It keeps the old app's profile
+  and shares the goose CLI's settings and sessions, as before.
+
 - **Dependencies bumped (2026-12-08).** Flake input `gantry`, for its new
   `gantry saver run` command (the screensaver on its own) and its fix for
   a screensaver left spinning when its terminal closes.

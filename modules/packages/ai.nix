@@ -76,7 +76,7 @@ in
       # unlocked (modules/core/keyring.nix). Same cause and cure as the editors
       # in editors.nix; the flag goes into the package's own wrapper so the
       # .desktop entry, a launcher and a terminal all get it. The other
-      # Electron apps below (OpenCode, Goose, Codex, Grok Bot) get it the same
+      # Electron apps below (OpenCode, Codex, Grok Bot) get it the same
       # way. GitHub Copilot is Tauri, not Electron, so the flag does not apply.
       ++ [
         (withKeyringFlag (import ../../pkgs { inherit pkgs; }).claude-desktop)
@@ -89,11 +89,8 @@ in
       # .deb. Derivation + version/hash-bump notes live in pkgs/opencode-desktop/.
       # MIT license.
       ++ [ (withKeyringFlag (import ../../pkgs { inherit pkgs; }).opencode-desktop) ]
-      # Goose Desktop — official Block AI agent app, repackaged from the .deb
-      # (no Flathub listing yet — block/goose#6602 is open; revisit once
-      # published). Derivation + version/hash-bump notes live in
-      # pkgs/goose-desktop/. Apache-2.0 license.
-      ++ [ (withKeyringFlag (import ../../pkgs { inherit pkgs; }).goose-desktop) ]
+      # Goose Desktop ships as upstream's Flatpak bundle — see gooseBundle in
+      # modules/packages/flatpak.nix.
       # Codex Desktop — OpenAI's official Codex app, repackaged from the .deb
       # (upstream package name is `chatgpt`). Derivation + bump notes live in
       # pkgs/codex-desktop/. Unfree; same allowUnfree gate as claude-desktop.

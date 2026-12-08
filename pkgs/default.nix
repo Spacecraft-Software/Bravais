@@ -70,7 +70,7 @@ in
   grok-bot = pkgs.callPackage ./grok-bot/package.nix { };
   bravais-mcp = pkgs.callPackage ./bravais-mcp/package.nix { };
   opencode-desktop = pkgs.callPackage ./opencode-desktop/package.nix { };
-  goose-desktop = pkgs.callPackage ./goose-desktop/package.nix { };
+  grok-build = pkgs.callPackage ./grok-build/package.nix { };
   codex-desktop = pkgs.callPackage ./codex-desktop/package.nix { };
   adguardvpn-cli = pkgs.callPackage ./adguardvpn-cli/package.nix { };
   coderabbit-cli = pkgs.callPackage ./coderabbit-cli/package.nix { };

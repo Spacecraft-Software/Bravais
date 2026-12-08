@@ -4,6 +4,7 @@
   config,
   lib,
   pkgs,
+  primaryUser,
   ...
 }:
 
@@ -35,6 +36,31 @@ let
     }}";
     sha256 = pin.hash;
   }) (import ../../pkgs/artcraft/sources.nix);
+
+  # ── Goose Desktop (aaif-goose/goose, formerly block/goose) ────────────────
+  # Upstream's own Flatpak, delivered the Artcraft way above: a single-file
+  # bundle from the GitHub release, fetched at a pinned version + hash
+  # (pkgs/goose-desktop/source.nix, bumped by `update-vendored.nu
+  # goose-desktop`). The app id keeps Block's name for compatibility with
+  # existing installs. The bundle names no runtime-repo; flatpak resolves its
+  # org.freedesktop.Platform branch from flathub, declared below.
+  #
+  # Replaced the repackaged .deb (pkgs/goose-desktop/package.nix) on
+  # 2026-12-09 at the user's request. The overrides below keep it on the
+  # .deb's data: the same profile, and the config and sessions the goose CLI
+  # shares.
+  gooseBundle =
+    let
+      pin = import ../../pkgs/goose-desktop/source.nix;
+    in
+    {
+      appId = "io.github.block.Goose";
+      bundle = "${pkgs.fetchurl {
+        url = "https://github.com/aaif-goose/goose/releases/download/v${pin.version}/io.github.block.Goose_stable_x86_64.flatpak";
+        inherit (pin) hash;
+      }}";
+      sha256 = pin.hash;
+    };
 in
 {
   options.steelbore.packages.flatpak = {
@@ -419,7 +445,8 @@ in
       # { appId = "org.zdoom.UZDoom";                   origin = "flathub"; }
       # { appId = "rs.ruffle.Ruffle";                   origin = "flathub"; }
     ]
-    ++ artcraftBundles;
+    ++ artcraftBundles
+    ++ [ gooseBundle ];
 
     # ── Keyring: Chromium credential backend ────────────────────────────────
     # Same root cause as the Nix-side wrappers in modules/packages/editors.nix:
@@ -435,49 +462,68 @@ in
     # all Chromium apps that draw their own chrome, so claiming GNOME inside the
     # sandbox costs nothing. Each already carries `org.freedesktop.secrets=talk`
     # in its Flathub manifest, so no extra bus permission is needed.
-    services.flatpak.overrides.settings =
-      lib.recursiveUpdate
-        (lib.genAttrs
-          [
-            "com.google.Chrome"
-            "com.microsoft.Edge"
-            "com.opera.Opera"
-            "com.brave.Browser"
-            "com.discordapp.Discord"
-            "io.wavebox.Wavebox"
-            "com.slack.Slack"
-            "com.visualstudio.code"
-            "com.vscodium.codium"
-            "io.github.shiftey.Desktop"
-          ]
-          (_: {
-            Environment.XDG_CURRENT_DESKTOP = "GNOME";
-          })
-        )
-        # ── Desktop Browser Integration (Plasma & GNOME) ───────────────────────
-        # Plasma's FlatpakIntegrator grants org.kde.plasma.browser.integration to
-        # the browsers it knows (Chrome among them) and writes their host relay;
-        # for Brave, Edge and Opera it does neither. GNOME's
-        # gnome-browser-connector has no FlatpakIntegrator at all, so none of the
-        # four Flatpak browsers get org.gnome.BrowserConnector.FlatpakIntegrator.
-        # users/mj/browser-integration.nix writes the relays and D-Bus integrator.
+    services.flatpak.overrides.settings = lib.foldl' lib.recursiveUpdate { } [
+      (lib.genAttrs
+        [
+          "com.google.Chrome"
+          "com.microsoft.Edge"
+          "com.opera.Opera"
+          "com.brave.Browser"
+          "com.discordapp.Discord"
+          "io.wavebox.Wavebox"
+          "com.slack.Slack"
+          "com.visualstudio.code"
+          "com.vscodium.codium"
+          "io.github.shiftey.Desktop"
+          "io.github.block.Goose"
+        ]
+        (_: {
+          Environment.XDG_CURRENT_DESKTOP = "GNOME";
+        })
+      )
+      # ── Goose: the host's XDG directories, not ~/.var/app ─────────────────
+      # The goose CLI and Goose Desktop share ~/.config/goose (providers,
+      # extensions) and ~/.local/share/goose (sessions), and the .deb this
+      # Flatpak replaced kept its Electron profile in ~/.config/Goose. Flatpak
+      # points XDG_* into ~/.var/app/<id>, which would hide all three. The
+      # manifest already grants --filesystem=home, so pointing the variables
+      # back costs no permission. Overrides take literal paths, not $HOME.
+      (
+        let
+          home = config.users.users.${primaryUser}.home;
+        in
+        {
+          "io.github.block.Goose".Environment = {
+            XDG_CONFIG_HOME = "${home}/.config";
+            XDG_DATA_HOME = "${home}/.local/share";
+            XDG_STATE_HOME = "${home}/.local/state";
+          };
+        }
+      )
+      # ── Desktop Browser Integration (Plasma & GNOME) ───────────────────────
+      # Plasma's FlatpakIntegrator grants org.kde.plasma.browser.integration to
+      # the browsers it knows (Chrome among them) and writes their host relay;
+      # for Brave, Edge and Opera it does neither. GNOME's
+      # gnome-browser-connector has no FlatpakIntegrator at all, so none of the
+      # four Flatpak browsers get org.gnome.BrowserConnector.FlatpakIntegrator.
+      # users/mj/browser-integration.nix writes the relays and D-Bus integrator.
+      (lib.recursiveUpdate
+        (lib.genAttrs [ "com.brave.Browser" "com.microsoft.Edge" "com.opera.Opera" ] (_: {
+          "Session Bus Policy"."org.kde.plasma.browser.integration" = "talk";
+        }))
         (
-          lib.recursiveUpdate
-            (lib.genAttrs [ "com.brave.Browser" "com.microsoft.Edge" "com.opera.Opera" ] (_: {
-              "Session Bus Policy"."org.kde.plasma.browser.integration" = "talk";
-            }))
-            (
-              lib.genAttrs
-                [
-                  "com.google.Chrome"
-                  "com.brave.Browser"
-                  "com.microsoft.Edge"
-                  "com.opera.Opera"
-                ]
-                (_: {
-                  "Session Bus Policy"."org.gnome.BrowserConnector.FlatpakIntegrator" = "talk";
-                })
-            )
-        );
+          lib.genAttrs
+            [
+              "com.google.Chrome"
+              "com.brave.Browser"
+              "com.microsoft.Edge"
+              "com.opera.Opera"
+            ]
+            (_: {
+              "Session Bus Policy"."org.gnome.BrowserConnector.FlatpakIntegrator" = "talk";
+            })
+        )
+      )
+    ];
   };
 }

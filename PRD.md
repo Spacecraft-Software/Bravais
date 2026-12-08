@@ -1477,8 +1477,9 @@ Installed by the AI bundle (§11.9). OpenAI's official Codex app (upstream packa
 - **GUI Editors (Standard):** emacs-pgtk (pure-GTK, Wayland-native), gedit. VS Code is the
   Flatpak `com.visualstudio.code` (§11.10), not `vscode-fhs`; RustRover is the Flatpak
   `com.jetbrains.RustRover`.
-- **GUI Editors (Unstable, FHS, keyring-wrapped):** code-cursor-fhs, kiro-fhs,
-  vscodium-fhs. VSCodium is **also** the Flatpak `com.vscodium.codium` (§11.10) — one of the
+- **GUI Editors (FHS, keyring-wrapped):** Grok Build (formerly Cursor; the official
+  `.deb` in an FHS env, `pkgs/grok-build/`, with `cursor` kept as a second command),
+  and from unstable kiro-fhs and vscodium-fhs. VSCodium is **also** the Flatpak `com.vscodium.codium` (§11.10) — one of the
   two deliberate exceptions to "never both", by user request; the two copies keep separate
   state. Taken from unstable because stable trails upstream meaningfully.
 - **Antigravity** (from the `antigravity-nix` flake input, keyring-wrapped):
@@ -1781,8 +1782,14 @@ committed **and pushed** before `nix flake update <input>` sees it (§3.1).
   (CONSTRAINTS.md #15) and puts native EGL on `LD_LIBRARY_PATH` for Chromium's ANGLE;
   preserves the Bun CLI's application trailer with `dontStrip` and checks its
   version and `serve --help` after fixup (CONSTRAINTS.md #54).
-- `goose-desktop` — Block's AI agent app (Apache-2.0; no Flathub listing); same ANGLE/EGL
-  fix; the updater queries upstream's new `aaif-goose/goose` org.
+- `grok-build` — the AI code editor formerly Cursor (unfree), repackaged from the
+  official `.deb` and run in an FHS env; replaces nixpkgs' `code-cursor-fhs`, which
+  trails a release and still expects the binary's old name. The updater reads
+  Cursor's download API, which also names the build commit in the URL.
+- Goose Desktop (Apache-2.0) is upstream's own Flatpak bundle, pinned in
+  `pkgs/goose-desktop/source.nix` and installed by `modules/packages/flatpak.nix`,
+  with its XDG directories pointed at the host's so it shares the goose CLI's
+  config and sessions.
 - `codex-desktop` — OpenAI's Codex app (unfree); unversioned `latest` URL, ETag-keyed
   updater (§11.1b).
 - `grok-bot` — Grok Bot desktop agent (unfree), published by Cursor/Anysphere despite the
@@ -2238,7 +2245,8 @@ skill.
 
 ### 16.4 Vendored Upstream Binaries
 
-Eleven packages, plus the thirteen Artcraft Flatpak bundles
+Eleven packages, plus the Goose Desktop Flatpak bundle
+(`pkgs/goose-desktop/source.nix`) and the thirteen Artcraft ones
 (`pkgs/artcraft/sources.nix`), pin an upstream `version` + `hash` that
 `nix flake update` cannot move. They are bumped only by `pkgs/update-vendored.nu` (or
 `preflight --update-vendored`), **never by hand**, and a pinned version is **never

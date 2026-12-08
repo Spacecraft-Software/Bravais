@@ -1,15 +1,17 @@
 ---
 name: vendored-binaries
-description: How to bump the eleven version+hash-pinned upstream packages in the Bravais NixOS config that nix flake update cannot touch (claude-desktop, chrome-remote-desktop, ollama, goose-desktop, opencode-desktop, codex-desktop, github-copilot-app, adguardvpn-cli, obscura, coderabbit-cli, browseros) plus the Artcraft Flatpak bundles. Use when asked to update or check a vendored binary, or when a vendored package fails to build. Covers pkgs/update-vendored.nu, per-package failure isolation, and why obscura needs its own bumper with two hashes.
+description: How to bump the eleven version+hash-pinned upstream packages in the Bravais NixOS config that nix flake update cannot touch (claude-desktop, chrome-remote-desktop, ollama, opencode-desktop, codex-desktop, github-copilot-app, adguardvpn-cli, obscura, coderabbit-cli, grok-build, browseros) plus the Goose and Artcraft Flatpak bundles. Use when asked to update or check a vendored binary, or when a vendored package fails to build. Covers pkgs/update-vendored.nu, per-package failure isolation, and why obscura needs its own bumper with two hashes.
 ---
 
 Eleven packages pin an upstream `version` + `hash` that `nix flake update` cannot
-touch: `claude-desktop`, `chrome-remote-desktop`, `ollama`, `goose-desktop`,
+touch: `claude-desktop`, `chrome-remote-desktop`, `ollama`,
 `opencode-desktop`, `codex-desktop`, `github-copilot-app`, `adguardvpn-cli`, `obscura`,
-`coderabbit-cli` (all in
-`pkgs/`), and `browseros` (inline in `modules/packages/browsers.nix`). The
-thirteen Artcraft Flatpak bundles are pinned the same way in one file,
-`pkgs/artcraft/sources.nix` (target `artcraft`). They are
+`coderabbit-cli`, `grok-build` (all in
+`pkgs/`), and `browseros` (inline in `modules/packages/browsers.nix`). Flatpak
+bundles are pinned the same way: Goose Desktop in `pkgs/goose-desktop/source.nix`
+(target `goose-desktop`) and the thirteen Artcraft apps in one file,
+`pkgs/artcraft/sources.nix` (target `artcraft`). `grok-build` also pins the build
+`commit` in its download URL, which `up-grok-build` reads from Cursor's API. They are
 **declarative, not self-updating** -- never bump one by hand.
 
 ```sh
