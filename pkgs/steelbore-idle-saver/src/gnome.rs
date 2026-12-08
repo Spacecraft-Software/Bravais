@@ -38,6 +38,22 @@ pub fn run(timeout_ms: u32, saver: &Saver) -> Result<Outcome> {
         return Ok(Outcome::Unavailable("no session bus".into()));
     };
     let dbus = DBusProxy::new(&bus).context("org.freedesktop.DBus proxy")?;
+    let messages = MessageIterator::from(&bus);
+
+    // Notice gnome-shell restarting (X11 `Alt+F2 r`): the new Mutter knows
+    // none of our watches, so the daemon exits and systemd starts it again
+    // against the new owner. Subscribed BEFORE the owner is read, so a
+    // change between the two cannot slip past.
+    let owner_rule = MatchRule::builder()
+        .msg_type(Type::Signal)
+        .sender("org.freedesktop.DBus")?
+        .interface("org.freedesktop.DBus")?
+        .member("NameOwnerChanged")?
+        .add_arg(NAME)?
+        .build();
+    dbus.add_match_rule(owner_rule.clone())
+        .context("subscribing to NameOwnerChanged")?;
+
     // The unique name behind Mutter's well-known one. Signals are accepted
     // from it alone: any session-bus peer can emit a `WatchFired`, and an
     // unfiltered match would let one show or hide the saver at will.
@@ -46,9 +62,7 @@ pub fn run(timeout_ms: u32, saver: &Saver) -> Result<Outcome> {
     };
 
     // Subscribe before adding the watch, so a short timeout cannot fire
-    // before anyone listens. The second rule notices gnome-shell restarting
-    // (X11 `Alt+F2 r`): the new Mutter knows none of our watches, so the
-    // daemon exits and systemd starts it again against the new owner.
+    // before anyone listens.
     let watch_rule = MatchRule::builder()
         .msg_type(Type::Signal)
         .sender(owner.as_str())?
@@ -56,18 +70,8 @@ pub fn run(timeout_ms: u32, saver: &Saver) -> Result<Outcome> {
         .path(PATH)?
         .member("WatchFired")?
         .build();
-    let owner_rule = MatchRule::builder()
-        .msg_type(Type::Signal)
-        .sender("org.freedesktop.DBus")?
-        .interface("org.freedesktop.DBus")?
-        .member("NameOwnerChanged")?
-        .add_arg(NAME)?
-        .build();
-    let messages = MessageIterator::from(&bus);
     dbus.add_match_rule(watch_rule.clone())
         .context("subscribing to WatchFired")?;
-    dbus.add_match_rule(owner_rule.clone())
-        .context("subscribing to NameOwnerChanged")?;
 
     let idle_id = add_watch(&bus, "AddIdleWatch", &(u64::from(timeout_ms),))?;
     let mut active_id = None;
@@ -86,8 +90,11 @@ pub fn run(timeout_ms: u32, saver: &Saver) -> Result<Outcome> {
             continue;
         };
         if id == idle_id {
-            saver.idle(Some(&bus));
+            // Arm the activity watch first: input that arrives while the
+            // saver is starting then still fires it, and is handled once
+            // `idle` returns, instead of being missed.
             active_id = Some(add_watch(&bus, "AddUserActiveWatch", &())?);
+            saver.idle(Some(&bus));
         } else if Some(id) == active_id {
             active_id = None;
             saver.resumed();
