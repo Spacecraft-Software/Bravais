@@ -370,6 +370,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **LeftWM shows clearly which window has focus.** Only the focused
+  window now gets a coloured border, in the theme's focus colour, as on
+  Niri; the others' borders blend into the background. Under themes
+  whose two border colours are close (BlackPinkPanther's are both pink),
+  every window looked framed alike.
+
 - **GNOME starts after a COSMIC session.** COSMIC's logout left the
   shared graphical-session target running, and GNOME's session startup
   stopped on it; COSMIC's logout now ends that target too.
