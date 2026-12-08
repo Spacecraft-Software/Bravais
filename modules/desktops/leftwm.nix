@@ -324,13 +324,14 @@
 
       # Screen locker (CONSTRAINTS.md #45). gtklock is Wayland-only — under
       # X it exits with "Your compositor doesn't support ext-session-lock" —
-      # so LeftWM locks with i3lock, driven by xss-lock from
-      # leftwm-session-inner (modules/login/default.nix). The module declares
-      # the `i3lock` PAM service (CONSTRAINTS.md #9); enableGnomeKeyring
-      # re-opens the login keyring on a password unlock, for gtklock's
-      # reason in modules/core/security.nix.
-      programs.i3lock.enable = true;
-      security.pam.services.i3lock.enableGnomeKeyring = true;
+      # so LeftWM locks with xsecurelock, driven by xss-lock from
+      # leftwm-session-inner (modules/login/default.nix), with Gantry's
+      # screensaver drawn inside its lock window. It authenticates against
+      # its own `xsecurelock` PAM service (CONSTRAINTS.md #9; the package is
+      # rebuilt for it there, as nixpkgs builds it against `login`);
+      # enableGnomeKeyring re-opens the login keyring on a password unlock,
+      # for gtklock's reason in modules/core/security.nix.
+      security.pam.services.xsecurelock.enableGnomeKeyring = true;
 
       # LeftWM and companion packages
       environment.systemPackages = with pkgs; [
@@ -353,7 +354,7 @@
 
         # Notifications + utilities (cross-platform with Niri where applicable)
         dunst # Notification daemon (X11 + Wayland)
-        xss-lock # Idle/sleep lock trigger for i3lock (C; no Rust X11 locker in nixpkgs)
+        xss-lock # Idle/sleep lock trigger for xsecurelock (C; no Rust X11 locker in nixpkgs)
         feh # Wallpaper / image viewer (X11)
         xclip # Clipboard
         xsel # Clipboard
@@ -415,7 +416,7 @@
               keybind: [
                   // Session
                   (command: Execute, value: "loginctl kill-session $XDG_SESSION_ID", modifier: ["modkey", "Shift"], key: "e"),
-                  // Lock via logind so xss-lock runs i3lock — the same path as
+                  // Lock via logind so xss-lock runs xsecurelock — the same path as
                   // the idle and before-sleep locks (CONSTRAINTS.md #45).
                   // Mod+L is the lock key in every Bravais session
                   // (docs/keybindings.md); Ctrl+Alt+L stays as an alias.
@@ -510,7 +511,7 @@
 
                   // Multimedia + hardware hotkeys (mirror Niri). lefthk-core
                   // has no `allow-when-locked` analog — these will not fire
-                  // while i3lock is engaged (the X locker grabs the keyboard).
+                  // while xsecurelock is engaged (the X locker grabs the keyboard).
                   // swayosd is Wayland-only (wlr-layer-shell), so volume +
                   // brightness route through steelbore-osd (a dunstify-based
                   // progress-bar popup) instead. Radio toggles + kbd-backlight
@@ -562,7 +563,7 @@
         "leftwm/keybinds.txt".text = ''
           <b>Session</b>
           Mod+Shift+E           Exit LeftWM
-          Mod+L                 Lock screen (i3lock; Ctrl+Alt+L too)
+          Mod+L                 Lock screen (xsecurelock; Ctrl+Alt+L too)
           Mod+Shift+C           Toggle Caffeine (keep awake)
           Mod+Shift+U           Unlock keyring
 

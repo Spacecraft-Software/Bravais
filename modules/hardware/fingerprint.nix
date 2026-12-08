@@ -134,13 +134,14 @@ let
     "su"
     "su-l"
 
-    # --- A locker that collects the password before PAM runs --------------
-    # i3lock (LeftWM's X11 locker, CONSTRAINTS.md #45) starts PAM only when
-    # Enter is pressed, after the password is already typed. pam_fprintd is
-    # `sufficient` ahead of pam_unix, so allowing it here would make every
-    # password unlock wait out a fingerprint scan first. Unlock it by
-    # password; the keyring is already open, as it is under gtklock.
-    "i3lock"
+    # --- LeftWM's X11 locker ----------------------------------------------
+    # xsecurelock (CONSTRAINTS.md #45) opens its PAM conversation when the
+    # first key wakes its prompt. pam_fprintd is `sufficient` ahead of
+    # pam_unix, so allowing it here would hold the password prompt back
+    # until a fingerprint scan timed out, on every unlock. Unlock it by
+    # password; the keyring is already open, as it is under gtklock. (i3lock,
+    # its predecessor, was denied for the same wait.)
+    "xsecurelock"
 
     # --- Non-conversational contexts --------------------------------------
     # These run with no interactive prompt to answer: fprintd's "Place your

@@ -35,8 +35,12 @@ in
     # caffeine, defined in modules/desktops/niri.nix) SIGSTOPs swayidle to
     # keep the machine awake on demand. niri restores monitors on input, but
     # the explicit resume power-on is a harmless safety net.
+    # Gantry's screensaver (steelbore-screensaver, modules/desktops/shared.nix)
+    # comes up a minute before the lock and goes on any activity; once
+    # gtklock holds the screen it is stopped, so nothing animates unseen.
     "swayidle/config".text = ''
-      timeout 300 'gtklock -d'
+      timeout 240 'steelbore-screensaver start' resume 'steelbore-screensaver stop'
+      timeout 300 'gtklock -d && steelbore-screensaver stop'
       timeout 360 'niri msg action power-off-monitors' resume 'niri msg action power-on-monitors'
       before-sleep 'gtklock -d'
     '';
