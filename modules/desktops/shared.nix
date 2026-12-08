@@ -737,29 +737,29 @@ let
   #   brightness-up | brightness-down
   osd = pkgs.writeShellScriptBin "steelbore-osd" ''
     set -eu
-    bar() { # $1=percent $2=filled $3=empty
-      filled=$2; empty=$3
-      printf '%s' "$filled"; printf '%s' "$empty"
+    # dunst draws the bar from the value hint (progress_bar in the dunstrc),
+    # in its own geometry, so no glyph has to match the font. Above 100 %
+    # (wpctl allows it) the bar stays full and the text tells the truth.
+    popup() { # $1=app $2=replace-id $3=icon $4=label $5=percent
+      v=$5
+      if [ "$v" -gt 100 ]; then v=100; fi
+      ${pkgs.dunst}/bin/dunstify -a "$1" -r "$2" -i "$3" -h "int:value:$v" "$4 $5%"
     }
-    render_bar() { # $1=percent (0-100)
-      pct=$1
-      filled=$(( pct / 10 ))
-      empty=$(( 10 - filled ))
-      bar_str=""
-      i=0; while [ $i -lt $filled ]; do bar_str="''${bar_str}▮"; i=$((i+1)); done
-      i=0; while [ $i -lt $empty  ]; do bar_str="''${bar_str}░"; i=$((i+1)); done
-      echo "$bar_str"
+    volume() {
+      ${pkgs.wireplumber}/bin/wpctl get-volume @DEFAULT_AUDIO_SINK@ | ${pkgs.gawk}/bin/awk '{printf "%d", $2 * 100 + 0.5}'
+    }
+    # `brightnessctl -m` prints device,class,current,PERCENT%,max.
+    brightness() {
+      ${pkgs.brightnessctl}/bin/brightnessctl -m info | cut -d, -f4 | tr -d %
     }
     case "$1" in
       volume-up)
         ${pkgs.wireplumber}/bin/wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+
-        vol=$( ${pkgs.wireplumber}/bin/wpctl get-volume @DEFAULT_AUDIO_SINK@ | awk '{print $2*100}' | awk '{printf "%d", $1}' )
-        ${pkgs.dunst}/bin/dunstify -a Volume -r 9901 -i audio-volume-high "Volume $(render_bar $vol) $vol%"
+        popup Volume 9901 audio-volume-high Volume "$(volume)"
         ;;
       volume-down)
         ${pkgs.wireplumber}/bin/wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-
-        vol=$( ${pkgs.wireplumber}/bin/wpctl get-volume @DEFAULT_AUDIO_SINK@ | awk '{print $2*100}' | awk '{printf "%d", $1}' )
-        ${pkgs.dunst}/bin/dunstify -a Volume -r 9901 -i audio-volume-medium "Volume $(render_bar $vol) $vol%"
+        popup Volume 9901 audio-volume-medium Volume "$(volume)"
         ;;
       volume-mute)
         ${pkgs.wireplumber}/bin/wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle
@@ -778,14 +778,12 @@ let
         fi
         ;;
       brightness-up)
-        ${pkgs.brightnessctl}/bin/brightnessctl set +10%
-        pct=$( ${pkgs.brightnessctl}/bin/brightnessctl info | awk -F'[()%]' '/Current/ {print $4}' )
-        ${pkgs.dunst}/bin/dunstify -a Brightness -r 9903 -i display-brightness "Brightness $(render_bar $pct) $pct%"
+        ${pkgs.brightnessctl}/bin/brightnessctl -q set +10%
+        popup Brightness 9903 display-brightness Brightness "$(brightness)"
         ;;
       brightness-down)
-        ${pkgs.brightnessctl}/bin/brightnessctl set 10%-
-        pct=$( ${pkgs.brightnessctl}/bin/brightnessctl info | awk -F'[()%]' '/Current/ {print $4}' )
-        ${pkgs.dunst}/bin/dunstify -a Brightness -r 9903 -i display-brightness-low "Brightness $(render_bar $pct) $pct%"
+        ${pkgs.brightnessctl}/bin/brightnessctl -q set 10%-
+        popup Brightness 9903 display-brightness-low Brightness "$(brightness)"
         ;;
       *)
         echo "Usage: steelbore-osd {volume-up|volume-down|volume-mute|mic-mute|brightness-up|brightness-down}" >&2
@@ -847,15 +845,18 @@ in
     )
     (lib.mkIf bareWm {
       # Dunst notification configuration
-      environment.etc."dunst/dunstrc".text = ''
+      # dunst reads $XDG_CONFIG_DIRS/dunst/dunstrc (built with SYSCONFDIR
+      # /etc/xdg) and never /etc/dunst: written there, this file was ignored
+      # and every popup fell back to dunst's built-in blue box.
+      environment.etc."xdg/dunst/dunstrc".text = ''
         # Steelbore Dunst Configuration
         [global]
         monitor = 0
         follow = mouse
         width = 350
-        height = 150
+        height = (0, 150)
         origin = top-right
-        offset = 10x40
+        offset = (10, 40)
 
         transparency = 5
         padding = 16
@@ -873,6 +874,12 @@ in
         icon_position = left
         max_icon_size = 48
 
+        # steelbore-osd's volume and brightness popups send a value hint; dunst
+        # draws it as a bar in the urgency's `highlight` colour.
+        progress_bar = true
+        progress_bar_height = 10
+        progress_bar_frame_width = 1
+
         [urgency_low]
         background = "${steelborePalette.background}"
         foreground = "${steelborePalette.info}"
@@ -881,6 +888,7 @@ in
         [urgency_normal]
         background = "${steelborePalette.background}"
         foreground = "${steelborePalette.foreground}"
+        highlight = "${steelborePalette.accent}"
         timeout = 10
 
         [urgency_critical]

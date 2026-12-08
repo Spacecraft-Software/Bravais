@@ -1286,7 +1286,7 @@ Key bindings:
 
 Config and wrappers used by **both** bare window managers live here — active when Niri **or** LeftWM is enabled — so disabling one WM cannot silently strip the other's config.
 
-**Dunst** (`/etc/dunst/dunstrc`): 350x150, top-right, Hack Nerd Font 12, 2 px `accent`-role frame; urgencies on the `background` role with `info` (low), `foreground` (normal) and `error` (critical, no timeout) text. Bluetooth-off uses critical urgency so it is as unmistakable as the toggle-on event.
+**Dunst** (`/etc/xdg/dunst/dunstrc`): 350x150, top-right, Hack Nerd Font 12, 2 px `accent`-role frame; urgencies on the `background` role with `info` (low), `foreground` (normal) and `error` (critical, no timeout) text. Bluetooth-off uses critical urgency so it is as unmistakable as the toggle-on event.
 
 **Wrappers on PATH:**
 

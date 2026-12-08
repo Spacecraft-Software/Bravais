@@ -377,6 +377,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Notifications on Niri, Margo and LeftWM look as themed.** dunst never
+  read the Steelbore notification style, so every popup showed dunst's
+  plain blue box in a small fallback font. It now uses the theme's colours
+  and Hack Nerd Font.
+- **LeftWM's volume and brightness popups.** The volume bar's characters
+  no longer mismatch, and the brightness popup shows its level again
+  instead of a lone `%`. Both now draw a real bar in the accent colour.
+
 - **BrowserOS neo in the app menu.** The Nix-installed BrowserOS (the
   current neo release) had no menu entry or icon, so the launcher only
   offered an older, hand-installed AppImage, and choosing BrowserOS as
