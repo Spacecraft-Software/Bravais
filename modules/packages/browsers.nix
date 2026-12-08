@@ -20,13 +20,36 @@ let
   # release tag is pinned beside the build's version.
   browserosVersion = "0.52.1.1";
   browserosTag = "browserclaw/v0.52.0";
+  browserosSrc = pkgs.fetchurl {
+    url = "https://github.com/browseros-ai/BrowserOS/releases/download/${browserosTag}/BrowserOS_neo_v${browserosVersion}_x64.AppImage";
+    hash = "sha256-xiwFDB/Wdih7EbIDKUqwXI7mrYrvojaarb2gs34aE3k=";
+  };
+  browserosContents = pkgs.appimageTools.extract {
+    pname = "browseros";
+    version = browserosVersion;
+    src = browserosSrc;
+  };
   browseros = pkgs.appimageTools.wrapType2 {
     pname = "browseros";
     version = browserosVersion;
-    src = pkgs.fetchurl {
-      url = "https://github.com/browseros-ai/BrowserOS/releases/download/${browserosTag}/BrowserOS_neo_v${browserosVersion}_x64.AppImage";
-      hash = "sha256-xiwFDB/Wdih7EbIDKUqwXI7mrYrvojaarb2gs34aE3k=";
-    };
+    src = browserosSrc;
+    # The menu entry and icons, which wrapType2 does not install on its own.
+    # Without them the launcher only knew a hand-installed AppImage, and
+    # `browseros.desktop` (the default-apps registry's id, lib/default-apps.nix)
+    # resolved to that stale copy too. Neo ships them as `browserclaw`; they
+    # are installed under `browseros`, the name the registry, the window rules
+    # and the command use, with Exec pointed at the wrapper.
+    extraInstallCommands = ''
+      install -Dm644 ${browserosContents}/browserclaw.desktop \
+        $out/share/applications/browseros.desktop
+      substituteInPlace $out/share/applications/browseros.desktop \
+        --replace-fail 'Exec=AppRun' 'Exec=browseros' \
+        --replace-fail 'Icon=browserclaw' 'Icon=browseros'
+      for icon in ${browserosContents}/usr/share/icons/hicolor/*/apps/browserclaw.png; do
+        size=$(basename "$(dirname "$(dirname "$icon")")")
+        install -Dm644 "$icon" "$out/share/icons/hicolor/$size/apps/browseros.png"
+      done
+    '';
   };
 in
 {
