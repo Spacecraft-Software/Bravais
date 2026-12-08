@@ -11,6 +11,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **The screensaver on GNOME, Plasma and COSMIC too.** After 4 minutes
+  idle, Gantry's screensaver now shows on the desktop environments as on
+  Niri and Margo, a minute before each desktop locks, and any key, click
+  or mouse move ends it. It stays away while the screen is locked, while
+  a video keeps the desktop awake, or while Caffeine is on. Not on Plasma
+  under X11, which offers no idle signal to follow.
+
 - **A screensaver on Niri, Margo and LeftWM, built on Gantry.** Gantry's
   own screensaver (the background effect, a big clock, the date and the
   art, in the active theme) now runs on the desktop too. Niri and Margo show

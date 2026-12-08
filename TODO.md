@@ -112,6 +112,7 @@ This document tracks the implementation status of the Bravais NixOS distribution
 - [✓] Super alone opens the app grid (start-overlay-in-application-view, enabled by appending to `enabled-extensions`); `Super+D` opens search (`users/mj/gnome.nix`)
 - [✓] Identity banner in the top bar: in-tree extension `pkgs/steelbore-gnome-banner` (logo + `STEELBORE OS :: BRAVAIS` right of Activities), enabled the same way
 - [✓] Exclude bloatware (Tour, Music, Epiphany, Geary, Totem)
+- [✓] Gantry screensaver at 4 min idle — `steelbore-idle-saver` reads Mutter's `org.gnome.Mutter.IdleMonitor` (Mutter has no ext-idle-notify); GNOME still locks at 5 min
 
 ### COSMIC (`cosmic.nix`)
 
@@ -122,6 +123,7 @@ This document tracks the implementation status of the Bravais NixOS distribution
 - [✓] Caffeine applet (`cosmic-ext-applet-caffeine`, nixpkgs) — `steelbore-caffeine` cannot reach cosmic-idle, which honours only `org.freedesktop.ScreenSaver` inhibits; the applet takes exactly that. Added to the panel by hand (Settings → Desktop → Panel)
 - [✓] Identity banner applet (`pkgs/steelbore-cosmic-banner`, Rust/libcosmic) — logo + `STEELBORE OS :: BRAVAIS`, put first in the top panel's left wing on activation
 - [✓] Theme from the palette (`pkgs/steelbore-cosmic-theme`, Rust/libcosmic) — builds `CosmicTheme.Dark`/`.Light` from the Builder on every activation, so `theme set` recolours COSMIC
+- [✓] Gantry screensaver at 4 min idle — `steelbore-idle-saver` through cosmic-comp's `ext-idle-notify-v1`
 
 ### KDE Plasma 6 (`plasma.nix`)
 
@@ -139,6 +141,7 @@ This document tracks the implementation status of the Bravais NixOS distribution
 - [✓] Enable KWallet and Krohnkite tiling
 - [✓] Enable GPG agent with pinentry-qt
 - [✓] Exclude bloatware (oxygen, elisa, khelpcenter)
+- [✓] Gantry screensaver at 4 min idle (Wayland) — `steelbore-idle-saver` through KWin's `ext-idle-notify-v1`; Plasma X11 has no idle source for it
 
 ### Mouse side-button nav (`mouse-workspace-nav.nix`)
 

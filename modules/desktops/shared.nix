@@ -133,6 +133,16 @@ let
 
   tt = import ../../lib/terminal-theme.nix steelborePalette;
 
+  steelborePkgs = import ../../pkgs { inherit pkgs; };
+
+  # Each desktop environment's own session target (the same three Escape
+  # Pod's session unit binds to, modules/desktops/mouse-workspace-nav.nix).
+  desktopSessionTargets = [
+    "gnome-session-initialized.target"
+    "cosmic-session.target"
+    "plasma-core.target"
+  ];
+
   # The screensaver window: Gantry's `saver run` (the greeter's clock, art
   # and background effect, in the active theme from SPACECRAFT_THEME) in a
   # WezTerm of its own. This config is the whole of that WezTerm's setup, so
@@ -160,8 +170,9 @@ let
     return config
   '';
 
-  # `steelbore-screensaver start|stop` — what the Wayland idle daemons run
-  # (users/mj/niri.nix, users/mj/margo.nix): start shows the screensaver,
+  # `steelbore-screensaver start|stop` — what the idle daemons run
+  # (swayidle in users/mj/niri.nix and users/mj/margo.nix, steelbore-idle-saver
+  # under GNOME, Plasma and COSMIC, below): start shows the screensaver,
   # stop ends it. --always-new-process keeps it out of the user's running
   # WezTerm, so stopping it can never close a real terminal; the PID file
   # makes start idempotent and stop exact. Any key, click or mouse move ends
@@ -799,6 +810,41 @@ in
       || config.steelbore.desktops.plasma.enable
       || config.steelbore.desktops.cosmic.enable
     ) { environment.systemPackages = [ keyringUnlock ]; })
+    # The screensaver under the desktop environments. swayidle starts it on
+    # Niri and Margo, but it cannot serve these: KWin and cosmic-comp speak
+    # its ext-idle-notify-v1, Mutter does not (GNOME publishes idle time on
+    # the session bus instead). steelbore-idle-saver uses whichever the
+    # session has, at the same 4 minutes as the WMs, one minute before each
+    # desktop's own lock. Plasma on X11 has neither source and gets none.
+    #
+    # Bound to each desktop's own session target, as Escape Pod's unit is,
+    # never graphical-session.target: that would start it under Niri and
+    # Margo beside swayidle. The saver's WezTerm runs inside this unit's
+    # cgroup, so stopping the unit (logout) ends it; ExecStopPost clears the
+    # PID file. A clean exit means "no idle source here", so only a failure
+    # restarts it.
+    (lib.mkIf
+      (
+        config.steelbore.desktops.gnome.enable
+        || config.steelbore.desktops.plasma.enable
+        || config.steelbore.desktops.cosmic.enable
+      )
+      {
+        environment.systemPackages = [ screensaver ];
+        systemd.user.services.steelbore-idle-saver = {
+          description = "Steelbore screensaver on idle (GNOME, Plasma, COSMIC)";
+          partOf = desktopSessionTargets;
+          after = desktopSessionTargets;
+          wantedBy = desktopSessionTargets;
+          serviceConfig = {
+            ExecStart = "${lib.getExe steelborePkgs.steelbore-idle-saver} --timeout 240 --saver ${lib.getExe screensaver}";
+            ExecStopPost = "${lib.getExe screensaver} stop";
+            Restart = "on-failure";
+            RestartSec = 2;
+          };
+        };
+      }
+    )
     (lib.mkIf bareWm {
       # Dunst notification configuration
       environment.etc."dunst/dunstrc".text = ''
