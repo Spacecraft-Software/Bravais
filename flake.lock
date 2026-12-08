@@ -246,11 +246,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795077380,
-        "narHash": "sha256-8h8vndSkGPeAsekrl7tmVBBsWpY5xb8gLUa15zTyxoA=",
+        "lastModified": 1796691744,
+        "narHash": "sha256-a2i9JKZp0tI+0sDsMcPhfMB09OeJEiy3y6NN24sNBuM=",
         "owner": "Spacecraft-Software",
         "repo": "Gantry",
-        "rev": "045b12a5c4bb64c63a4c110b9d545befb48c3f14",
+        "rev": "c7dd8923c1c84309297a322f62355c07de0dd4aa",
         "type": "github"
       },
       "original": {
