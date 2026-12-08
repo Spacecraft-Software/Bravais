@@ -10,7 +10,7 @@
 //! after each idle.
 
 use anyhow::{Context, Result};
-use zbus::blocking::{Connection, MessageIterator};
+use zbus::blocking::{fdo::DBusProxy, Connection, MessageIterator};
 use zbus::message::Type;
 use zbus::names::BusName;
 use zbus::MatchRule;
@@ -37,32 +37,51 @@ pub fn run(timeout_ms: u32, saver: &Saver) -> Result<Outcome> {
     let Ok(bus) = Connection::session() else {
         return Ok(Outcome::Unavailable("no session bus".into()));
     };
-    let owned = zbus::blocking::fdo::DBusProxy::new(&bus)
-        .ok()
-        .zip(BusName::try_from(NAME).ok())
-        .and_then(|(dbus, name)| dbus.name_has_owner(name).ok())
-        .unwrap_or(false);
-    if !owned {
+    let dbus = DBusProxy::new(&bus).context("org.freedesktop.DBus proxy")?;
+    // The unique name behind Mutter's well-known one. Signals are accepted
+    // from it alone: any session-bus peer can emit a `WatchFired`, and an
+    // unfiltered match would let one show or hide the saver at will.
+    let Ok(owner) = dbus.get_name_owner(BusName::try_from(NAME)?) else {
         return Ok(Outcome::Unavailable(format!("nothing owns {NAME}")));
-    }
+    };
 
     // Subscribe before adding the watch, so a short timeout cannot fire
-    // before anyone listens.
-    let rule = MatchRule::builder()
+    // before anyone listens. The second rule notices gnome-shell restarting
+    // (X11 `Alt+F2 r`): the new Mutter knows none of our watches, so the
+    // daemon exits and systemd starts it again against the new owner.
+    let watch_rule = MatchRule::builder()
         .msg_type(Type::Signal)
+        .sender(owner.as_str())?
         .interface(INTERFACE)?
         .path(PATH)?
         .member("WatchFired")?
         .build();
-    let signals =
-        MessageIterator::for_match_rule(rule, &bus, None).context("subscribing to WatchFired")?;
+    let owner_rule = MatchRule::builder()
+        .msg_type(Type::Signal)
+        .sender("org.freedesktop.DBus")?
+        .interface("org.freedesktop.DBus")?
+        .member("NameOwnerChanged")?
+        .add_arg(NAME)?
+        .build();
+    let messages = MessageIterator::from(&bus);
+    dbus.add_match_rule(watch_rule.clone())
+        .context("subscribing to WatchFired")?;
+    dbus.add_match_rule(owner_rule.clone())
+        .context("subscribing to NameOwnerChanged")?;
 
     let idle_id = add_watch(&bus, "AddIdleWatch", &(u64::from(timeout_ms),))?;
     let mut active_id = None;
     eprintln!("watching {NAME} ({timeout_ms} ms)");
 
-    for message in signals {
+    for message in messages {
         let message = message.context("session bus connection lost")?;
+        if owner_rule.matches(&message).unwrap_or(false) {
+            saver.resumed();
+            anyhow::bail!("{NAME} changed owner; restarting to watch the new one");
+        }
+        if !watch_rule.matches(&message).unwrap_or(false) {
+            continue;
+        }
         let Ok(id) = message.body().deserialize::<u32>() else {
             continue;
         };
