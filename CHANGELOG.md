@@ -179,6 +179,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Dependencies bumped (2026-12-08).** Flake input `gantry`, for its new
+  `gantry saver run` command (the screensaver on its own) and its fix for
+  a screensaver left spinning when its terminal closes.
+
 - **GNOME focuses the window under the pointer**, as Margo and LeftWM
   do: hovering a window focuses it at once, without raising it, and the
   setting is now part of the configuration rather than a manual one.
