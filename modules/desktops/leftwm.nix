@@ -266,12 +266,19 @@
           name = "theme.ron";
           path = pkgs.writeText "leftwm-steelbore-theme.ron" ''
             // Steelbore LeftWM Theme
+            //
+            // Only the focused window gets a coloured frame, as on Niri,
+            // whose focus ring rings the focused window alone. Unfocused
+            // borders are the canvas, so they read as part of the gap:
+            // under a palette whose `border` and `focus` roles are close
+            // hues (BlackPinkPanther's are both pink), painting every
+            // window left no way to tell which one had focus.
             (
                 border_width: 2,
                 margin: 8,
                 workspace_margin: Some(8),
-                default_border_color: "${steelborePalette.border}",
-                floating_border_color: "${steelborePalette.border}",
+                default_border_color: "${steelborePalette.background}",
+                floating_border_color: "${steelborePalette.background}",
                 focused_border_color: "${steelborePalette.focus}",
                 on_new_window_cmd: None,
             )
