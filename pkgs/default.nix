@@ -54,6 +54,7 @@ in
   steelbore-reticle = pkgs.callPackage ./steelbore-reticle/package.nix { };
   steelbore-niri-unmax = pkgs.callPackage ./steelbore-niri-unmax/package.nix { };
   steelbore-cosmic-unmax = pkgs.callPackage ./steelbore-cosmic-unmax/package.nix { };
+  steelbore-idle-saver = pkgs.callPackage ./steelbore-idle-saver/package.nix { };
   steelbore-ksplash = pkgs.callPackage ./steelbore-ksplash/package.nix { brandingSrc = branding; };
   steelbore-branding = pkgs.callPackage ./steelbore-branding/package.nix { brandingSrc = branding; };
   paperwm = pkgs.callPackage ./paperwm/package.nix { paperwmSrc = paperwm; };
