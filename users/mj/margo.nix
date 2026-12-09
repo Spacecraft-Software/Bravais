@@ -59,8 +59,12 @@ in
       globalcolor     = ${rgba steelborePalette.structure "ff"}
       overlaycolor    = ${rgba steelborePalette.accent "ff"}
       shadowscolor    = ${rgba steelborePalette.background "99"}
+      # Inactive group chips are the `surface` fill, not the `border` role:
+      # under BlackPinkPanther, Hanzo Steel, Magnetar, Tokyo Night and
+      # NavyWhite, `border` is too close to `focus` to tell the active chip
+      # apart, while `focus` clears 4.5:1 on `surface` in every adoptable palette.
       group_active_color   = ${rgba steelborePalette.focus "ff"}
-      group_inactive_color = ${rgba steelborePalette.border "ff"}
+      group_inactive_color = ${rgba steelborePalette.surface "ff"}
 
       shadows              = 1
       shadow_only_floating = 1
