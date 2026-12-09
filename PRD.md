@@ -1275,7 +1275,7 @@ Key bindings:
 
 **Theme** (`~/.config/leftwm/themes/current` — one symlink to a store derivation, because leftwm intermittently fails to find `current/up` when `current` is a real directory):
 
-- `theme.ron`: border width 2, margin 8; borders from the `border` (default and floating) and `focus` (focused) roles, as Niri and Margo
+- `theme.ron`: border width 2, margin 8; only the focused window is framed, in the `focus` role; default and floating borders are the `background` canvas, as on Niri and Margo
 - `up`: starts picom, dunst and the eww bar (here, so the GTK dock registers with an active WM), plus the Escape Pod command when `mouseWorkspaceNav` is on, the skippy-xd daemon and the xdotool top-left corner watcher; `down` stops them
 
 **Session bring-up** (`leftwm-session-inner`): numlockx, `gitway-add`, the polkit agent (not in `up`, which re-runs on every `LoadTheme` and would accumulate agents), a delayed keyring check, then an explicit `LoadTheme` (leftwm does not auto-load it and falls back to red) and a `background`-role root fill (leftwm clobbers the root to grey).
