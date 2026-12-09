@@ -11,6 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **The eww bars' clock opens Calinator, and the network rate opens
+  rustnet.** On Niri, Margo and LeftWM, clicking the date and time opens
+  Calinator, a terminal calendar that syncs with Google, Outlook, iCloud
+  and CalDAV; clicking the download and upload rates opens rustnet, which
+  lists each connection with the process behind it. rustnet gets the
+  packet-capture rights it needs without running as root, and only for
+  the wheel group.
+
 - **GNU Guix beside Nix.** `guix build`, `guix shell` and `guix package`
   work, with Guix's own store in `/gnu`, for testing the Guix packages
   Spacecraft Software projects ship. The daemon starts on demand, and
@@ -208,6 +216,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The seven files that still failed it are formatted.
 
 ### Changed
+
+- **The Niri, Margo and LeftWM bars read "STEELBORE OS".** The title
+  beside the logo drops the edition; Plasma, GNOME and COSMIC keep the
+  full banner.
 
 - **New wallpaper on Niri, Margo and LeftWM.** The three sessions now
   read their wallpaper from one place, `lib/wallpaper.nix`, so changing

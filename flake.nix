@@ -207,6 +207,14 @@
     # (modules/theme/boot-splash.nix).
     fairing.url = "git+https://github.com/Spacecraft-Software/Fairing?ref=main";
     fairing.inputs.nixpkgs.follows = "nixpkgs-unstable";
+
+    # Calinator — a terminal calendar (Rust) with two-way Google, Outlook,
+    # iCloud and CalDAV sync; the eww bars open it from the clock
+    # (users/mj/eww.nix, modules/desktops/leftwm.nix). Third-party, MIT, not
+    # in nixpkgs; its own flake is the packaging upstream maintains. Tracks
+    # main, bumped by `nix flake update` like every other input.
+    calinator.url = "github:smanookian/calinator";
+    calinator.inputs.nixpkgs.follows = "nixpkgs-unstable";
   };
 
   outputs =
@@ -236,6 +244,7 @@
       engram,
       pathfinder,
       fairing,
+      calinator,
       ...
     }@inputs:
     let
@@ -581,6 +590,7 @@
               nil
               mcp-servers
               pathfinder
+              calinator
               ;
             brandingSrc = branding;
             paperwmSrc = paperwm;
@@ -640,6 +650,7 @@
                   vacuum
                   engram
                   pathfinder
+                  calinator
                   ;
                 brandingSrc = branding;
                 paperwmSrc = paperwm;

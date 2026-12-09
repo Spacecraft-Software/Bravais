@@ -4,6 +4,7 @@
 # LeftWM ships its own Eww config in modules/desktops/leftwm.nix under
 # eww-leftwm/ and launches with `eww open bar --config ~/.config/eww-leftwm`.
 {
+  lib,
   pkgs,
   steelborePalette,
   steelboreIdentity,
@@ -19,11 +20,13 @@ let
   # a login shell gets.
   beacon = (import ../../pkgs { inherit pkgs; }).steelbore-beacon;
 
-  # The bar title is the identity banner (lib/identity.nix), never a literal.
-  # toJSON renders it as a double-quoted literal with `"` and `\` escaped,
-  # which is also how yuck reads a string. Kept identical to the LeftWM bar's
-  # binding in modules/desktops/leftwm.nix (constraint #26: both bars in step).
-  titleYuck = builtins.toJSON steelboreIdentity.banner;
+  # The bar title is the OS name in the banner's capitals ("STEELBORE OS"),
+  # read from lib/identity.nix, never a literal; the edition stays out of the
+  # bar. toJSON renders it as a double-quoted literal with `"` and `\`
+  # escaped, which is also how yuck reads a string. Kept identical to the
+  # LeftWM bar's binding in modules/desktops/leftwm.nix (constraint #26: both
+  # bars in step).
+  titleYuck = builtins.toJSON (lib.toUpper steelboreIdentity.name);
   # The network-rate expression, shared with the LeftWM bar.
   netRate = import ../../lib/eww-net-rate.nix;
 
@@ -159,8 +162,8 @@ in
       (defpoll ico-num       :interval "3600s" "printf '\\xF3\\xB0\\x8E\\xA5'")  ;; nf-md-numeric U+F03A5
 
       ;; One layout for every session's bar (docs/keybindings.md, "Bars"):
-      ;;   left    emblem, identity banner, workspaces
-      ;;   centre  clock
+      ;;   left    emblem, OS name, workspaces
+      ;;   centre  clock (opens Calinator)
       ;;   right   cpu, ram | tray | layout | radios, audio, light | battery
       ;; the order the Plasma, GNOME and COSMIC panels use, monitors first and
       ;; battery last.
@@ -180,7 +183,9 @@ in
                 (eventbox :onclick "steelbore-bar-workspaces focus ''${ws.idx}"
                   (label :class {ws.focused ? "ws-button-mine" : ws.busy ? "ws-button-busy" : "ws-button"}
                          :text " ''${ws.idx} ")))))
-          (label :class "clock" :text time)
+          ;; The clock opens Calinator, the terminal calendar (flake.nix).
+          (eventbox :onclick "setsid -f wezterm start -- calinator"
+            (label :class "clock" :text time))
           (box :orientation "h" :spacing 10 :space-evenly false :halign "end" :class "metrics"
             ;; Threshold colors: amber = warning, red = dangerous. CPU/RAM climb
             ;; (high is bad). The label word is replaced by its Nerd Font glyph
@@ -204,8 +209,9 @@ in
                 (label :class {memory >= 90 ? "metric-crit metric-icon-wide" : memory >= 75 ? "metric-warn metric-icon-wide" : "metric metric-icon-wide"} :text ram-icon)
                 (label :class {memory >= 90 ? "metric-crit" : memory >= 75 ? "metric-warn" : "metric"} :text "''${memory}%")))
             ;; Network, down then up, from lib/eww-net-rate.nix. A rate has no
-            ;; "too high", so no threshold colour.
-            (eventbox :onclick "setsid -f wezterm start -- btm"
+            ;; "too high", so no threshold colour. A click opens rustnet, the
+            ;; per-connection monitor (modules/packages/networking.nix).
+            (eventbox :onclick "setsid -f wezterm start -- rustnet"
               (box :orientation "h" :spacing 10 :space-evenly false
                 (box :orientation "h" :spacing 3 :space-evenly false
                   (label :class "metric metric-icon-net" :text net-down-icon)

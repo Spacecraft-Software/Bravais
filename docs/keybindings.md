@@ -80,11 +80,12 @@ Every session's top bar follows one layout, so moving between desktops
 doesn't move anything you look for:
 
 ```
-[emblem] STEELBORE OS :: BRAVAIS  [workspaces]   ·   clock   ·   cpu ram net · tray · layout · radios, audio, light · battery · power
+[emblem] STEELBORE OS  [workspaces]   ·   clock   ·   cpu ram net · tray · layout · radios, audio, light · battery · power
 ```
 
-- **Clock:** `%Y-%m-%d %H:%M:%S`, centred. The eww bars add the UTC offset.
-- **Monitors:** cpu, ram and the network rate (down, up), at the head of the right side. The eww bars count only physical links (`lib/eww-net-rate.nix`).
+- **Title:** the OS name, `STEELBORE OS`, beside the emblem on the eww bars. Plasma, GNOME and COSMIC still show the full banner with the edition (`STEELBORE OS :: BRAVAIS`).
+- **Clock:** `%Y-%m-%d %H:%M:%S`, centred. The eww bars add the UTC offset, and a click opens Calinator, the terminal calendar.
+- **Monitors:** cpu, ram and the network rate (down, up), at the head of the right side. The eww bars count only physical links (`lib/eww-net-rate.nix`); there cpu and ram open `btm`, and the network rate opens `rustnet`.
 - **Layout:** the short code, `us` or `ar`. GNOME shows its own label for the input source (`en`), which has no setting.
 - **Emblem and banner:** one button opening the app menu — rofi on the eww bars, Kickoff on Plasma, the app grid on GNOME, the App Library on COSMIC.
 - **Power:** last on the right. The eww bars' glyph opens `steelbore-power-menu` (lock, log out, suspend, restart, power off, in rofi); Plasma's Lock/Logout applet shows lock and the Leave screen; GNOME's system menu and COSMIC's power applet already sit there.

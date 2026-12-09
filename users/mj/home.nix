@@ -10,6 +10,7 @@
   vacuum,
   engram,
   pathfinder,
+  calinator,
   unstablePkgs,
   primaryUser,
   ...
@@ -234,6 +235,12 @@
       # store copy already wins. `vacuum --version` reporting 0.1.0-git — the
       # marker the flake sets — is how you confirm which one ran.
       vacuum.packages.${pkgs.stdenv.hostPlatform.system}.default
+
+      # `calinator` — terminal calendar with Google/Outlook/iCloud/CalDAV sync,
+      # from its own flake (flake.nix). User-scoped: its store, config and
+      # sign-ins (gnome-keyring) all live in $HOME. The eww bars open it from
+      # the clock.
+      calinator.packages.${pkgs.stdenv.hostPlatform.system}.default
 
       # `engram` — shared verbatim chat memory, AND the `engram` MCP server.
       # This entry is what every MCP host actually spawns: mcp-servers/mcp.toml

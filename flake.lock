@@ -67,6 +67,26 @@
         "type": "github"
       }
     },
+    "calinator": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs-unstable"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796759067,
+        "narHash": "sha256-ksaHmrkZGKxelpSbrCKsdFCdv0kDKluDdjYBkUX839Y=",
+        "owner": "smanookian",
+        "repo": "calinator",
+        "rev": "0c2f452d395f040a9cbfc7bb0bbf5e69ed93b0dd",
+        "type": "github"
+      },
+      "original": {
+        "owner": "smanookian",
+        "repo": "calinator",
+        "type": "github"
+      }
+    },
     "construct": {
       "inputs": {
         "nixpkgs": [
@@ -481,6 +501,7 @@
         "adguard-ui": "adguard-ui",
         "antigravity-nix": "antigravity-nix",
         "branding": "branding",
+        "calinator": "calinator",
         "construct": "construct",
         "engram": "engram",
         "escapepod": "escapepod",

@@ -846,10 +846,11 @@ in
   '';
 
   # ═══════════════════════════════════════════════════════════════════════════
-  # Launcher banner — the identity banner beside the logo, like the eww bar
+  # Launcher banner — the identity banner beside the logo
   # ═══════════════════════════════════════════════════════════════════════════
-  # The Niri, Margo and LeftWM bars open with the identity banner
-  # (`steelboreIdentity.banner`) as their title. Plasma's equivalent spot is
+  # The Niri, Margo and LeftWM bars open with the logo and the OS name; here
+  # it is the full identity banner (`steelboreIdentity.banner`), edition
+  # included, as on GNOME and COSMIC. Plasma's equivalent spot is
   # the Kickoff button at the panel's start: Kickoff has its own text label
   # (`[General] menuLabel`, the "Type here to add a text label" field in its
   # settings) and icon, so the button becomes the OS logo plus the banner.
