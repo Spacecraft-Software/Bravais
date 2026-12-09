@@ -13,7 +13,18 @@ app list                  # every role and its active app
 app show editor           # the resolved entry + every MIME type it binds
 app candidates editor     # every app that can fill the role
 app set editor zed        # rewrite default-apps.nix, then `rebuild`
+app now browser brave     # live, until the next rebuild; `app now off [role]` undoes
 ```
+
+`app now` is the `theme now` of handlers. `mimeapps.list` is Home Manager's
+read-only link, so it writes `~/.config/<desktop>-mimeapps.list` for every session
+desktop (`appNow.desktops` in `lib/default-apps.nix`, plus the running one); the
+XDG MIME spec reads those first. Only `[Default Applications]` goes there: GIO
+rejects association groups outside the shared file. The first line is
+`appNow.marker`, and `home.activation.appNowReset` deletes every file that starts
+with it, so a rebuild hands the decision back to `default-apps.nix` and a
+hand-written per-desktop file is never touched. Roles that bind no MIME types
+(`termEditor`) and `$BROWSER` still need `app set` + `rebuild`.
 
 Roles: `editor` (GUI — what double-clicking a text file opens), `browser`,
 `fileManager`, `imageViewer`, `termEditor` (`$EDITOR`/`$VISUAL`/`git core.editor`

@@ -485,6 +485,7 @@ This document tracks the implementation status of the Bravais NixOS distribution
 - [✓] **`users/mj/default-apps.nix`**: The only `xdg.mimeApps` block — absorbed the two that were split across `desktop-theme.nix` and `apps.nix`; carries `associations.added` and the `org.freedesktop.FileManager1` D-Bus shadow
 - [✓] **`shell.nix` / `development.nix`**: `$EDITOR`, `$VISUAL`, `$BROWSER`, both `edit` aliases and `git core.editor` read the registry — six hardcoded sites collapsed to one
 - [✓] **`shell.nix`**: `app list` / `show` / `candidates` / `set` Nushell command, mirroring `theme`
+- [✓] **`shell.nix`**: `app now <role> <slug>` / `app now off [role]` — a live switch, like `theme now`: writes `~/.config/<desktop>-mimeapps.list` for every session desktop (the XDG spec reads it before the read-only `mimeapps.list`); the next activation deletes every file carrying its marker line
 
 ---
 

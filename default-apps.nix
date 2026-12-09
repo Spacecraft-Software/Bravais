@@ -7,6 +7,8 @@
 #   app show [role]          the resolved entry, with the MIME types it binds
 #   app candidates <role>    every app that can fill a role
 #   app set <role> <slug>    rewrite this file
+#   app now <role> <slug>    switch live until the next rebuild (no edit here)
+#   app now off [role]       drop the live switch
 #
 # Registered slugs (see lib/default-apps.nix for the catalog):
 #   editor        cosmic-edit  gnome-text-editor  gedit  zed  lapce  vscode
