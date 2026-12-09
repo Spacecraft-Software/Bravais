@@ -378,7 +378,7 @@ let
   layoutState = pkgs.writeShellScriptBin "steelbore-layout-state" ''
     set -eu
     layout_name() {
-    if [ -n "''${NIRI_SOCKET:-}" ]; then
+    if [ -S "''${NIRI_SOCKET:-}" ]; then
       ${pkgs.niri}/bin/niri msg --json keyboard-layouts 2>/dev/null \
         | ${pkgs.jaq}/bin/jaq -r '.names[.current_idx] // "??"' 2>/dev/null || echo "??"
     elif [ -n "''${MARGO_SOCKET:-}" ]; then
@@ -430,7 +430,7 @@ let
     jaq=${pkgs.jaq}/bin/jaq
 
     current() {
-      if [ -n "''${NIRI_SOCKET:-}" ]; then
+      if [ -S "''${NIRI_SOCKET:-}" ]; then
         niri msg -j workspaces 2>/dev/null | $jaq -c '
           ([.[] | select(.is_focused) | .output][0]) as $o
           | [.[] | select(.output == $o)] | sort_by(.idx)
@@ -461,7 +461,7 @@ let
     case "''${1:-}" in
       listen)
         emit
-        if [ -n "''${NIRI_SOCKET:-}" ]; then
+        if [ -S "''${NIRI_SOCKET:-}" ]; then
           while :; do
             niri msg -j event-stream 2>/dev/null | while IFS= read -r ev; do
               case "$ev" in
@@ -480,7 +480,7 @@ let
         ;;
       focus)
         n=''${2:?workspace number}
-        if [ -n "''${NIRI_SOCKET:-}" ]; then
+        if [ -S "''${NIRI_SOCKET:-}" ]; then
           niri msg action focus-workspace "$n"
         elif [ -n "''${MARGO_SOCKET:-}" ]; then
           mctl tags "$((1 << (n - 1)))"

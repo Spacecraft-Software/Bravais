@@ -155,7 +155,10 @@ let
       done
     }
 
-    if [ -n "''${NIRI_SOCKET:-}" ]; then
+    # A live socket, not a set variable: Niri exports NIRI_SOCKET into the
+    # systemd user environment, where it outlives the Niri session, so a
+    # later COSMIC or Plasma login inherits a path to a dead socket.
+    if [ -S "''${NIRI_SOCKET:-}" ]; then
       niri_toggle
     else
       case ":''${XDG_CURRENT_DESKTOP:-}:" in

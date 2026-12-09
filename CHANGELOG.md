@@ -406,6 +406,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Super+` works again on COSMIC and Plasma after a Niri session.**
+  Niri leaves `NIRI_SOCKET` in the systemd user environment after it
+  exits, so the drop-down terminal (and the bar's layout and workspace
+  helpers) took the Niri path in the next session and failed on a dead
+  socket. They now check that the socket exists.
+
 - **Margo's grouped-window tabs show which one is active.** Inactive
   tabs now use the theme's panel fill instead of its border colour, which
   under BlackPinkPanther, Hanzo Steel, Magnetar, Tokyo Night and NavyWhite
