@@ -402,6 +402,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Margo's grouped-window tabs show which one is active.** Inactive
+  tabs now use the theme's panel fill instead of its border colour, which
+  under BlackPinkPanther, Hanzo Steel, Magnetar, Tokyo Night and NavyWhite
+  looked nearly the same as the active tab's focus colour.
+
 - **Margo shows clearly which window has focus.** Only the focused
   window now gets a coloured border, in the theme's focus colour, as on
   LeftWM and Niri; the others' borders blend into the background. Under
