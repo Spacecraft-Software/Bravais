@@ -155,10 +155,11 @@ let
       done
     }
 
-    # A live socket, not a set variable: Niri exports NIRI_SOCKET into the
-    # systemd user environment, where it outlives the Niri session, so a
-    # later COSMIC or Plasma login inherits a path to a dead socket.
-    if [ -S "''${NIRI_SOCKET:-}" ]; then
+    # A Niri that answers, not a set variable: Niri exports NIRI_SOCKET into
+    # the systemd user environment, where it outlives the Niri session, so a
+    # later COSMIC or Plasma login inherits a path to a dead socket (one a
+    # crashed Niri may even have left on disk).
+    if [ -S "''${NIRI_SOCKET:-}" ] && niri msg version >/dev/null 2>&1; then
       niri_toggle
     else
       case ":''${XDG_CURRENT_DESKTOP:-}:" in

@@ -378,7 +378,10 @@ let
   layoutState = pkgs.writeShellScriptBin "steelbore-layout-state" ''
     set -eu
     layout_name() {
-    if [ -S "''${NIRI_SOCKET:-}" ]; then
+    # A Niri that answers, not a set NIRI_SOCKET: the variable outlives a
+    # Niri session in the systemd user environment (dropdown-terminal.nix).
+    if [ -S "''${NIRI_SOCKET:-}" ] \
+      && ${pkgs.niri}/bin/niri msg version >/dev/null 2>&1; then
       ${pkgs.niri}/bin/niri msg --json keyboard-layouts 2>/dev/null \
         | ${pkgs.jaq}/bin/jaq -r '.names[.current_idx] // "??"' 2>/dev/null || echo "??"
     elif [ -n "''${MARGO_SOCKET:-}" ]; then
@@ -429,8 +432,15 @@ let
     set -u
     jaq=${pkgs.jaq}/bin/jaq
 
+    # Asked once: the variable outlives a Niri session in the systemd user
+    # environment, so only a Niri that answers counts (dropdown-terminal.nix).
+    niri=false
+    if [ -S "''${NIRI_SOCKET:-}" ] && niri msg version >/dev/null 2>&1; then
+      niri=true
+    fi
+
     current() {
-      if [ -S "''${NIRI_SOCKET:-}" ]; then
+      if [ "$niri" = true ]; then
         niri msg -j workspaces 2>/dev/null | $jaq -c '
           ([.[] | select(.is_focused) | .output][0]) as $o
           | [.[] | select(.output == $o)] | sort_by(.idx)
@@ -461,7 +471,7 @@ let
     case "''${1:-}" in
       listen)
         emit
-        if [ -S "''${NIRI_SOCKET:-}" ]; then
+        if [ "$niri" = true ]; then
           while :; do
             niri msg -j event-stream 2>/dev/null | while IFS= read -r ev; do
               case "$ev" in
@@ -480,7 +490,7 @@ let
         ;;
       focus)
         n=''${2:?workspace number}
-        if [ -S "''${NIRI_SOCKET:-}" ]; then
+        if [ "$niri" = true ]; then
           niri msg action focus-workspace "$n"
         elif [ -n "''${MARGO_SOCKET:-}" ]; then
           mctl tags "$((1 << (n - 1)))"
