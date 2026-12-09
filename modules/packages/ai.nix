@@ -89,10 +89,13 @@ in
       # .deb. Derivation + version/hash-bump notes live in pkgs/opencode-desktop/.
       # MIT license.
       ++ [ (withKeyringFlag (import ../../pkgs { inherit pkgs; }).opencode-desktop) ]
-      # Goose Desktop — official Block AI agent app, repackaged from the .deb
-      # (no Flathub listing yet — block/goose#6602 is open; revisit once
-      # published). Derivation + version/hash-bump notes live in
-      # pkgs/goose-desktop/. Apache-2.0 license.
+      # Goose Desktop — official Block AI agent app, repackaged from the .deb.
+      # Deliberately not upstream's Flatpak (tested 2026-12-09): Flatpak resets
+      # the XDG directories after any override, so the app could not share
+      # ~/.config/goose and the sessions with the goose CLI, and its agent's
+      # shell and npx/uvx extensions would see only the sandbox's
+      # /app/bin:/usr/bin, not nix, cargo or node. Derivation + version/hash-bump
+      # notes live in pkgs/goose-desktop/. Apache-2.0 license.
       ++ [ (withKeyringFlag (import ../../pkgs { inherit pkgs; }).goose-desktop) ]
       # Codex Desktop — OpenAI's official Codex app, repackaged from the .deb
       # (upstream package name is `chatgpt`). Derivation + bump notes live in

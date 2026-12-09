@@ -20,7 +20,7 @@ let
   # auto-detection fails, so name the backend explicitly.
   #
   # Wrapping keeps each package's own .desktop file working: their Exec lines
-  # are bare command names (`Exec=cursor %F`), resolved through PATH, so the
+  # are bare command names (`Exec=grok-build %F`), resolved through PATH, so the
   # wrapper in $out/bin shadows the original.
   withKeyring =
     bins: pkg:
@@ -70,8 +70,14 @@ in
         gedit
       ])
       ++ [
-        # GUI Editors (Unstable — FHS variants). Electron apps: keyring-wrapped.
-        (withKeyring [ "cursor" ] unstablePkgs.code-cursor-fhs) # Cursor AI editor
+        # GUI Editors (FHS variants). Electron apps: keyring-wrapped.
+        # Grok Build, the editor formerly Cursor — the .deb repackaged in an
+        # FHS env (pkgs/grok-build/) until nixpkgs' code-cursor follows the
+        # rename. `cursor` stays as a second name for the same launcher.
+        (withKeyring [
+          "grok-build"
+          "cursor"
+        ] (import ../../pkgs { inherit pkgs; }).grok-build)
         (withKeyring [ "kiro" ] unstablePkgs.kiro-fhs) # Kiro editor
         # vscode-fhs → Flatpak: com.visualstudio.code
 

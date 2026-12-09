@@ -12,6 +12,7 @@
 #   chrome-remote-desktop  pkgs/chrome-remote-desktop/package.nix  Google apt index
 #   ollama                 pkgs/ollama/package.nix                 GitHub releases
 #   goose-desktop          pkgs/goose-desktop/package.nix          GitHub releases
+#   grok-build             pkgs/grok-build/package.nix             Cursor download API
 #   opencode-desktop       pkgs/opencode-desktop/package.nix       GitHub releases
 #   github-copilot-app     pkgs/github-copilot-app/package.nix     GitHub releases
 #   adguardvpn-cli         pkgs/adguardvpn-cli/package.nix         GitHub releases
@@ -404,6 +405,29 @@ def up-coderabbit [check: bool] {
   } "coderabbit-cli"
 }
 
+# Grok Build (formerly Cursor): Cursor's download API names the current stable
+# version, its build commit and the .deb URL. The commit is part of the URL
+# and not derivable from the version, so it is pinned and rewritten too.
+def up-grok-build [check: bool] {
+  let file = "pkgs/grok-build/package.nix"
+  let meta = (http get "https://api2.cursor.sh/updates/api/download/stable/linux-x64/cursor")
+  let cur = (extract $file 'version = "(?<x>[^"]+)"')
+  let latest = $meta.version
+  update-one "grok-build" $file $cur $latest $check {||
+    [
+      {from: $'version = "($cur)";', to: $'version = "($latest)";'}
+      {
+        from: $'commit = "(extract $file 'commit = "(?<x>[0-9a-f]+)"')";'
+        to: $'commit = "($meta.commitSha)";'
+      }
+      {
+        from: (extract $file 'hash = "(?<x>sha256-[^"]+)"')
+        to: (prefetch-sri $meta.debUrl)
+      }
+    ]
+  } "grok-build"
+}
+
 # One Artcraft pin as it is laid out in pkgs/artcraft/sources.nix — the exact
 # text `rewrite` swaps, so it must match nixfmt's layout of that file.
 def artcraft-entry [app: string, version: string, hash: string]: nothing -> string {
@@ -475,7 +499,7 @@ def main [package?: string, --check] {
     "claude-desktop" "chrome-remote-desktop" "ollama"
     "goose-desktop" "opencode-desktop" "github-copilot-app"
     "adguardvpn-cli" "browseros" "obscura" "codex-desktop"
-    "coderabbit-cli" "artcraft"
+    "coderabbit-cli" "artcraft" "grok-build"
   ]
   let targets = if $package == null {
     $known
@@ -525,6 +549,7 @@ def main [package?: string, --check] {
       "obscura" => (up-obscura $check)
       # Thirteen apps in one pin file — see up-artcraft.
       "artcraft" => (up-artcraft $check)
+      "grok-build" => (up-grok-build $check)
     }
     } catch {|err|
       {package: $t, current: "?", latest: "?", action: $"error: ($err.msg)"}
