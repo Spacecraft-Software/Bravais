@@ -19,6 +19,7 @@
 let
   # The drop-down terminal's class, command and height.
   dropdown = import ../../lib/dropdown-terminal.nix;
+  wallpaper = import ../../lib/wallpaper.nix;
   # margo colors are 0xRRGGBBAA.
   rgba = hex: alpha: "0x${steelborePalette.convert.bareHex hex}${alpha}";
   wallpaperPkg = pkgs.awww or pkgs.swww;
@@ -143,7 +144,7 @@ in
       # ── Startup: the Niri companion stack ─────────────────────────────────
       exec-once = ${pkgs.dbus}/bin/dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE
       exec-once = ${wallpaperPkg}/bin/${wallpaperBin}-daemon
-      exec-once = sh -c "sleep 1 && ${wallpaperPkg}/bin/${wallpaperBin} img ${config.home.homeDirectory}/Pictures/Wallpapers/Steelbore/ChatGPT_Image_2026-09-30_16-46-13.png || ${wallpaperPkg}/bin/${wallpaperBin} clear ${steelborePalette.convert.bareHex steelborePalette.background}"
+      exec-once = sh -c "sleep 1 && ${wallpaperPkg}/bin/${wallpaperBin} img ${config.home.homeDirectory}/${wallpaper.file} || ${wallpaperPkg}/bin/${wallpaperBin} clear ${steelborePalette.convert.bareHex steelborePalette.background}"
       exec-once = eww open bar
       exec-once = dunst
       # NetworkManager tray icon. Margo starts no XDG autostart, which is
