@@ -11,6 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **GNU Guix beside Nix.** `guix build`, `guix shell` and `guix package`
+  work, with Guix's own store in `/gnu`, for testing the Guix packages
+  Spacecraft Software projects ship. The daemon starts on demand, and
+  unused store items are collected weekly.
+
 - **Switch the default browser without a rebuild: `app now browser
   brave`.** Like `theme now`, it takes effect at once, for links and
   files opened from then on in every session, and lasts until the next

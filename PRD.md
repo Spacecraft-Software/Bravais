@@ -89,6 +89,7 @@ This PRD states requirements and the design decisions behind them, with enough "
 | `steelbore-version` / `nixos-version` alias (§4.6) | Implemented | built and checked against upstream's output 2026-10-11; not yet switched in (PLAN.md P-034) |
 | Boot splash and startup sound (§5.2) | Implemented | Fairing by default since 2026-10-21, Plymouth selectable (`steelbore.boot.splash.provider`); not yet seen on a real boot (TODO Phase 10) |
 | Secure Boot (§11.4) | Planned | `sbctl` installed (`modules/packages/security.nix`); key enrollment open in TODO.md Phase 6 |
+| GNU Guix daemon (§12.8) | Implemented | `/gnu/store` beside Nix, socket-activated; enabled on `steelbore-thinkpad` 2026-12-08 |
 | Waydroid (§12.7) | Planned | `waydroid init`, Niri start and APK install open (TODO.md) |
 | KDE Connect pairing | Configured | GSConnect in GNOME; shared firewall ports open; phone pairing remains manual (TODO.md) |
 | `gitway biometric` enrollment | Planned | open in TODO.md, after a healthy login keyring |
@@ -135,7 +136,7 @@ bravais/
 |   |                              #   shared (bare-WM services),
 |   |                              #   mouse-workspace-nav (Escape Pod), assertions
 |   +-- login/default.nix          # greetd + Gantry + shell sessions
-|   +-- services/                  # adguardvpn, chrome-remote-desktop, ollama, podman, waydroid
+|   +-- services/                  # adguardvpn, chrome-remote-desktop, guix, ollama, podman, waydroid
 |   +-- compat/appimage.nix        # AppImage auto-run via binfmt
 |   +-- packages/                  # Opt-in bundles: browsers, terminals, editors, development, security,
 |                                  #   networking, multimedia, productivity, system, ai, games, orca,
@@ -1971,6 +1972,18 @@ The Android system image is a deliberate one-time imperative step — a
 multi-hundred-MB download no NixOS option fetches (`sudo waydroid init`, then
 `waydroid session start`). `adb` reaches the container once a session runs, which is
 what makes `gradle installDebug` and Android Studio work against it.
+
+### 12.8 GNU Guix (`modules/services/guix.nix`)
+
+`services.guix` — `guix-daemon` with its own `/gnu/store` beside Nix, so `guix build`,
+`guix shell` and `guix package` work for the user. It exists to build-test the Guix
+package definitions Spacecraft Software projects ship (Standard §5.5). Guix keeps its
+own store and profiles; nothing touches `/nix/store`. `guix gc` runs weekly.
+
+The daemon is **socket-activated only**: nixpkgs also starts the service from
+`multi-user.target`, and a switch that restarts both started the daemon first, left the
+socket refusing to listen and failed `nixos-rebuild` with exit 4, so the module clears
+the service's `wantedBy`. Disabling the module leaves `/gnu` and `/var/guix` on disk.
 
 ---
 

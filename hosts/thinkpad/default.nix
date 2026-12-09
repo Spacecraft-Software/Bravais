@@ -40,6 +40,10 @@
   # Wayland session, and NOT under LeftWM (startx/X11, no X11 backend exists).
   steelbore.services.waydroid.enable = true;
 
+  # GNU Guix beside Nix: guix-daemon and /gnu/store, for build-testing the
+  # Guix package definitions Spacecraft Software projects ship (Standard §5.5).
+  steelbore.services.guix.enable = true;
+
   # Disabled 2026-10-02; flip back to re-enable (the host registration in
   # ~/.config/chrome-remote-desktop is left in place).
   steelbore.services.chromeRemoteDesktop = {

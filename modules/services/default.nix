@@ -4,6 +4,7 @@
   imports = [
     ./adguardvpn.nix
     ./chrome-remote-desktop.nix
+    ./guix.nix
     ./ollama.nix
     ./podman.nix
     ./waydroid.nix
