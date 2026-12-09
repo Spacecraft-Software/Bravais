@@ -43,7 +43,8 @@ One reference machine today: a ThinkPad T490s-class laptop (Intel i7-8665U, Whis
 
 - **Rebuild** — `preflight`: sync the checkout with `origin`, bump every flake input, GC, switch, then mirror to `/etc/nixos` and update Flatpaks detached (§16.1).
 - **Switch theme** — `theme set <slug>` (persist), `theme try <slug>` (live, reverts at the next rebuild), `theme now <slug>` (Standard §11.6-aware apps, no rebuild) (§2.2, §16.3).
-- **Change a default app** — `app set <role> <slug>` rewrites `default-apps.nix` (§2.6, §16.3).
+- **Change a default app** — `app set <role> <slug>` rewrites `default-apps.nix` (§2.6, §16.3);
+  `app now <role> <slug>` switches it live until the next rebuild, as `theme now` does.
 - **Sync agent skills** — `skills-sync` moves the skill pointer ahead of a rebuild; follow with `nu pkgs/sync-skills.nu` (§16.2).
 - **Bump vendored binaries** — `nu pkgs/update-vendored.nu` or `preflight --update-vendored`; never by hand (§16.4).
 - **Update the AI tools installed outside Nix** — `preflight --update-ai-tools` runs each one's own updater (`claude update`, `opencode upgrade`, …); `--full-update` includes it (§16.1).
@@ -2239,7 +2240,9 @@ to tokens or the toolkit default for a local theme.
 
 **Default applications.** One word per role in `default-apps.nix`; roles and
 catalog in `lib/default-apps.nix`; drop-ins in `apps/<slug>.nix`;
-`users/mj/default-apps.nix` is the only `xdg.mimeApps` consumer. The role owns the
+`users/mj/default-apps.nix` is the only `xdg.mimeApps` consumer. `app now` switches a
+role live through the per-desktop `<desktop>-mimeapps.list` files the XDG spec reads
+first, and the next activation deletes them. The role owns the
 MIME list, never the app (CONSTRAINTS.md #22). See §2.6 and the `default-apps`
 skill.
 

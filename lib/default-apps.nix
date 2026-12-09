@@ -478,6 +478,27 @@ in
 {
   inherit roles mimeDefaults;
 
+  # `app now <role> <slug>`: a handler change without a rebuild. The XDG MIME
+  # spec reads $XDG_CONFIG_HOME/<desktop>-mimeapps.list (desktop lowercased,
+  # one per $XDG_CURRENT_DESKTOP entry) BEFORE mimeapps.list, which Home
+  # Manager owns and links read-only. So `app now` writes one of those per
+  # session desktop, and the next activation deletes every file that starts
+  # with `marker` (users/mj/default-apps.nix) — the registry stays the only
+  # durable choice, as with `theme now`. `desktops` is every session this
+  # flake can start; the command also covers the running one if it is not
+  # listed.
+  appNow = {
+    marker = "# steelbore app now: the next rebuild removes this file";
+    desktops = [
+      "gnome"
+      "kde"
+      "cosmic"
+      "niri"
+      "leftwm"
+      "margo"
+    ];
+  };
+
   # Every registered app, pkgs-free — this is what the `app-registry` flake
   # output serialises and the `app` command reads.
   registry = {
@@ -505,6 +526,9 @@ in
           inherit (merged.${s}) name role desktopId;
           source = sourceOf s;
           active = roles.${merged.${s}.role}.slug == s;
+          # What this app would bind if chosen — the role's list, or the
+          # entry's narrower one. `app now` binds exactly this.
+          mimeTypes = merged.${s}.mimeTypes or roleDefs.${merged.${s}.role}.mimeTypes;
         };
       }) checkedSlugs
     );

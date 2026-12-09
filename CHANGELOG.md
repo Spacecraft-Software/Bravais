@@ -11,6 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Switch the default browser without a rebuild: `app now browser
+  brave`.** Like `theme now`, it takes effect at once, for links and
+  files opened from then on in every session, and lasts until the next
+  rebuild, which returns to `default-apps.nix`. It works for every role
+  that opens files (browser, editor, file manager, image viewer);
+  `app now off` undoes it, and `app set` + rebuild still makes a choice
+  permanent. `$BROWSER` follows only the permanent choice.
+
 - **The screensaver on GNOME, Plasma and COSMIC too.** After 4 minutes
   idle, Gantry's screensaver now shows on the desktop environments as on
   Niri and Margo, a minute before each desktop locks, and any key, click

@@ -84,6 +84,22 @@ in
 
   home.packages = activePackages;
 
+  # Undo every `app now` at activation (see appNow in lib/default-apps.nix):
+  # delete the per-desktop mimeapps files it wrote, identified by their first
+  # line so a hand-written <desktop>-mimeapps.list is never touched, and its
+  # state file. After a rebuild the registry alone decides again.
+  home.activation.appNowReset = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    cfg="''${XDG_CONFIG_HOME:-$HOME/.config}"
+    for f in "$cfg"/*-mimeapps.list; do
+      if [ -f "$f" ] && [ ! -L "$f" ] \
+        && [ "$(head -n 1 "$f")" = ${lib.escapeShellArg steelboreApps.appNow.marker} ]; then
+        $DRY_RUN_CMD rm -f "$f"
+      fi
+    done
+    $DRY_RUN_CMD rm -f "$cfg/steelbore/app-now.json"
+    unset cfg f
+  '';
+
   xdg.dataFile = {
     # ═══════════════════════════════════════════════════════════════════════════
     # D-BUS — org.freedesktop.FileManager1
