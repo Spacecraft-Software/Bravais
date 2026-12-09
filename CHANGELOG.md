@@ -402,6 +402,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Margo shows clearly which window has focus.** Only the focused
+  window now gets a coloured border, in the theme's focus colour, as on
+  LeftWM and Niri; the others' borders blend into the background. Under
+  themes whose two border colours are close (BlackPinkPanther's are both
+  pink), every window looked framed alike.
+
 - **Notifications on Niri, Margo and LeftWM look as themed.** dunst never
   read the Steelbore notification style, so every popup showed dunst's
   plain blue box in a small fallback font. It now uses the theme's colours

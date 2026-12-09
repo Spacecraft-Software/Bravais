@@ -43,7 +43,12 @@ in
       cursor_size       = 24
 
       rootcolor       = ${rgba steelborePalette.background "ff"}
-      bordercolor     = ${rgba steelborePalette.border "ff"}
+      # Only the focused window gets a coloured frame, as on LeftWM (#316)
+      # and Niri: unfocused borders are the canvas, so they read as part of
+      # the gap. Painting them with the `border` role left no way to tell
+      # the focused window under a palette whose `border` and `focus` roles
+      # are close hues (BlackPinkPanther's are both pink).
+      bordercolor     = ${rgba steelborePalette.background "ff"}
       focuscolor      = ${rgba steelborePalette.focus "ff"}
       # Unset, Margo draws a maximised window's border in its own sage green
       # and the overview on grey; both are palette roles instead.
