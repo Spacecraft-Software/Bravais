@@ -209,6 +209,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **New wallpaper on Niri, Margo and LeftWM.** The three sessions now
+  read their wallpaper from one place, `lib/wallpaper.nix`, so changing
+  it is a single edit.
+
 - **Cursor is now Grok Build, at its latest release.** Cursor renamed its
   editor; the menu entry reads Grok Build and the command is `grok-build`,
   with `cursor` kept as a second name. It is the official package run in

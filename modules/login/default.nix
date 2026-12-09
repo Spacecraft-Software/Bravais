@@ -176,6 +176,7 @@ let
   # and paints the canvas behind them.
   # Every terminal's font (lib/terminal-theme.nix).
   terminalFont = (import ../../lib/terminal-theme.nix steelborePalette).theme.font;
+  wallpaper = import ../../lib/wallpaper.nix;
   saverAlacritty = (pkgs.formats.toml { }).generate "steelbore-lock-saver.toml" {
     font = {
       normal.family = terminalFont;
@@ -289,7 +290,7 @@ let
     #   default grey (#333333); the wallpaper must be set AFTER leftwm or
     #   it gets overwritten and gaps between tiled windows show as grey.
     #
-    # The wallpaper is the same loose file Niri shows (users/mj/niri.nix),
+    # The wallpaper is the same loose file Niri shows (lib/wallpaper.nix),
     # not Nix-managed; if it is ever missing, fall back to the solid
     # background-role fill, exactly as Niri does. --no-fehbg: nothing
     # reads ~/.fehbg, so don't write it.
@@ -299,7 +300,7 @@ let
     (
       sleep 1
       ${pkgs.leftwm}/bin/leftwm-command "LoadTheme $HOME/.config/leftwm/themes/current/theme.ron"
-      ${pkgs.feh}/bin/feh --no-fehbg --bg-fill "$HOME/Pictures/Wallpapers/Steelbore/ChatGPT_Image_2026-09-30_16-46-13.png" \
+      ${pkgs.feh}/bin/feh --no-fehbg --bg-fill "$HOME/${wallpaper.file}" \
         || ${xsetrootPkg}/bin/xsetroot -solid '${steelborePalette.background}'
     ) &
     exec ${pkgs.leftwm}/bin/leftwm
