@@ -308,7 +308,8 @@ This document tracks the implementation status of the Bravais NixOS distribution
 - [✓] Define `steelbore.packages.networking` option
 - [✓] Install network management (impala, iwd)
 - [✓] Install HTTP clients (xh, monolith, curlFull, wget2)
-- [✓] Install Rust diagnostics (gping, trippy, lychee, rustscan, sniffglue, bandwhich)
+- [✓] Install Rust diagnostics (gping, trippy, lychee, rustscan, sniffglue, bandwhich, rustnet)
+- [✓] rustnet's capabilities through a wheel-only `security.wrappers` entry; the eww bars' network rate opens it
 - [✓] Install GUI tools (sniffnet, mullvad-vpn, rqbit)
 - [✓] rqbit desktop app, built from source from the `rqbit` flake input (`pkgs/rqbit-desktop`)
 - [✓] Install download managers (aria2, uget)

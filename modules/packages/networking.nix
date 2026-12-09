@@ -50,6 +50,7 @@ in
       rustscan # Rust — Port scanner
       sniffglue # Rust — Packet sniffer
       bandwhich # Rust — Bandwidth monitor
+      rustnet # Rust — Per-connection network monitor (TUI); capabilities below
 
       # GUI Applications
       sniffnet # Rust — Network monitor
@@ -76,5 +77,19 @@ in
       inputPkgs.adguard-cli # Closed source — AdGuard ad blocker, filtering proxy (pkgs/adguard-cli)
       inputPkgs.adguard-ui # Rust — GTK 4 front end for AdGuard CLI (pkgs/adguard-ui)
     ];
+
+    # rustnet captures packets and reads per-process sockets through eBPF, so
+    # it needs exactly the three capabilities its README names. A wrapper
+    # grants them, instead of running it as root; /run/wrappers/bin is first
+    # in PATH, so a bare `rustnet` (the eww bars' network monitor click) runs
+    # this copy. Only the wheel group may execute it: packet capture reads
+    # every user's traffic.
+    security.wrappers.rustnet = {
+      source = lib.getExe pkgs.rustnet;
+      owner = "root";
+      group = "wheel";
+      permissions = "u+rx,g+x";
+      capabilities = "cap_net_raw,cap_bpf,cap_perfmon+eip";
+    };
   };
 }

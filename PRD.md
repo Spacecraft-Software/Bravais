@@ -362,6 +362,7 @@ Every active input declared in `flake.nix` (commented-out inputs — `adit`, `ki
 | `vacuum`                 | `github:Spacecraft-Software/Vacuum`                    | `nixpkgs-unstable` | Disk-space recovery CLI + TUI (binary only; config in `users/mj/apps.nix`) |
 | `engram`                 | `github:Spacecraft-Software/Engram`                    | `nixpkgs-unstable` | Shared chat memory (CLI + MCP server), resolved by bare name on PATH (CONSTRAINTS.md #23) |
 | `pathfinder`             | `github:Spacecraft-Software/Pathfinder`                | `nixpkgs`          | jq 1.8.1-compatible jq on its own engine (forked from jaq's, run in process; no separate jaq since 0.2.0); follows stable |
+| `calinator`              | `github:smanookian/calinator` (third-party, MIT)       | `nixpkgs-unstable` | Terminal calendar with Google/Outlook/iCloud/CalDAV sync; the eww bars' clock opens it |
 
 **Why `github:` rather than local `git+file://` / `path:` for first-party inputs:** a `path:` input is content-addressed and drifts its NAR hash on every source edit (CONSTRAINTS.md #10), and a `git+file:///spacecraft-software/…` URL resolves on exactly one machine — CI, a fresh clone and the Copilot coding agent could not evaluate the flake. The consequence is that `github:` sees **pushed** content only: a change to `mcp-servers`, `vacuum` or `engram` must be committed *and* pushed before `nix flake update <input>` can pick it up.
 
@@ -398,7 +399,7 @@ mkBravais = { host, channel ? "stable", palette ? defaultPalette }: ...
 - Instantiates `unstablePkgs` from `nixpkgs-unstable` with `config.allowUnfree = true` (the system's `nixpkgs.config.allowUnfree` does not reach a separate evaluation) and a `nixfmt-rfc-style = nixfmt` overlay.
 - **`specialArgs`** (NixOS modules): `steelborePalette`, `themeAssets`, `themeRegistry`, `steelboreApps`, `primaryUser`, `gitway`, `construct`, `rapg`, `unstablePkgs`, `antigravity-nix`, `nil`, `mcp-servers`, `pathfinder`.
 - **Module load order:** external (`home-manager` of the selected channel, `nix-flatpak`, `gitway.nixosModules.default`), then `host`, `modules/core`, `modules/theme`, `modules/hardware`, `modules/platform`, `modules/desktops`, `modules/login`, `modules/services`, `modules/compat`, `modules/packages`, then `users/mj/default.nix` (the system user account), then the Home Manager block.
-- **Home Manager:** `useGlobalPkgs = true`, `useUserPackages = true`, `backupFileExtension = "backup"`, `home-manager.users.${primaryUser} = import ./users/mj/home.nix`. **`extraSpecialArgs`**: `steelborePalette`, `themeAssets`, `steelboreApps`, `primaryUser`, `gitway`, `construct`, `constructSkills`, `rapg`, `unstablePkgs`, `antigravity-nix`, `nil`, `mcp-servers`, `vacuum`, `engram`, `pathfinder`.
+- **Home Manager:** `useGlobalPkgs = true`, `useUserPackages = true`, `backupFileExtension = "backup"`, `home-manager.users.${primaryUser} = import ./users/mj/home.nix`. **`extraSpecialArgs`**: `steelborePalette`, `themeAssets`, `steelboreApps`, `primaryUser`, `gitway`, `construct`, `constructSkills`, `rapg`, `unstablePkgs`, `antigravity-nix`, `nil`, `mcp-servers`, `vacuum`, `engram`, `pathfinder`, `calinator`.
 - `primaryUser = "mj"` is stated once in `flake.nix`; `steelboreApps` is `lib/default-apps.nix` applied to the one-word-per-role selection in `default-apps.nix` plus any `apps/<slug>.nix` drop-ins.
 - `constructSkills` is bound **once** and handed to both `packages.skills` and Home Manager, because three nixpkgs instantiations would otherwise give three store paths for a byte-identical skill tree and the drift probe would report drift forever.
 
@@ -1569,7 +1570,7 @@ Enabled by `steelbore.packages.networking.enable`.
 
 - **Network Mgmt:** impala (Rust, iwd TUI), iwd
 - **HTTP Clients:** xh (Rust), monolith (Rust), curlFull, wget2
-- **Diagnostics (Rust):** gping, trippy, lychee, rustscan, sniffglue, bandwhich
+- **Diagnostics (Rust):** gping, trippy, lychee, rustscan, sniffglue, bandwhich, rustnet (run through a `security.wrappers` entry granting `cap_net_raw,cap_bpf,cap_perfmon`, wheel only; the eww bars' network rate opens it)
 - **GUI Apps (Rust):** sniffnet, mullvad-vpn, rqbit (CLI + web UI), rqbit desktop (Tauri, built from source from the `rqbit` flake input, pinned to a release tag; `pkgs/rqbit-desktop`)
 - **Download Managers:** aria2, uget
 - **Chat / IRC (Rust):** halloy (iced GUI, multi-server IRCv3), tiny (crossterm TUI)
@@ -1761,6 +1762,7 @@ each must be Nix-provided (CONSTRAINTS.md #23).
 | `pathfinder-jq` | `pathfinder` flake input (first-party) | `home.nix` (user) | Provides `jq` for mj, and is the only `jq` installed: the C jq was dropped from `system.nix`, so root and services use jaq. Ships no `jaq` command, so jaq stays a system package. |
 | `mcpctl` | `mcp-servers` flake input (first-party) | `home.nix` (user) | Renders and deploys each MCP host's config; user-scoped because it writes into `$HOME`. |
 | `vacuum` | `vacuum` flake input (first-party) | `home.nix` (user) | Disk-space recovery CLI + TUI; config HM-managed (`users/mj/apps.nix`); its own NixOS module deliberately unused. |
+| `calinator` | `calinator` flake input (third-party) | `home.nix` (user) | Terminal calendar; its store, config and sign-ins live in `$HOME`. Opened from the eww bars' clock. |
 | `obscura` | built from source, `pkgs/obscura/` | `ai.nix` (system) | Also an MCP server (`obscura mcp`); see below. |
 
 The three first-party inputs are `github:` URLs, so a change to any of them must be

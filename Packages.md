@@ -51,6 +51,7 @@
     * **kmon** 🦀 `[TUI 🎛️]` *(Linux kernel manager and monitor)*
     * **bottom** 🦀 `[TUI 🎛️]` *(Cross-platform graphical process/system monitor)*
     * **bandwhich** 🦀 `[TUI 🎛️]` *(Terminal bandwidth utilization tool)*
+    * **rustnet** 🦀 `[TUI 🎛️]` *(Per-connection network monitor with process attribution)*
     * **Mission Center** 🦀 `[GUI 🖱️]` *(Modern system task manager)*
     * **macchina** 🦀 `[CLI ⌨️]` *(Fast system info fetcher)*
 

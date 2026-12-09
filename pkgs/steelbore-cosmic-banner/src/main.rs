@@ -2,12 +2,12 @@
 //
 // COSMIC panel applet: the Steelbore OS logo and identity banner.
 //
-// The Niri, Margo and LeftWM eww bars open with the identity banner as their
-// title; Plasma's launcher and GNOME's top bar carry it too. COSMIC's panel
-// takes only applets, so this is one: no menu, no popup, no state -- an icon
-// and a line of text, sized by the panel. On a vertical panel only the logo is
-// shown, since the banner would not fit. A click opens the App Library, as the
-// banner opens the app menu on every other bar.
+// Plasma's launcher and GNOME's top bar carry the identity banner beside the
+// logo (the Niri, Margo and LeftWM eww bars show the OS name alone).
+// COSMIC's panel takes only applets, so this is one: no menu, no popup, no
+// state -- an icon and a line of text, sized by the panel. On a vertical
+// panel only the logo is shown, since the banner would not fit. A click opens
+// the App Library, as the banner opens the app menu on every other bar.
 //
 // The three strings come from lib/identity.nix through the build environment
 // (pkgs/steelbore-cosmic-banner/package.nix), never typed here, so a rename

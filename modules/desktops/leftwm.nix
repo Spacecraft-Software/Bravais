@@ -27,11 +27,11 @@
       # PATH the theme's `up` script happens to inherit, not a login shell's.
       beacon = (import ../../pkgs { inherit pkgs; }).steelbore-beacon;
 
-      # The bar title is the identity banner (lib/identity.nix), never a
-      # literal. toJSON renders it as a double-quoted literal with `"` and `\`
+      # The bar title is the OS name in the banner's capitals ("STEELBORE
+      # OS"), read from lib/identity.nix, never a literal. toJSON renders it as a double-quoted literal with `"` and `\`
       # escaped, which is also how yuck reads a string. Kept identical to the
       # Niri bar's binding in users/mj/eww.nix (constraint #26: both bars in step).
-      titleYuck = builtins.toJSON steelboreIdentity.banner;
+      titleYuck = builtins.toJSON (lib.toUpper steelboreIdentity.name);
       # The network-rate expression, shared with the Niri bar.
       netRate = import ../../lib/eww-net-rate.nix;
 
@@ -844,7 +844,9 @@
                 ;; a gap before the centred clock after the brand and nine tags.
                 (label :class "window-title" :halign "start" :limit-width 45
                        :visible {window-title != ""} :text window-title))
-              (label :class "clock" :text time)
+              ;; The clock opens Calinator, as on the Niri bar.
+              (button :onclick "setsid -f wezterm start -- calinator"
+                (label :class "clock" :text time))
               ;; :space-evenly false — eww boxes default to true, which spreads
               ;; the indicators across the whole right-hand third of the bar.
               (box :orientation "h" :spacing 10 :space-evenly false :halign "end" :class "metrics"
@@ -866,8 +868,8 @@
                     (label :class {memory >= 90 ? "metric-crit metric-icon-wide" : memory >= 75 ? "metric-warn metric-icon-wide" : "metric metric-icon-wide"} :text ram-icon)
                     (label :class {memory >= 90 ? "metric-crit" : memory >= 75 ? "metric-warn" : "metric"} :text "''${memory}%")))
                 ;; Network, down then up, from lib/eww-net-rate.nix (shared
-                ;; with the Niri bar). No threshold colour.
-                (button :onclick "setsid -f wezterm start -- btm"
+                ;; with the Niri bar). No threshold colour. Opens rustnet.
+                (button :onclick "setsid -f wezterm start -- rustnet"
                   (box :orientation "h" :spacing 10 :space-evenly false
                     (box :orientation "h" :spacing 3 :space-evenly false
                       (label :class "metric metric-icon-net" :text net-down-icon)
