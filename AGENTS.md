@@ -70,7 +70,7 @@ users/mj/rebuild-classic.nu        # THE Nushell `rebuild-classic` — one text,
 users/mj/default-apps.nix  # THE ONLY xdg.mimeApps block + the FileManager1 D-Bus shadow
 pkgs/default.nix           # callPackage index — THE list of in-tree packages; also packages.*
 pkgs/<name>/               # One in-tree package each; also a flake output: `nix build .#<name>`
-pkgs/update-vendored.nu    # Bumps the 11 version+hash-pinned upstream packages (see below)
+pkgs/update-vendored.nu    # Bumps the 12 version+hash-pinned upstream packages (see below)
 pkgs/sync-skills.nu        # Rewrites .github/skills/ from the locked construct rev — run after skills-sync (CI: Skills Drift)
 pkgs/preflight/            # THE supported rebuild orchestrator (Rust) — supersedes
                            #   `rebuild-classic` and scripts/rebuild-classic.sh; both now gate on it
@@ -239,7 +239,7 @@ Claude Code plans and reviews; OpenCode Go models write the code. `lib/opencode-
 
 ## Vendored upstream binaries (`pkgs/update-vendored.nu`)
 
-Eleven packages pin an upstream `version` + `hash` that `nix flake update` cannot touch: `claude-desktop`, `chrome-remote-desktop`, `ollama`, `opencode-desktop`, `codex-desktop`, `github-copilot-app`, `adguardvpn-cli`, `obscura`, `coderabbit-cli`, `grok-build` (all in `pkgs/`), and `browseros` (inline in `modules/packages/browsers.nix`). Two sets of Flatpak bundles are pinned the same way and installed by `modules/packages/flatpak.nix`: Goose Desktop (`pkgs/goose-desktop/source.nix`, updater target `goose-desktop`) and the Artcraft suite, all thirteen in one file (`pkgs/artcraft/sources.nix`, updater target `artcraft`).
+Twelve packages pin an upstream `version` + `hash` that `nix flake update` cannot touch: `claude-desktop`, `chrome-remote-desktop`, `ollama`, `goose-desktop`, `opencode-desktop`, `codex-desktop`, `github-copilot-app`, `adguardvpn-cli`, `obscura`, `coderabbit-cli`, `grok-build` (all in `pkgs/`), and `browseros` (inline in `modules/packages/browsers.nix`) — twelve. The Artcraft suite's Flatpak bundles are pinned the same way, all thirteen in one file (`pkgs/artcraft/sources.nix`, updater target `artcraft`).
 
 They are **declarative, not self-updating — never bump one by hand**; run `nu pkgs/update-vendored.nu` (`--check` to report only), or `preflight --update-vendored` to bump them as part of a rebuild. **Never restate a pinned version in prose** — point at the package file instead; the ollama 0.31.1 → 0.32.5 bump orphaned five hardcoded copies across modules and docs.
 

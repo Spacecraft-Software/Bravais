@@ -1786,10 +1786,10 @@ committed **and pushed** before `nix flake update <input>` sees it (§3.1).
   official `.deb` and run in an FHS env; replaces nixpkgs' `code-cursor-fhs`, which
   trails a release and still expects the binary's old name. The updater reads
   Cursor's download API, which also names the build commit in the URL.
-- Goose Desktop (Apache-2.0) is upstream's own Flatpak bundle, pinned in
-  `pkgs/goose-desktop/source.nix` and installed by `modules/packages/flatpak.nix`,
-  with its XDG directories pointed at the host's so it shares the goose CLI's
-  config and sessions.
+- `goose-desktop` — Block's AI agent app (Apache-2.0); same ANGLE/EGL fix; the updater
+  queries upstream's new `aaif-goose/goose` org. Kept as the `.deb` over upstream's
+  Flatpak: the sandbox resets the XDG directories, so the app could not share the goose
+  CLI's config and sessions, and its agent could not reach host tools.
 - `codex-desktop` — OpenAI's Codex app (unfree); unversioned `latest` URL, ETag-keyed
   updater (§11.1b).
 - `grok-bot` — Grok Bot desktop agent (unfree), published by Cursor/Anysphere despite the
@@ -2245,8 +2245,7 @@ skill.
 
 ### 16.4 Vendored Upstream Binaries
 
-Eleven packages, plus the Goose Desktop Flatpak bundle
-(`pkgs/goose-desktop/source.nix`) and the thirteen Artcraft ones
+Twelve packages, plus the thirteen Artcraft Flatpak bundles
 (`pkgs/artcraft/sources.nix`), pin an upstream `version` + `hash` that
 `nix flake update` cannot move. They are bumped only by `pkgs/update-vendored.nu` (or
 `preflight --update-vendored`), **never by hand**, and a pinned version is **never

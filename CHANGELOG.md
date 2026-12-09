@@ -203,10 +203,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   tools keep working, and the existing settings and extensions carry over.
   `update-vendored.nu grok-build` bumps it.
 
-- **Goose Desktop comes from Goose's own Flatpak.** It replaces the
-  repackaged `.deb`, pinned and bumped the same way
-  (`update-vendored.nu goose-desktop`). It keeps the old app's profile
-  and shares the goose CLI's settings and sessions, as before.
+- **Goose Desktop updated** to upstream's latest release, still as the
+  repackaged `.deb`. Its Flatpak was tried and left out: inside the
+  sandbox it could not share the goose CLI's settings and sessions, or
+  reach the system's tools.
 
 - **Dependencies bumped (2026-12-08).** Flake input `gantry`, for its new
   `gantry saver run` command (the screensaver on its own) and its fix for
