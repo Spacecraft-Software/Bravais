@@ -648,6 +648,12 @@ This document tracks the implementation status of the Bravais NixOS distribution
       assumption is wrong and udev rules come back
 - [ ] Pick real platform/build-tools versions when an actual project exists —
       the current `35`/`36` + `37.0.0` are sensible defaults, not requirements
+## GNU Guix (2026-12-08)
+
+- [✓] `steelbore.services.guix` module (`services.guix`, weekly `guix gc`); enabled on `steelbore-thinkpad`
+- [✓] Socket activation only — the service's own `wantedBy` made a switch start the daemon before its socket, which then refused to listen (exit 4)
+- [ ] Build-test a project's `packaging/guix.scm` (Rendezvous first)
+
 ## Waydroid (2026-09-09)
 
 - [✓] `steelbore.services.waydroid` module; enabled on `steelbore-thinkpad`
