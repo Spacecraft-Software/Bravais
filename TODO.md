@@ -73,6 +73,7 @@ This document tracks the implementation status of the Bravais NixOS distribution
 - [✓] Adopt Fairing's refreshed vector emblem and full wordmark from the Branding SVGs; retain compact layouts and palette-role colouring
 - [✓] **`boot-splash.nix`**: Plymouth boot animation from `assets/boot/splash.mp4` and shutdown/reboot animation from `assets/boot/shutdown.mp4` (`pkgs/steelbore-plymouth`, ESP budget: constraint #43)
 - [✓] **`boot-splash.nix`**: Fairing (`fairing` flake input) as the default provider, Plymouth selectable by `steelbore.boot.splash.provider`; systemd initrd on for Fairing
+- [✓] Fairing draws in the active theme (`steelbore.fairing.palette` from `steelbore.theme.active`, when Fairing registers the slug)
 - [✓] **`pkgs/steelbore-ksplash`**: the same animation as the KDE Plasma splash screen (selected in `users/mj/plasma.nix`)
 - [✓] **`pkgs/steelbore-quantize`**: pure-Rust PNG quantizer (`imagequant` + `png`) replacing pngquant in the splash build
 - [✓] **`users/mj/startup-sound.nix`**: once-per-boot startup sound at the first graphical login

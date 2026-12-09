@@ -217,6 +217,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The boot and shutdown splash follows the theme.** Fairing drew
+  Steelbore Modern whatever `theme set` chose, because the boot image
+  cannot see the system's theme setting. It now gets the active theme
+  (or its high-contrast version) whenever Fairing knows it; a local
+  theme keeps Fairing's default. Gantry, the login screen, already
+  followed the theme.
+
 - **The Niri, Margo and LeftWM bars read "STEELBORE OS".** The title
   beside the logo drops the edition; Plasma, GNOME and COSMIC keep the
   full banner.

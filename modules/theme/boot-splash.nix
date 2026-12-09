@@ -91,6 +91,27 @@ in
         # handoff paints greetd's VT (services.greetd.settings.terminal.vt,
         # set by Gantry's module) with the theme canvas before letting go.
         steelbore.fairing.enable = true;
+        # Draw in the active theme. Left null, Fairing paints the palette its
+        # own theme file declares (Steelbore Modern) whatever theme.nix says:
+        # the initrd sees neither SPACECRAFT_THEME nor
+        # /etc/steelbore/theme.toml. The slug is passed only when Fairing
+        # registers it, read from the palette file its binary is built from;
+        # a local theme (themes/<slug>.nix), or a palette Fairing does not
+        # carry yet, keeps the null and Fairing's default.
+        steelbore.fairing.palette =
+          let
+            registered =
+              (lib.importTOML "${config.steelbore.fairing.package.src}/crates/fairing-theme/assets/steelbore.toml")
+              .meta."registered-set";
+            base = config.steelbore.theme.active;
+            wanted = if config.steelbore.theme.highContrast then "${base}-high-contrast" else base;
+          in
+          if lib.elem wanted registered then
+            wanted
+          else if lib.elem base registered then
+            base
+          else
+            null;
         # The systemd initrd is the only one from NixOS 26.11, which removes
         # the option along with the scripted initrd; setting it fails there.
         boot.initrd.systemd.enable = lib.mkIf (lib.versionOlder lib.trivial.release "26.11") true;
