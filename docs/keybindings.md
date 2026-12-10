@@ -96,7 +96,7 @@ doesn't move anything you look for:
 | Niri, Margo | eww | `users/mj/eww.nix`; workspaces from `steelbore-bar-workspaces` (`modules/desktops/shared.nix`) |
 | Plasma | Panel | `users/mj/plasma.nix`: Breeze style drawn from the colour scheme, re-applied at login if COSMIC replaced it; spacers either side of the clock; KVitals pinned to cpu, ram and net down/up |
 | GNOME | Top bar | `users/mj/gnome.nix`: Panel Date Format for the clock; Resource Monitor with cpu, ram and network; the bar painted from the palette (canvas, foreground, accent line) by the banner extension's stylesheet (`pkgs/steelbore-gnome-banner`) |
-| COSMIC | Panel | `modules/desktops/cosmic.nix`: clock `format_strftime`; minimon first on the right, then the tray, Connected and the layout; minimon shows cpu, ram and network; neither applet repeated on the dock |
+| COSMIC | Panel | `modules/desktops/cosmic.nix`: clock `format_strftime`; minimon first on the right, then the tray, the clipboard history applet (beside the tray, where GNOME's Clipboard Indicator and Plasma's Klipper sit), Connected and the layout; minimon shows cpu, ram and network; none of the three repeated on the dock |
 
 Two things don't follow the layout:
 - **Plasma's hour has no leading zero before 10:00** (`3:16:05`). The clock takes the hour from the locale's short time format, and `en_US` gives `h:mm`. Constraint #31 explains why the locale stays.

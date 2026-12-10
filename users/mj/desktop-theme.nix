@@ -279,7 +279,19 @@ in
     # Krohnkite floats the drop-down terminal (lib/dropdown-terminal.nix),
     # which steelbore-dropdown places at the top of the screen; tiled, it
     # would be pulled into the layout. `floatingClass` is empty by default.
+    #
+    # Focus follows the pointer, as on GNOME (`sloppy`), COSMIC, Margo and
+    # LeftWM: a window takes focus when the pointer enters it and keeps it
+    # over the desktop (FocusFollowsMouse; FocusUnderMouse would drop it),
+    # without being raised; a click still raises. DelayFocusInterval 0 moves
+    # focus at once instead of after KWin's 300 ms, as GNOME's
+    # focus-change-on-pointer-rest = false does.
     "kwinrc".text = ''
+      [Windows]
+      FocusPolicy=FocusFollowsMouse
+      AutoRaise=false
+      DelayFocusInterval=0
+
       [Plugins]
       krohnkiteEnabled=true
       steelbore-gesturesEnabled=true

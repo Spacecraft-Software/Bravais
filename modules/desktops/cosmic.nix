@@ -45,17 +45,20 @@ let
   # writes it: `Some(([` on the first line, one quoted id per line, `], [`
   # between the left and right wings and `]))` (or `], []))`) to close. This
   # awk rewrites one such file. On the top panel ("panel") it moves the
-  # minimon system monitor to the head of the right wing, and the Connected
-  # applet and the keyboard layout (InputSources) to just after the tray
-  # (StatusArea), in that order; on the dock ("dock") it drops minimon and
-  # Connected
-  # both, since the panel already shows them. Every other applet keeps its
-  # place, and a file of any other shape is printed unchanged.
+  # minimon system monitor to the head of the right wing, and the clipboard
+  # history applet, the Connected applet and the keyboard layout
+  # (InputSources) to just after the tray (StatusArea), in that order. The
+  # clipboard applet is added there when the panel lacks it: GNOME's
+  # Clipboard Indicator and Plasma's Klipper sit beside the tray too. On the
+  # dock ("dock") it drops minimon, Connected and the clipboard applet,
+  # since the panel already shows them. Every other applet keeps its place,
+  # and a file of any other shape is printed unchanged.
   wingsAwk = pkgs.writeText "steelbore-cosmic-wings.awk" ''
     BEGIN { mon = "\"io.github.cosmic_utils.minimon-applet\""
             con = "\"io.github.nwxnw.cosmic-ext-connected\""
             tray = "\"com.system76.CosmicAppletStatusArea\""
-            kbd = "\"com.system76.CosmicAppletInputSources\"" }
+            kbd = "\"com.system76.CosmicAppletInputSources\""
+            clip = "\"io.github.cosmic_utils.cosmic-ext-applet-clipboard-manager\"" }
     { raw[NR] = $0 }
     NR == 1 { ok = ($0 == "Some(([") ; side = "L"; next }
     /^    "[^"]+",$/ { id = $0; sub(/^    /, "", id); sub(/,$/, "", id)
@@ -74,15 +77,21 @@ let
       # Without a tray in the right wing the layout applet stays where it is.
       moveKbd = (mode == "panel" && hasKbd && hasTray)
       print "Some((["
-      for (i = 1; i <= nl; i++) if (L[i] != mon && L[i] != con) print "    " L[i] ","
+      # Without a tray the clipboard applet stays where it is, or absent.
+      moveClip = ((mode == "panel" && hasTray) || mode == "dock")
+      for (i = 1; i <= nl; i++) {
+        if (L[i] == mon || L[i] == con || (L[i] == clip && moveClip)) continue
+        print "    " L[i] ","
+      }
       n = 0
       if (mode == "panel" && hasMon) out[++n] = mon
       placed = 0
       for (i = 1; i <= nr; i++) {
-        if (R[i] == mon || R[i] == con) continue
+        if (R[i] == mon || R[i] == con || (R[i] == clip && moveClip)) continue
         if (R[i] == kbd && moveKbd) continue
         out[++n] = R[i]
         if (mode == "panel" && R[i] == tray) {
+          out[++n] = clip
           if (hasCon) { out[++n] = con; placed = 1 }
           if (moveKbd) out[++n] = kbd
         }
@@ -290,6 +299,22 @@ in
     home-manager.users.${primaryUser} = {
       home.activation.cosmicPanelBanner = panelBannerActivation;
       home.activation.cosmicPanelLayout = panelLayoutActivation;
+      # Focus follows the pointer, as on GNOME (`sloppy`), Plasma, Margo and
+      # LeftWM: a window takes focus when the pointer enters it, without
+      # being raised. cosmic-comp watches its config and applies it at once.
+      # A plain file, rewritten only when it differs, so the toggle in COSMIC
+      # Settings still works until the next activation (as is_dark below).
+      home.activation.cosmicFocusFollowsCursor = {
+        after = [ "writeBoundary" ];
+        before = [ ];
+        data = ''
+          stbComp="${cosmicConfig}/com.system76.CosmicComp/v1"
+          if [ "$(${pkgs.coreutils}/bin/cat "$stbComp/focus_follows_cursor" 2>/dev/null)" != true ]; then
+            $DRY_RUN_CMD ${pkgs.coreutils}/bin/mkdir -p "$stbComp"
+            $DRY_RUN_CMD ${pkgs.coreutils}/bin/printf '%s' true > "$stbComp/focus_follows_cursor"
+          fi
+        '';
+      };
       home.activation.cosmicTheme = {
         # Spelled as a DAG entry: a NixOS module has no lib.hm.
         after = [ "linkGeneration" ];

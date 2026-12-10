@@ -69,6 +69,7 @@ in
       # Clipboard
       wl-clipboard
       wl-clipboard-rs # Rust
+      clipse # Go -- clipboard history TUI; records only while `clipse -listen` runs
 
       # DNS & Services
       dnsmasq

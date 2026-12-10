@@ -1574,7 +1574,7 @@ Enabled by `steelbore.packages.networking.enable`.
 - **GUI Apps (Rust):** sniffnet, mullvad-vpn, rqbit (CLI + web UI), rqbit desktop (Tauri, built from source from the `rqbit` flake input, pinned to a release tag; `pkgs/rqbit-desktop`)
 - **Download Managers:** aria2, uget
 - **Chat / IRC (Rust):** halloy (iced GUI, multi-server IRCv3), tiny (crossterm TUI)
-- **Clipboard:** wl-clipboard, wl-clipboard-rs (Rust)
+- **Clipboard:** wl-clipboard, wl-clipboard-rs (Rust), clipse (Go, history TUI; records only while `clipse -listen` runs)
 - **DNS & Services:** dnsmasq, atftp, adguardhome (a DNS blocker — a different product from the VPN below), AdGuard CLI (AdGuard's ad blocker as a local filtering proxy; closed source, the static release tarball as a flake input) and AdGuard UI (its GTK 4 / libadwaita front end, Rust, built from source from a release-tag flake input)
 
 #### AdGuard VPN (`modules/services/adguardvpn.nix`)
