@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Steelbore Bravais — GNOME Shell extension: the identity banner in the top bar.
 #
-# The Niri, Margo and LeftWM eww bars open with the identity banner
-# (`banner` in lib/identity.nix, "STEELBORE OS :: BRAVAIS") as their title,
+# The Niri, Margo and LeftWM eww bars open with the OS name in capitals
+# (`name` in lib/identity.nix, shown as "STEELBORE OS") as their title,
 # and Plasma's launcher button carries it as its label. GNOME's top bar can
 # only be extended by a Shell extension, so this is one: a panel button
 # holding the OS logo (`logo`, the hicolor icon pkgs/steelbore-branding
@@ -75,7 +75,7 @@ let
     import * as Main from 'resource:///org/gnome/shell/ui/main.js';
     import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 
-    const BANNER = ${builtins.toJSON steelboreIdentity.banner};
+    const BANNER = ${builtins.toJSON (lib.toUpper steelboreIdentity.name)};
     const LOGO = ${builtins.toJSON steelboreIdentity.logo};
 
     export default class SteelboreBanner extends Extension {

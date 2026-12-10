@@ -23,7 +23,7 @@ let
   # Super+D (FocusSearch) calls show(), not toggle(), so it is unaffected.
   # Installed by modules/desktops/gnome.nix.
   appGridUuid = pkgs.gnomeExtensions.start-overlay-in-application-view.extensionUuid;
-  # The identity banner (logo + "STEELBORE OS :: BRAVAIS") right of
+  # The identity banner (logo + "STEELBORE OS") right of
   # Activities — pkgs/steelbore-gnome-banner, installed by
   # modules/desktops/gnome.nix.
   bannerUuid = (import ../../pkgs { inherit pkgs; }).steelbore-gnome-banner.extensionUuid;

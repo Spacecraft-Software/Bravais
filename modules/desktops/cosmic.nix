@@ -255,7 +255,7 @@ in
     # its own toggle state.
     environment.systemPackages = [
       pkgs.cosmic-ext-applet-caffeine # Rust -- keep-awake panel applet
-      banner # Rust -- identity banner panel applet (logo + "STEELBORE OS :: BRAVAIS")
+      banner # Rust -- identity banner panel applet (logo + "STEELBORE OS")
     ];
 
     # The identity banner opens the panel, as the title opens the eww bars and

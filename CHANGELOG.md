@@ -224,9 +224,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   theme keeps Fairing's default. Gantry, the login screen, already
   followed the theme.
 
-- **The Niri, Margo and LeftWM bars read "STEELBORE OS".** The title
-  beside the logo drops the edition; Plasma, GNOME and COSMIC keep the
-  full banner.
+- **Every bar reads "STEELBORE OS".** The title beside the logo drops
+  the edition on the Niri, Margo and LeftWM bars, Plasma's launcher
+  button, GNOME's top bar and COSMIC's panel. The login greeting and the
+  `steelbore` shell banner keep the full "STEELBORE OS :: BRAVAIS".
 
 - **New wallpaper on Niri, Margo and LeftWM.** The three sessions now
   read their wallpaper from one place, `lib/wallpaper.nix`, so changing

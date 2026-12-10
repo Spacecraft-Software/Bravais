@@ -848,9 +848,9 @@ in
   # ═══════════════════════════════════════════════════════════════════════════
   # Launcher banner — the identity banner beside the logo
   # ═══════════════════════════════════════════════════════════════════════════
-  # The Niri, Margo and LeftWM bars open with the logo and the OS name; here
-  # it is the full identity banner (`steelboreIdentity.banner`), edition
-  # included, as on GNOME and COSMIC. Plasma's equivalent spot is
+  # Every bar opens with the logo and the OS name in capitals
+  # (`steelboreIdentity.name`, "STEELBORE OS"), as on GNOME, COSMIC and the
+  # Niri, Margo and LeftWM eww bars. Plasma's equivalent spot is
   # the Kickoff button at the panel's start: Kickoff has its own text label
   # (`[General] menuLabel`, the "Type here to add a text label" field in its
   # settings) and icon, so the button becomes the OS logo plus the banner.
@@ -882,7 +882,7 @@ in
         # shellcheck disable=SC2086
         $DRY_RUN_CMD ${kwriteconfig} --file "$rc" $groupArgs \
           --group Configuration --group General \
-          --key menuLabel ${lib.escapeShellArg steelboreIdentity.banner}
+          --key menuLabel ${lib.escapeShellArg (lib.toUpper steelboreIdentity.name)}
         # shellcheck disable=SC2086
         $DRY_RUN_CMD ${kwriteconfig} --file "$rc" $groupArgs \
           --group Configuration --group General \

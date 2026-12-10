@@ -572,8 +572,8 @@ nixpkgs blanks the five URLs and `ANSI_COLOR` once `ID ≠ nixos` and hardcodes 
 **Consumers.**
 
 - `modules/core/identity.nix` (always on, no toggle) sets `system.nixos.distroName`, `distroId`, `vendorName`, `vendorId`, `variantName`, `variant_id`, `extraOSReleaseArgs` and `extraLSBReleaseArgs`. The first four are `internal = true` upstream, so evaluating both channels after every bump is the regression check. The same options title the systemd-boot entries ("Steelbore OS"), the getty greeting (`<<< Welcome to Steelbore OS … >>>`) and the initrd's os-release (`PRETTY_NAME` with " (Initrd)" appended). The boot-menu version column is left untagged (no `system.nixos.tags`).
-- The Gantry `greeting` (`modules/login/default.nix`) and both bar titles (`users/mj/eww.nix` for Niri, the eww block in `modules/desktops/leftwm.nix`) read `banner`.
-- Plasma's Kickoff button carries it as its text label, beside the `logo` icon (`plasmaLauncherBanner` in `users/mj/plasma.nix`, Kickoff's `[General] menuLabel` and `icon`).
+- The Gantry `greeting` (`modules/login/default.nix`) reads `banner`.
+- Every bar title reads `name` in capitals (`lib.toUpper`, "STEELBORE OS"), beside the `logo` icon: the eww bars (`users/mj/eww.nix` for Niri and Margo, the eww block in `modules/desktops/leftwm.nix`), Plasma's Kickoff button as its text label (`plasmaLauncherBanner` in `users/mj/plasma.nix`, Kickoff's `[General] menuLabel` and `icon`), the GNOME top-bar extension (`pkgs/steelbore-gnome-banner`) and the COSMIC panel applet (`pkgs/steelbore-cosmic-banner`).
 - The Nushell `steelbore` banner (`users/mj/shell.nix`) prints `banner`, `fullName` with the release and codename, and the §15.2 attribution block.
 - `pkgs/steelbore-plymouth` takes the name for its `Description=` from a `steelboreIdentity` argument; the theme keeps `Name=Steelbore`, which is how Plymouth selects it.
 - `pkgs/preflight` and `bravais-mcp` receive the OS name and URL as build-time environment variables set in their `package.nix` (`STEELBORE_OS_NAME` / `STEELBORE_OS_FULL_NAME`, `STEELBORE_OS_URL`); a plain `cargo build` outside Nix falls back to defaults.
@@ -866,7 +866,7 @@ no module.
 | # | Zone | Item | What it shows |
 |---|---|---|---|
 | 1 | Left | Emblem | The Steelbore OS logo, recoloured from the palette's `foreground`; with the banner, one button that opens the app menu |
-| 2 | Left | Banner | `STEELBORE OS :: BRAVAIS`, from `lib/identity.nix`. Opens rofi's app menu on the eww bars, Kickoff on Plasma, the app grid on GNOME, the App Library on COSMIC |
+| 2 | Left | Banner | `STEELBORE OS` (the OS name in capitals), from `lib/identity.nix`. Opens rofi's app menu on the eww bars, Kickoff on Plasma, the app grid on GNOME, the App Library on COSMIC |
 | 3 | Left | Workspaces | Numbered buttons: focused, holding windows, empty |
 | 4 | Centre | Clock | `%Y-%m-%d %H:%M:%S`; the eww bars add the UTC offset |
 | 5 | Right | CPU | Usage %; warning at 75 %, error at 90 % |
@@ -1244,7 +1244,7 @@ Key bindings (Mod = Super; primary binds carry `hotkey-overlay-title`, aliases a
 
 #### 9.4.1 Niri status bar (Eww, `users/mj/eww.nix`)
 
-A 32 px exclusive top bar opened by `eww open bar`. Left: `STEELBORE OS :: BRAVAIS`. Centre: clock in `%Y-%m-%d %H:%M:%S` plus the UTC offset, so the reading is unambiguous. Right: keyboard language, Bluetooth three-state glyph, Caffeine, network link, the hardware indicators, CPU/RAM with warn/critical thresholds, the network rate (down, up), and the battery.
+A 32 px exclusive top bar opened by `eww open bar`. Left: `STEELBORE OS`. Centre: clock in `%Y-%m-%d %H:%M:%S` plus the UTC offset, so the reading is unambiguous. Right: keyboard language, Bluetooth three-state glyph, Caffeine, network link, the hardware indicators, CPU/RAM with warn/critical thresholds, the network rate (down, up), and the battery.
 
 Audio, mic, backlight and Caps/Num Lock come from one event-driven `deflisten` on **`steelbore-beacon`** (`pkgs/steelbore-beacon`). There is deliberately **no FnLock indicator** — the ThinkPad EC exposes nothing to read (CONSTRAINTS.md #25). Colours come from role tokens; only `//` comments are allowed in `eww.scss` (CONSTRAINTS.md #26), and the Niri and LeftWM bars are kept in step.
 
