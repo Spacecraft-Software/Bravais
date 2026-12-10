@@ -11,20 +11,20 @@
 # app on its own cadence, so the entries do not move together.
 {
   wordcraft = {
-    version = "0.20.1";
-    hash = "sha256-SVoLum7HYc7q3t2Zdq9aQOoG4H8/J7KPRlHYHsscblA=";
+    version = "0.21.0";
+    hash = "sha256-MzpQx93/DY23bQwO8rkAHaH6IpbzqOHtHSfwLEDWE8A=";
   };
   photocraft = {
-    version = "0.24.2";
-    hash = "sha256-1fXOYfDuvMKazayyFcwW6VrJP6kKzhG+f4EUcBIGk64=";
+    version = "0.24.4";
+    hash = "sha256-xaTSWEZUOeE2mZEKCwHpFekeu7hsl3pXmIYf/58zoho=";
   };
   vectorcraft = {
-    version = "0.25.2";
-    hash = "sha256-e0ACGQhb2+Qvj3PLkFwxYaMkBRUERuUYGpU8E97wk8o=";
+    version = "0.25.3";
+    hash = "sha256-dFa0Z5x44At2Wo5JMvE4rZmqC6u4ry5PIwpEhVnxChk=";
   };
   filmcraft = {
-    version = "0.21.0";
-    hash = "sha256-fB1KmfFRI64FgvwNo8RiuwzUex4B4J5Sq2s40emvTYQ=";
+    version = "0.21.1";
+    hash = "sha256-MkqIxe92pYnSc984lo34+BwnRVjZP1BgQ5FAzkfBXwc=";
   };
   lightcraft = {
     version = "0.22.0";

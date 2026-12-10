@@ -33,11 +33,11 @@
 
 stdenv.mkDerivation (finalAttrs: {
   pname = "github-copilot-app";
-  version = "1.6.2";
+  version = "1.7.0";
 
   src = fetchurl {
     url = "https://github.com/github/app/releases/download/v${finalAttrs.version}/GitHub-Copilot-linux-x64.deb";
-    hash = "sha256-lUgIqFGYnVYt2yOjRhKm7NUYlPRgFA1gEt1ZKUj2MRs=";
+    hash = "sha256-qrqr/ahMBlF0vl+M/f1r6Jr4pnaGjK1OV1CYndHCa+s=";
   };
 
   nativeBuildInputs = [
