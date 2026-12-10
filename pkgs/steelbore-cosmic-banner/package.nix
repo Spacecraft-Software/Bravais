@@ -2,9 +2,9 @@
 # Steelbore Bravais — COSMIC panel applet: the identity banner.
 #
 # The eww bars (Niri, Margo, LeftWM), Plasma's launcher and GNOME's top bar
-# all show the identity banner; COSMIC's panel only takes applets, so this is
-# a minimal libcosmic one (src/main.rs): the `logo` icon plus `banner`, with
-# no menu and no state. Its app id, banner and logo come from lib/identity.nix
+# all show the logo and the OS name in capitals; COSMIC's panel only takes
+# applets, so this is a minimal libcosmic one (src/main.rs): the `logo` icon
+# plus that text, with no menu and no state. Its app id, text and logo come from lib/identity.nix
 # through the build environment, so nothing is retyped in the Rust.
 #
 # The panel finds an applet by the id of its .desktop file
@@ -64,7 +64,7 @@ rustPlatform.buildRustPackage {
 
   env = {
     STEELBORE_APPLET_ID = appletId;
-    STEELBORE_BANNER = steelboreIdentity.banner;
+    STEELBORE_BANNER = lib.toUpper steelboreIdentity.name;
     STEELBORE_LOGO = steelboreIdentity.logo;
   };
 

@@ -866,7 +866,7 @@ no module.
 | # | Zone | Item | What it shows |
 |---|---|---|---|
 | 1 | Left | Emblem | The Steelbore OS logo, recoloured from the palette's `foreground`; with the banner, one button that opens the app menu |
-| 2 | Left | Banner | `STEELBORE OS :: BRAVAIS`, from `lib/identity.nix`. Opens rofi's app menu on the eww bars, Kickoff on Plasma, the app grid on GNOME, the App Library on COSMIC |
+| 2 | Left | Banner | `STEELBORE OS` (the OS name in capitals), from `lib/identity.nix`. Opens rofi's app menu on the eww bars, Kickoff on Plasma, the app grid on GNOME, the App Library on COSMIC |
 | 3 | Left | Workspaces | Numbered buttons: focused, holding windows, empty |
 | 4 | Centre | Clock | `%Y-%m-%d %H:%M:%S`; the eww bars add the UTC offset |
 | 5 | Right | CPU | Usage %; warning at 75 %, error at 90 % |
@@ -1244,7 +1244,7 @@ Key bindings (Mod = Super; primary binds carry `hotkey-overlay-title`, aliases a
 
 #### 9.4.1 Niri status bar (Eww, `users/mj/eww.nix`)
 
-A 32 px exclusive top bar opened by `eww open bar`. Left: `STEELBORE OS :: BRAVAIS`. Centre: clock in `%Y-%m-%d %H:%M:%S` plus the UTC offset, so the reading is unambiguous. Right: keyboard language, Bluetooth three-state glyph, Caffeine, network link, the hardware indicators, CPU/RAM with warn/critical thresholds, the network rate (down, up), and the battery.
+A 32 px exclusive top bar opened by `eww open bar`. Left: `STEELBORE OS`. Centre: clock in `%Y-%m-%d %H:%M:%S` plus the UTC offset, so the reading is unambiguous. Right: keyboard language, Bluetooth three-state glyph, Caffeine, network link, the hardware indicators, CPU/RAM with warn/critical thresholds, the network rate (down, up), and the battery.
 
 Audio, mic, backlight and Caps/Num Lock come from one event-driven `deflisten` on **`steelbore-beacon`** (`pkgs/steelbore-beacon`). There is deliberately **no FnLock indicator** — the ThinkPad EC exposes nothing to read (CONSTRAINTS.md #25). Colours come from role tokens; only `//` comments are allowed in `eww.scss` (CONSTRAINTS.md #26), and the Niri and LeftWM bars are kept in step.
 
