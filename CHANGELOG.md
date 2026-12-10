@@ -217,6 +217,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Dependencies bumped (2026-12-10).** Flake inputs: both nixpkgs
+  channels, both Home Manager channels, `construct` (with the
+  `.github/skills/` copy re-synced), `calinator`, `engram`, `pathfinder`
+  and `vacuum`. Vendored pins: Artcraft's bundles, Claude Desktop,
+  CodeRabbit CLI, Codex Desktop, GitHub Copilot app, Grok Build and
+  OpenCode Desktop.
+
 - **The boot and shutdown splash follows the theme.** Fairing drew
   Steelbore Modern whatever `theme set` chose, because the boot image
   cannot see the system's theme setting. It now gets the active theme
