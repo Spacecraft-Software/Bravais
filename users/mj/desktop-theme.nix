@@ -276,9 +276,12 @@ in
     # ═══════════════════════════════════════════════════════════════════════════
     # KWIN — Enable Krohnkite tiling script
     # ═══════════════════════════════════════════════════════════════════════════
-    # Krohnkite floats the drop-down terminal (lib/dropdown-terminal.nix),
+    # Krohnkite ignores the drop-down terminal (lib/dropdown-terminal.nix),
     # which steelbore-dropdown places at the top of the screen; tiled, it
-    # would be pulled into the layout. `floatingClass` is empty by default.
+    # would be pulled into the layout. `ignoreClass` leaves the window wholly
+    # to KWin, as Krohnkite's built-in list does for Yakuake. Krohnkite 0.9.11
+    # no longer reads the `floatingClass` key this used, so the drop-down came
+    # up tiled, half the screen wide (2026-12-11).
     #
     # Focus follows the pointer, as on GNOME (`sloppy`), COSMIC, Margo and
     # LeftWM: a window takes focus when the pointer enters it and keeps it
@@ -297,7 +300,7 @@ in
       steelbore-gesturesEnabled=true
 
       [Script-krohnkite]
-      floatingClass=${(import ../../lib/dropdown-terminal.nix).appId}
+      ignoreClass=${(import ../../lib/dropdown-terminal.nix).appId}
     '';
 
     # ═══════════════════════════════════════════════════════════════════════════

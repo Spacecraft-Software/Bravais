@@ -447,6 +447,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Plasma's drop-down terminal drops down again.** Super+` opened it as
+  an ordinary tiled window, half the screen wide: the Krohnkite tiling
+  script stopped reading the setting that kept its hands off it. It now
+  uses Krohnkite's current one, so the terminal again covers the top half
+  of the screen, above other windows.
+
 - **Super+` works again on COSMIC and Plasma after a Niri session.**
   Niri leaves `NIRI_SOCKET` in the systemd user environment after it
   exits, so the drop-down terminal (and the bar's layout and workspace
