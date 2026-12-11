@@ -110,6 +110,7 @@ path = [
     "pkgs/*/clippy.toml",
     "pkgs/*/build.rs",
     "pkgs/*/*.patch",
+    "pkgs/*/*.py",
     "scripts/*.sh",
     "users/mj/*.nu",
     "pkgs/*.nu",

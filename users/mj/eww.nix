@@ -29,6 +29,8 @@ let
   titleYuck = builtins.toJSON (lib.toUpper steelboreIdentity.name);
   # The network-rate expression, shared with the LeftWM bar.
   netRate = import ../../lib/eww-net-rate.nix;
+  # The monitor glyphs, shared with the other bars (lib/bar-glyphs.nix).
+  barGlyphs = import ../../lib/bar-glyphs.nix;
 
   # The emblem before the title, as the Plasma, GNOME and COSMIC panels show
   # it: the Branding repo's mark recoloured from the palette's `foreground`
@@ -122,12 +124,12 @@ in
       ;; hourly. nf-oct-cpu (U+F4BC), nf-fa-memory (U+EFC5), nf-md-battery
       ;; (U+F0079). Shell printf carries the UTF-8 bytes for the same
       ;; reason as the dynamic glyphs above.
-      (defpoll cpu-icon :interval "3600s" "printf '\\xEF\\x92\\xBC'")
-      (defpoll ram-icon :interval "3600s" "printf '\\xEE\\xBF\\x85'")
+      (defpoll cpu-icon :interval "3600s" "printf '${barGlyphs.cpu.printf}'")
+      (defpoll ram-icon :interval "3600s" "printf '${barGlyphs.ram.printf}'")
       (defpoll bat-icon :interval "3600s" "printf '\\xF3\\xB0\\x81\\xB9'")
       (defpoll power-icon :interval "3600s" "printf '\\xF3\\xB0\\x90\\xA5'")  ;; nf-md-power U+F0425
-      (defpoll net-down-icon :interval "3600s" "printf '\\xF3\\xB0\\x9B\\xB4'")  ;; nf-md-download_network U+F06F4
-      (defpoll net-up-icon   :interval "3600s" "printf '\\xF3\\xB0\\x9B\\xB6'")  ;; nf-md-upload_network U+F06F6
+      (defpoll net-down-icon :interval "3600s" "printf '${barGlyphs.netDown.printf}'")
+      (defpoll net-up-icon   :interval "3600s" "printf '${barGlyphs.netUp.printf}'")
 
       ;; Hardware state — one event-driven feed. `steelbore-beacon`
       ;; (pkgs/steelbore-beacon) blocks on three kernel event sources — the
