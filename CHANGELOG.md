@@ -447,6 +447,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Plasma no longer signs you out of browsers and apps.** KWallet was
+  answering for the system's password store on Plasma, so browsers and
+  Electron apps looked for their saved keys in the wrong place and showed
+  you signed out, even after the wallet was unlocked; signing in on Plasma
+  then signed you out on the other desktops. The login keyring now serves
+  every session, KWallet keeps serving KDE's own apps, and anything you
+  signed into on Plasma needs one more sign-in.
+
 - **Plasma's drop-down terminal drops down again.** Super+` opened it as
   an ordinary tiled window, half the screen wide: the Krohnkite tiling
   script stopped reading the setting that kept its hands off it. It now

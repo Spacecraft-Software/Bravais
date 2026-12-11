@@ -34,6 +34,9 @@
         "gtk"
       ];
       "org.freedesktop.impl.portal.FileChooser" = [ "kde" ];
+      # Sandboxed apps' secrets come from the login keyring, as in every
+      # other session, never from KWallet (constraint #61).
+      "org.freedesktop.impl.portal.Secret" = [ "gnome-keyring" ];
     };
 
     # Avoid askpass conflicts when multiple desktop modules are enabled.

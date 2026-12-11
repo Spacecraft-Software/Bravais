@@ -391,3 +391,34 @@ Orca registers its terminal CLI by running `~/Applications/orca.appimage --appim
 
 The fix is a drop-in, `PropagatesStopTo=graphical-session.target` on `cosmic-session.target` (`systemd.user.targets.cosmic-session` with `overrideStrategy = "asDropin"`, since the unit ships in the cosmic-session package). Diagnose a session that fails to start after another with `systemctl --user is-active graphical-session.target` from a TTY; `systemctl --user stop graphical-session.target` clears it by hand (it also ends whatever session owns it).
 
+### 61. On Plasma, KWallet must not serve the Secret Service, or every app's logins split by session
+
+Browsers and Electron apps encrypt their cookies and tokens with a "Safe
+Storage" key kept in the Secret Service (`org.freedesktop.secrets`). Bravais
+means that to be gnome-keyring in every session: the greetd password unlocks
+it (`modules/core/keyring.nix`), the Flatpak browsers are pointed at libsecret
+by their `XDG_CURRENT_DESKTOP=GNOME` override, and the Nix-built Electron apps
+by `steelbore.keyring.chromiumFlag`.
+
+Plasma 6 ships `ksecretd` (kwallet 6.32), KWallet's own Secret Service, and
+its session starts it before anything asks for gnome-keyring. On 2026-12-10
+the Plasma journal showed `gnome-keyring-daemon: another secret service is
+running`, and the default collection answering apps was `"kdewallet"`. Every
+app found no key of its own there, made a new one in KWallet
+(`kdewallet.kwl` rewritten that morning) and could no longer read what it had
+stored under the old key: signed out on Plasma, even with the wallet
+unlocked at login, and signed out again on Niri, GNOME, COSMIC or LeftWM
+after anything was signed into on Plasma. KDE's portal config also routed
+sandboxed apps' Secret portal requests to KWallet (`kde-portals.conf`:
+`Secret=kwallet`).
+
+The fix keeps KWallet for KDE's own clients but switches off its Secret
+Service API (`kwalletrc`: `[org.freedesktop.secrets] apiEnabled=false`, the
+key `ksecretd` reads; `users/mj/desktop-theme.nix`) and routes the KDE
+portal's `Secret` interface to `gnome-keyring` (`modules/desktops/plasma.nix`),
+as the Niri, LeftWM and Margo configs already do. Check it after a Plasma
+login: `busctl --user status org.freedesktop.secrets` must name
+`gnome-keyring-daemon`, and the `Label` of
+`/org/freedesktop/secrets/aliases/default` must not be `kdewallet`. Logins
+made on Plasma while KWallet served were encrypted with KWallet's keys and
+need signing into once more.
