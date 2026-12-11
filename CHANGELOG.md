@@ -11,6 +11,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **`preflight --resume`, and a rebuild that waits for you only at the
+  end.** Preflight now builds the system as you, then asks for the
+  password once more right before the switch, which takes minutes. A
+  prompt nobody answers no longer prompts twice and ends as a failed
+  rebuild: the run stops with exit 4, keeps the built system safe from
+  garbage collection, and `preflight --resume` switches it and commits the
+  bumps the stopped run made. Before committing, Preflight also reloads the
+  signing key when a switch has emptied the agent.
+
 - **The eww bars' clock opens Calinator, and the network rate opens
   rustnet.** On Niri, Margo and LeftWM, clicking the date and time opens
   Calinator, a terminal calendar that syncs with Google, Outlook, iCloud
