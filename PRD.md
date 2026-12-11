@@ -2203,12 +2203,11 @@ warning; refuses uncommitted changes the incoming commits also touch, a
 local-only branch or diverged history; a branch deleted
 upstream falls back to `main`; `--branch <name>` switches to a PR branch,
 `--no-sync` builds the tree as it is), bump every flake input (authenticated with
-the `gh` token, never stored), garbage-collect keeping a week of generations,
-vacuum the journal, build the system as the user (`nix build`, rooted at
+the `gh` token, never stored), build the system as the user (`nix build --keep-going`, download-only failures retried up to three times, rooted at
 `~/.local/state/preflight-system`), ask for authorization once more, then
 `nixos-rebuild switch --store-path` on exactly that build (an unanswered prompt
 stops the run with exit 4; `preflight --resume` finishes it), and — only
-after a successful switch — mirror the tree into `/etc/nixos` and start the
+after a successful switch — keep the system's downloaded sources as GC roots, garbage-collect keeping a week of generations and vacuum the journal (before the build instead only when `/nix` is low), mirror the tree into `/etc/nixos` and start the
 Flatpak update **detached**, because a full Flatpak refresh can take hours and
 must never block the switch. At a terminal the run then follows it with a live
 progress bar parsed from its log (Ctrl-C stops the watching, not the update;

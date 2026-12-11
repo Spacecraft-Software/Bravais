@@ -17,6 +17,7 @@ thirteen Artcraft Flatpak bundles are pinned the same way in one file,
 nu pkgs/update-vendored.nu              # bump all + nix build each
 nu pkgs/update-vendored.nu --check      # report only, change nothing
 nu pkgs/update-vendored.nu ollama       # single package
+nu pkgs/update-vendored.nu --keep-failed ollama  # keep a failed bump to fix by hand
 ```
 
 - **Failures are isolated per package** (fixed 2026-08-04). A build failure yields
@@ -24,9 +25,12 @@ nu pkgs/update-vendored.nu ollama       # single package
   re-listed in a summary block after the table. Before that fix, `nix build`
   raising propagated out of the `each` in `main`, so the first broken package
   silently skipped every package after it -- the run merely *looked* finished.
-- **A failed build leaves the version/hash rewrite in place on purpose.** The bump
-  is nearly always correct and the *packaging* is what needs fixing, so the
-  modified file is the starting point. Check `git diff`.
+- **A failed build reverts the rewrite** (since 2026-12-11): the pin stays where
+  it was and the table says `build failed (reverted)`. Left in place, a broken
+  bump was built again by the system rebuild that `preflight --update-vendored`
+  runs next, which failed hours later (grok-build 3.34.8). To fix the packaging,
+  run the one package with `--keep-failed`: the version/hash rewrite then stays,
+  as the starting point (`build failed`); check `git diff`.
 - The script exits **zero** even on failure, because `rebuild`'s monthly `--check`
   nag depends on it. Change that only if it is ever wired into CI.
 - `up-github` takes optional `tag_pattern` / `strip_suffix` params for repos whose

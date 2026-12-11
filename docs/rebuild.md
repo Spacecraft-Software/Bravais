@@ -23,6 +23,39 @@ authentication uses `sudo -n -v`, `doas -n true` or
 `run0 --no-ask-password true`, failing promptly if authorization is needed.
 Preflight reports an authentication refusal with exit 4 before maintenance.
 
+**Resilient builds (`preflight` only, 2026-12-11).** A run failed after two
+hours on 2026-12-11 for three reasons, each now handled:
+
+- *One download killed the build.* The system build runs with
+  `--keep-going`. When it fails, Preflight asks Nix what is still missing
+  (`nix build --dry-run`) and finds the derivations that actually failed
+  (missing ones whose own inputs are all present). If every one of them is a
+  fixed-output derivation (a download) and none failed on a hash mismatch,
+  the build is retried up to three times, 30, 60 and 120 s apart; finished
+  outputs stay in the store, so a retry re-runs only what is missing. Retries
+  used up end in `DOWNLOADS_FAILED` (exit 1, hint `preflight --no-update`),
+  not `REBUILD_FAILED`. nixpkgs' cargo vendoring gives each crate a
+  10-second read timeout and abandons the whole bundle on one stall, which is
+  what failed that day.
+- *Garbage collection deleted the downloads the build needed.* It ran before
+  the build, and a crate bundle fetched by a test build hours earlier was
+  gone. Garbage collection and the journal vacuum now run after a successful
+  switch, and before the build only when `/nix` is low (the same threshold as
+  the automatic reclaim). After a switch that did not complete they are
+  skipped, so the downloads are there for the next attempt.
+- *Downloads never stayed.* After each successful switch, the `keep-sources`
+  step registers the system's fixed-output inputs that are on disk (crate
+  bundles, `.deb`s, tarballs, npm dependencies; never compilers or build
+  products, unlike `keep-outputs`) as GC roots in
+  `~/.local/state/preflight-sources/`, replacing the previous set, and
+  reports how much it keeps (about 1 GB). An unchanged input is never fetched
+  again.
+
+`pkgs/update-vendored.nu` now reverts a bump whose test build fails
+(`build failed (reverted)`), so a known-broken pin no longer reaches the
+switch; `--keep-failed` keeps it to fix by hand. The two deprecated scripts
+keep the old order and behaviour.
+
 **Build, then authorize the switch (`preflight` only, 2026-12-11).** The
 startup password covers the early privileged steps (garbage collection,
 journal vacuum), but the updates after them can outlast any credential cache:

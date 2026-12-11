@@ -29,6 +29,7 @@
 # Usage (any directory inside the repo):
 #   nu pkgs/update-vendored.nu              # bump all + nix build each
 #   nu pkgs/update-vendored.nu --check      # report only, change nothing
+#   nu pkgs/update-vendored.nu --keep-failed  # leave a bump whose build fails
 #   nu pkgs/update-vendored.nu ollama       # single package
 #
 # Rewrites are textual and idempotent — review with `git diff`, commit like
@@ -99,6 +100,23 @@ def extract [file: path, pattern: string] {
   open --raw $file | parse -r $pattern | get 0.x
 }
 
+# Whether a bump whose build fails stays in the tree (`--keep-failed`, for
+# fixing its packaging by hand) or is reverted (the default). Set once in main.
+def keep-failed []: nothing -> bool {
+  $env.STEELBORE_KEEP_FAILED? | default false
+}
+
+# Put a pin file back as it was before this run touched it, unless
+# --keep-failed asked to keep the broken bump. Returns the table's action.
+def undo-failed [file: path, original: string]: nothing -> string {
+  if (keep-failed) {
+    "build failed"
+  } else {
+    $original | save -f $file
+    "build failed (reverted)"
+  }
+}
+
 # Apply exact from→to replacements; refuse to write if a pattern is missing.
 def rewrite [file: path, pairs: list] {
   mut text = (open --raw $file)
@@ -123,6 +141,7 @@ def update-one [
   if $check {
     return {package: $pkg, current: $current, latest: $latest, action: "update available"}
   }
+  let original = (open --raw $file)
   rewrite $file (do $pairs)
   if $attr != null {
     print $"building .#($attr) …"
@@ -132,17 +151,21 @@ def update-one [
     # when claude-desktop 1.24012.11 renamed its .desktop entry and the other
     # six were never attempted. Record the failure and carry on.
     #
-    # The rewrite above has already landed at this point, and it is left in
-    # place deliberately: the version/hash bump is nearly always correct and
-    # the *packaging* is what needs fixing, so the modified file is the
-    # starting point for that fix. `build failed` in the table means "file
-    # modified, needs work" — check `git diff`.
+    # The rewrite above has already landed at this point. By default it is
+    # reverted: left in place, a broken bump is built again by the system
+    # rebuild that follows (preflight --update-vendored), which then fails
+    # hours later on a package that was known to be broken (2026-12-11,
+    # grok-build 3.34.8). `build failed (reverted)` keeps the pin where it
+    # was and names the package. --keep-failed leaves the rewrite in place
+    # instead, as the starting point for fixing the packaging by hand:
+    # `build failed` then means "file modified, needs work" — see `git diff`.
     let t0 = (date now)
     let built = (try { nix build --no-link $".#($attr)"; true } catch { false })
     let took = ((date now) - $t0 | format duration sec)
     if not $built {
-      print $"[WARN] failed .#($attr) \(($took)\)"
-      return {package: $pkg, current: $current, latest: $latest, action: "build failed"}
+      let action = (undo-failed $file $original)
+      print $"[WARN] failed .#($attr) \(($took)\); ($action)"
+      return {package: $pkg, current: $current, latest: $latest, action: $action}
     }
     print $"[OK] built .#($attr) -> ($latest) \(($took)\)"
   }
@@ -275,6 +298,8 @@ def up-obscura [check: bool] {
   let repo = "h4ckf0r0day/obscura"
   let cur = (extract $file 'version = "(?<x>[^"]+)"')
   let latest = (github-latest $repo)
+  # Both phases rewrite the file; a failure after either puts it back.
+  let original = (open --raw $file)
 
   # No build attr on this call: cargoHash is still the PREVIOUS release's at
   # this point, so a build here would fail on that rather than on anything real.
@@ -300,23 +325,26 @@ def up-obscura [check: bool] {
   let probe = (do { nix build --no-link ".#obscura" } | complete)
   let got = ($"($probe.stdout)($probe.stderr)" | parse -r 'got:\s+(?<x>sha256-[A-Za-z0-9+/=]+)')
   if ($got | is-empty) {
-    return {
-      package: "obscura", current: $cur, latest: $latest
-      action: "error: no cargoHash reported — cargoHash left poisoned, see `git diff`"
+    let action = if (keep-failed) {
+      "error: no cargoHash reported — cargoHash left poisoned, see `git diff`"
+    } else {
+      $original | save -f $file
+      "error: no cargoHash reported (reverted)"
     }
+    return {package: "obscura", current: $cur, latest: $latest, action: $action}
   }
   rewrite $file [{from: $fake, to: ($got | get 0.x)}]
 
   # Now a real build, on the same terms as every other package: a failure
-  # leaves the rewrite in place because the bump is nearly always right and
-  # the packaging is what needs work.
+  # reverts the file unless --keep-failed (see update-one).
   print "building .#obscura …"
   let t0 = (date now)
   let built = (try { nix build --no-link ".#obscura"; true } catch { false })
   let took = ((date now) - $t0 | format duration sec)
   if not $built {
-    print $"[WARN] failed .#obscura \(($took)\)"
-    return {package: "obscura", current: $cur, latest: $latest, action: "build failed"}
+    let action = (undo-failed $file $original)
+    print $"[WARN] failed .#obscura \(($took)\); ($action)"
+    return {package: "obscura", current: $cur, latest: $latest, action: $action}
   }
   print $"[OK] built .#obscura -> ($latest) \(($took)\)"
   {package: "obscura", current: $cur, latest: $latest, action: "updated"}
@@ -493,8 +521,13 @@ def up-artcraft [check: bool] {
   {package: "artcraft" current: $current latest: $moved action: "updated"}
 }
 
-def main [package?: string, --check] {
+def main [
+  package?: string
+  --check        # report only, change nothing
+  --keep-failed  # leave a bump whose build fails in the tree, to fix by hand
+] {
   cd (git rev-parse --show-toplevel | str trim)
+  $env.STEELBORE_KEEP_FAILED = $keep_failed
   let known = [
     "claude-desktop" "chrome-remote-desktop" "ollama"
     "goose-desktop" "opencode-desktop" "github-copilot-app"
@@ -558,14 +591,18 @@ def main [package?: string, --check] {
 
   # Surface problems after the table rather than leaving them to be spotted in
   # a column — a bad row is easy to miss in an eight-row summary.
-  let failed = ($results | where {|r| $r.action == "build failed" or ($r.action | str starts-with "error:") })
+  let failed = ($results | where {|r| ($r.action | str starts-with "build failed") or ($r.action | str starts-with "error:") })
   if not ($failed | is-empty) {
     print ""
     print $"($failed | length) of ($results | length) package\(s\) need attention:"
     for f in $failed {
       print $"  ($f.package): ($f.action)"
     }
-    print "Files may already carry the new version/hash — review with `git diff`."
+    if $keep_failed {
+      print "Files may already carry the new version/hash — review with `git diff`."
+    } else {
+      print "Failed bumps were reverted; re-run with --keep-failed to work on one."
+    }
   }
   $results
 }
