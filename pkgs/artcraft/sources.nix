@@ -15,8 +15,8 @@
     hash = "sha256-MzpQx93/DY23bQwO8rkAHaH6IpbzqOHtHSfwLEDWE8A=";
   };
   photocraft = {
-    version = "0.24.4";
-    hash = "sha256-xaTSWEZUOeE2mZEKCwHpFekeu7hsl3pXmIYf/58zoho=";
+    version = "0.24.6";
+    hash = "sha256-ZkpD/1r1rguJdk+n2U5nULEpcJAZRvvP4TFTGZj1GY0=";
   };
   vectorcraft = {
     version = "0.25.3";

@@ -2,7 +2,7 @@
 # Steelbore Bravais — Grok Build, the AI code editor formerly Cursor (official .deb, repackaged)
 #
 # From 3.33 Cursor ships under the name Grok Build: the menu entry reads
-# "Grok Build", the Electron binary is `grokbuild` and the command is
+# "Grok Build", the command is
 # `grok-build`. The package, its install directory (/usr/share/cursor), the
 # `cursor` command, the icon (co.anysphere.cursor), the settings in
 # ~/.config/Cursor and the extensions in ~/.cursor are unchanged, so an
@@ -81,10 +81,10 @@
 }:
 
 let
-  version = "3.33.38";
+  version = "3.34.8";
   # The download path carries the build's commit, which the version does not
   # determine, so the updater rewrites it alongside version and hash.
-  commit = "a8bfc87b85413db79ee7568771c0de26b85f5150";
+  commit = "c46d33c724e6701d300a14fedf90b9b3af416377";
 
   libs = [
     alsa-lib
@@ -149,7 +149,7 @@ let
 
     src = fetchurl {
       url = "https://downloads.cursor.com/production/${commit}/linux/x64/deb/amd64/deb/cursor_${version}_amd64.deb";
-      hash = "sha256-4DO0Nem36J+3K62jERIWbSxyNrq1/wAMQv8Aa3uCiyM=";
+      hash = "sha256-Du/NgYOjPnZfTapGBIC3GzEkkyY1mQt36ts3kpAND8I=";
     };
 
     nativeBuildInputs = [
@@ -220,12 +220,19 @@ let
         }" \
         --add-flags "\''${NIXOS_OZONE_WL:+\''${WAYLAND_DISPLAY:+--ozone-platform-hint=auto --enable-features=WaylandWindowDecorations}}"
 
-      # Exec points at /usr/share/cursor/grokbuild, which exists only on a
-      # Debian install. Use the bare command so the PATH copy wins — that is
-      # the keyring-flag wrapper modules/packages/editors.nix puts around it.
-      substituteInPlace $out/share/applications/cursor.desktop \
-        $out/share/applications/cursor-url-handler.desktop \
-        --replace-fail "/usr/share/cursor/grokbuild" "grok-build"
+      # Exec points at the Electron binary under /usr/share/cursor, which
+      # exists only on a Debian install. Use the bare command so the PATH copy
+      # wins — that is the keyring-flag wrapper modules/packages/editors.nix
+      # puts around it. The binary's name is matched loosely: 3.33 shipped
+      # `grokbuild`, 3.34 is back to `cursor` (constraint #16). Any
+      # /usr/share path left over fails the build rather than a dead entry.
+      for entry in $out/share/applications/*.desktop; do
+        sed -E -i 's#^((Try)?Exec=)/usr/share/cursor/[^ ]+#\1grok-build#' "$entry"
+      done
+      if grep -l '/usr/share/cursor' $out/share/applications/*.desktop; then
+        echo "grok-build: a desktop entry still names /usr/share/cursor" >&2
+        exit 1
+      fi
     '';
   };
 in

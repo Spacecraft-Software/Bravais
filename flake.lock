@@ -74,11 +74,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796854519,
-        "narHash": "sha256-xjyOdjOvzqpUE1PyivkYAqkGx8i/xjKJ6BqOS+gJpTo=",
+        "lastModified": 1796905883,
+        "narHash": "sha256-t+LD23/Al2rIpdzi037yW1qXdtitiQvjoiQ+XeRH12w=",
         "owner": "smanookian",
         "repo": "calinator",
-        "rev": "359f90c547477d4fb5e7395deb8db28206f3dfe6",
+        "rev": "5d28b610cb45523decbd45dc5ffc2525f3963d71",
         "type": "github"
       },
       "original": {
@@ -453,11 +453,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796717277,
-        "narHash": "sha256-HipF4ErPHbTlGeVJsOvVunLwQRC0lfJjZukERAuoBfQ=",
+        "lastModified": 1796957834,
+        "narHash": "sha256-QHvttfm8QvXyOJvgY4w0VwU9JbbOvRK9agHPnvP57O0=",
         "owner": "Spacecraft-Software",
         "repo": "Pathfinder",
-        "rev": "82535cee41c1a0abc73a90b3e9744f8b532f9dd2",
+        "rev": "938a734077aecab891f48212ad58f619c2e53180",
         "type": "github"
       },
       "original": {

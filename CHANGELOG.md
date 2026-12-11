@@ -237,6 +237,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Dependencies bumped (2026-12-11).** Flake inputs `calinator` and
+  `pathfinder`. Vendored pins: Artcraft's bundles, Claude Desktop, Codex
+  Desktop, Goose Desktop, Grok Build and Obscura. Grok Build's menu entries
+  now launch it whatever its Electron binary is called: the new release
+  went back from `grokbuild` to `cursor`, which broke the old rewrite.
+
 - **The "STEELBORE OS" banner is set in Black Ops One on every bar.** The
   stencil typeface now draws the banner on Plasma, GNOME, COSMIC and the
   Niri, Margo and LeftWM bars; every other font is unchanged. On Plasma the
