@@ -24,12 +24,30 @@
 
 let
   clip = import ../../lib/clipboard-history.nix;
+  # The Wayland build, its menu entry kept out of LeftWM: that GUI has no X11
+  # backend, so launched from rofi there it would fail without a word. rofi
+  # and the desktops' menus honour NotShowIn/OnlyShowIn against
+  # XDG_CURRENT_DESKTOP, which is `leftwm` in that session.
+  waylandPkg = pkgs.symlinkJoin {
+    name = "ringboard-wayland-menu";
+    paths = [ pkgs.ringboard-wayland ];
+    postBuild = ''
+      entry=$out/share/applications/ringboard-egui.desktop
+      rm "$entry"
+      sed '/^StartupWMClass=/a NotShowIn=leftwm;' \
+        ${pkgs.ringboard-wayland}/share/applications/ringboard-egui.desktop > "$entry"
+    '';
+  };
   # From the X11 build, only what the Wayland build lacks, so the two never
-  # offer the same command.
+  # offer the same command, and a menu entry for its GUI shown only in LeftWM.
   x11Parts = pkgs.runCommand "ringboard-x11-parts" { } ''
-    mkdir -p $out/bin
+    mkdir -p $out/bin $out/share/applications
     ln -s ${pkgs.ringboard}/bin/${clip.x11Watcher} $out/bin/${clip.x11Watcher}
     ln -s ${pkgs.ringboard}/bin/ringboard-egui $out/bin/${clip.x11Gui}
+    sed -e "s|^Exec=.*|Exec=$out/bin/${clip.x11Gui} toggle|" \
+      -e '/^StartupWMClass=/a OnlyShowIn=leftwm;' \
+      ${pkgs.ringboard}/share/applications/ringboard-egui.desktop \
+      > $out/share/applications/${clip.x11Gui}.desktop
   '';
 in
 {
@@ -42,7 +60,7 @@ in
       )
       {
         environment.systemPackages = [
-          pkgs.ringboard-wayland # Rust — clipboard history: server, Wayland watcher, egui GUI, TUI, CLI
+          waylandPkg # Rust — clipboard history: server, Wayland watcher, egui GUI, TUI, CLI
           x11Parts # Rust — Ringboard's X11 watcher and GUI, for LeftWM
         ];
 
