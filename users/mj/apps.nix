@@ -444,6 +444,61 @@ let
     exit 1
   '';
 
+  # Orca's settings call the CLI registered only when `installed` points at
+  # <cache>/<namespace>/<generation>/resources/bin/orca-ide, the folder its
+  # own extraction would have used (Zme in Orca 1.4.304's backend; read
+  # 2026-12-11). Both names are the first 24 hex digits of a SHA-256:
+  #   namespace  "generation-lease-v1\0<AppImage path>"
+  #   generation "<dev>\0<ino>\0<size>\0<mtimeMs>" of that file's stat
+  # mtimeMs is a JavaScript number, so Node computes it the way Orca does.
+  # <cache> is $XDG_CACHE_HOME/orca/appimage, as in Orca.
+  orcaGeneration = pkgs.writeText "orca-generation.js" ''
+    const fs = require("fs"), crypto = require("crypto");
+    const p = process.argv[2];
+    const h = (s) => crypto.createHash("sha256").update(s).digest("hex").slice(0, 24);
+    const st = fs.statSync(p);
+    console.log(h(`generation-lease-v1\0''${p}`) + "/" + h(`''${st.dev}\0''${st.ino}\0''${st.size}\0''${st.mtimeMs}`));
+  '';
+
+  # Make that folder a link to appimage-run's extraction and point
+  # `installed` through it. A real folder there is Orca's own extraction and
+  # is left alone; so is an `installed` that works and points anywhere but
+  # appimage-run's cache or one of these links.
+  orcaCliLink = pkgs.writeShellScript "orca-cli-link" ''
+    set -eu
+    ln=${pkgs.coreutils}/bin/ln
+    readlink=${pkgs.coreutils}/bin/readlink
+    appimage=$(${pkgs.coreutils}/bin/realpath "$HOME/Applications/orca.appimage" 2>/dev/null) || exit 0
+    cache="''${XDG_CACHE_HOME:-$HOME/.cache}/orca/appimage"
+    [ -d "$cache/launcher" ] || exit 0
+    payload=$(${orcaPayload}) || exit 0
+    rel=$(${pkgs.nodejs}/bin/node ${orcaGeneration} "$appimage")
+    root="$cache/$rel"
+    if [ -d "$root" ] && [ ! -L "$root" ]; then
+      exit 0
+    fi
+    ${pkgs.coreutils}/bin/mkdir -p "''${root%/*}"
+    $ln -sfn "''${payload%/resources/bin/orca-ide}" "$root"
+    # Links left by earlier generations of the same file.
+    for old in "''${root%/*}"/*; do
+      if [ -L "$old" ] && [ "$old" != "$root" ]; then
+        ${pkgs.coreutils}/bin/rm "$old"
+      fi
+    done
+    installed="$cache/launcher/installed"
+    current=$($readlink "$installed" || true)
+    case "$current" in
+      "" | "''${XDG_CACHE_HOME:-$HOME/.cache}/appimage-run"/* | "$cache"/*) ;;
+      *) [ -x "$installed" ] && exit 0 ;;
+    esac
+    case "$current" in
+      "$cache"/*/*/resources/bin/orca-ide)
+        r=''${current%/resources/bin/orca-ide}
+        if [ -d "$r" ] && [ ! -L "$r" ] && [ -x "$installed" ]; then exit 0; fi ;;
+    esac
+    $ln -sfn "$root/resources/bin/orca-ide" "$installed"
+  '';
+
   # `orca-ide` for terminals, ahead of the stub in ~/.local/bin on PATH.
   orcaIde = pkgs.writeShellScriptBin "orca-ide" ''
     if target=$(${orcaPayload}); then
@@ -463,25 +518,29 @@ in
   # properly is never fought. See constraint #58.
   home.packages = [ orcaIde ];
 
-  # Only a missing or broken `installed`, or one this step made (it points
-  # into appimage-run's cache, maybe at an older payload), is re-pointed.
-  # One that works and points anywhere else is Orca's own registration.
+  # Run at every activation, and again whenever Orca updates itself: a new
+  # AppImage file changes the generation name, and appimage-run unpacks the
+  # new payload on the next launch. The path unit sees both: the file being
+  # replaced, and appimage-run's final `chmod` of a finished unpack.
   home.activation.orcaLauncherInstalled = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-    launcher_dir="$HOME/.cache/orca/appimage/launcher"
-    installed="$launcher_dir/installed"
-    appimage_cache="''${XDG_CACHE_HOME:-$HOME/.cache}/appimage-run"
-    if [ -d "$launcher_dir" ] && target=$(${orcaPayload}); then
-      if [ ! -e "$installed" ]; then
-        run ${pkgs.coreutils}/bin/ln -sfn "$target" "$installed"
-      else
-        case "$(${pkgs.coreutils}/bin/readlink "$installed" || true)" in
-          "$appimage_cache"/*)
-            run ${pkgs.coreutils}/bin/ln -sfn "$target" "$installed" ;;
-        esac
-      fi
-    fi
-    unset launcher_dir installed appimage_cache target
+    run ${orcaCliLink}
   '';
+
+  systemd.user.services.orca-cli-link = {
+    Unit.Description = "Point Orca's CLI registration at the appimage-run payload";
+    Service = {
+      Type = "oneshot";
+      ExecStart = "${orcaCliLink}";
+    };
+  };
+  systemd.user.paths.orca-cli-link = {
+    Unit.Description = "Watch the Orca AppImage and appimage-run's cache";
+    Path.PathChanged = [
+      "%h/Applications/orca.appimage"
+      "%h/.cache/appimage-run"
+    ];
+    Install.WantedBy = [ "paths.target" ];
+  };
 
   # ═══════════════════════════════════════════════════════════════════════════
   # ORCA — re-install the three Orca skills after Orca prunes them

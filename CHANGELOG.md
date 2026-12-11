@@ -504,6 +504,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Orca shows `orca-ide` as registered for other terminals.** Orca could
+  never register its command-line tool itself here (it cannot unpack its
+  AppImage under NixOS's AppImage runner), so Bravais linked it by hand, and
+  Orca's settings kept calling that link stale. The link now sits exactly
+  where Orca's own registration would put it, and is renewed by itself
+  after Orca updates.
+
 - **Bitwarden unlocks with your fingerprint in Chrome, Edge, Brave, Opera
   and BrowserOS.** The browser extension's "Unlock with biometrics" goes
   through the Bitwarden desktop app, and in the Flatpak browsers the small
