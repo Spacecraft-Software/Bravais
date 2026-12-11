@@ -237,6 +237,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The vendored-binary updater is written in Rust.** `nix run
+  .#update-vendored -- [--check] [--keep-failed] [package]` replaces
+  `nu pkgs/update-vendored.nu`, with the same thirteen packages and
+  behaviour, plus `--json` output; `preflight --update-vendored` runs it
+  and hands it your GitHub token, so a full run no longer leans on the
+  anonymous API limit.
+
 - **A rebuild survives a flaky download.** Preflight's system build keeps
   going past a failure, and when the only failures are downloads it retries
   them, up to three times. Garbage collection now runs after a successful

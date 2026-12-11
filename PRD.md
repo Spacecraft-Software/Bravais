@@ -46,7 +46,7 @@ One reference machine today: a ThinkPad T490s-class laptop (Intel i7-8665U, Whis
 - **Change a default app** — `app set <role> <slug>` rewrites `default-apps.nix` (§2.6, §16.3);
   `app now <role> <slug>` switches it live until the next rebuild, as `theme now` does.
 - **Sync agent skills** — `skills-sync` moves the skill pointer ahead of a rebuild; follow with `nu pkgs/sync-skills.nu` (§16.2).
-- **Bump vendored binaries** — `nu pkgs/update-vendored.nu` or `preflight --update-vendored`; never by hand (§16.4).
+- **Bump vendored binaries** — `nix run .#update-vendored --` or `preflight --update-vendored`; never by hand (§16.4).
 - **Update the AI tools installed outside Nix** — `preflight --update-ai-tools` runs each one's own updater (`claude update`, `opencode upgrade`, …); `--full-update` includes it (§16.1).
 - **Update AppImages** — every `preflight` run asks Gear Lever which AppImages have updates; `preflight --update-appimages` applies them, `preflight appimage status` only reports; `--full-update` includes it (§16.1).
 - **Add a package** — the matching `modules/packages/*.nix`, Rust preferred, with a language comment; then update this PRD's inventory and `TODO.md` (§11).
@@ -84,7 +84,7 @@ This PRD states requirements and the design decisions behind them, with enough "
 | Terminals (§10) | Implemented | `lib/terminal-theme.nix`; per-terminal palette check partial (TODO Phase 10) |
 | Security: sudo-rs, keyring, fingerprint (§5.5, §5.6, §6.1) | Implemented | fingerprint verified by hand; sudo-rs check open (TODO Phase 10) |
 | Containers: Podman, AppImage (§12.1, §12.4) | Implemented | `docker` alias and AppImage binfmt checks open (TODO Phase 10) |
-| Vendored upstream binaries (§16.4) | Implemented | `pkgs/update-vendored.nu` |
+| Vendored upstream binaries (§16.4) | Implemented | `pkgs/update-vendored` |
 | Steelbore OS identity (§4.6) | Implemented | switched on the reference machine 2026-10-11: os-release, lsb-release, `hostnamectl`, the boot-entry titles, the TTY greeting and KDE Info Center verified. Open: the rollback drill and the per-desktop About pages (PLAN.md P-010, P-020) |
 | `steelbore-version` / `nixos-version` alias (§4.6) | Implemented | built and checked against upstream's output 2026-10-11; not yet switched in (PLAN.md P-034) |
 | Boot splash and startup sound (§5.2) | Implemented | Fairing by default since 2026-10-21, Plymouth selectable (`steelbore.boot.splash.provider`); not yet seen on a real boot (TODO Phase 10) |
@@ -152,7 +152,7 @@ bravais/
 |   +-- steelbore-ksplash/         # Plasma splash (Look-and-Feel package) playing steelbore-plymouth's frames
 |   +-- steelbore-branding/        # Steelbore OS emblem + wordmark as hicolor/pixmaps icons (§4.6)
 |   +-- <vendored>/                # Version+hash-pinned upstream binaries (docs/vendored-binaries.md)
-|   +-- update-vendored.nu, sync-skills.nu   # vendored bumper; .github/skills/ regenerator
+|   +-- update-vendored, sync-skills.nu   # vendored bumper; .github/skills/ regenerator
 +-- assets/boot/                   # Boot media (CC-BY-SA-4.0): splash.mp4, shutdown.mp4, startup-sound.mp3 (§5.2)
 +-- bravais-mcp/                   # Source of the Rust MCP server built by pkgs/bravais-mcp/
 +-- flakes/rapg/                   # Wrapper flake for rapg (upstream ships none)
@@ -1424,7 +1424,7 @@ exceptions (VSCodium, §11.2; Ptyxis, §10.1).
 - **BrowserOS** (Chromium/AppImage) — agentic browser shipped upstream only as an x64
   AppImage; packaged inline with `appimageTools.wrapType2` (pinned `fetchurl` + SRI hash)
   so it runs reproducibly from the Nix store rather than as a loose AppImage. Bumped only by
-  `nu pkgs/update-vendored.nu browseros` (pins: `browserosVersion` and `browserosTag` in the
+  `nix run .#update-vendored -- browseros` (pins: `browserosVersion` and `browserosTag` in the
   module). Since 2026-10 upstream ships it as "BrowserOS neo" under `browserclaw/v…` tags,
   and a tag can carry a newer maintenance build than its name, so both are pinned
 - **Tor Browser** (`unstablePkgs.tor-browser`) — nixpkgs, as it repacks the Tor Project's
@@ -1587,7 +1587,7 @@ because they drifted apart while split. `hosts/common.nix` enables it with
 
 - **Package:** the upstream static binary, vendored in `pkgs/adguardvpn-cli/` (not in
   nixpkgs; unfree). Its own `update` cannot write to the store — bump it with
-  `nu pkgs/update-vendored.nu adguardvpn-cli`.
+  `nix run .#update-vendored -- adguardvpn-cli`.
 - **Routing mode** (CONSTRAINTS.md #19, #37): `AUTO` rewrites `/etc/resolv.conf` and displaces
   systemd-resolved's DoT + DNSSEC; `NONE` installs no routes, so the tunnel reports
   "connected" while carrying nothing; **`SCRIPT` is the mode this system uses** — the client
@@ -1680,7 +1680,7 @@ Fetched from the publisher's history page over **HTTP only** — the site refuse
 integrity comes from the pinned hash, so do not "fix" the scheme. The bundled `readme.txt`
 grants redistribution but forbids modification (`unfreeRedistributable`), so all 29 files
 are installed unmodified — the condition the grant is attached to. Not in
-`update-vendored.nu`: frozen since the 1990s, no release feed (`docs/vendored-binaries.md`).
+`update-vendored`: frozen since the 1990s, no release feed (`docs/vendored-binaries.md`).
 
 ### 11.7 Productivity (`modules/packages/productivity.nix`)
 
@@ -1741,7 +1741,7 @@ their own modules.
   those of the other out-of-band AI CLIs (§16.1). `unstablePkgs.claude-code` stays commented out as the
   re-enable path.
 - **Code review:** `coderabbit-cli` (unfree, prebuilt; `pkgs/coderabbit-cli/`, bumped by
-  `nu pkgs/update-vendored.nu coderabbit-cli`) reviews local changes before a PR; the
+  `nix run .#update-vendored -- coderabbit-cli`) reviews local changes before a PR; the
   CodeRabbit GitHub app reviews the PR, configured by `.coderabbit.yaml`.
 - **Delegation to OpenCode Go:** `users/mj/ai-delegation.nix` renders one Claude Code
   subagent per model in `lib/opencode-go.nix` (`~/.claude/agents/oc-*.md`), plus two read-only
@@ -1774,10 +1774,10 @@ committed **and pushed** before `nix flake update <input>` sees it (§3.1).
   `obscura-worker` (spawned by `scrape`), built with `render` + `stealth`. Source-built
   because the nixpkgs release predates the render crate (CONSTRAINTS.md #24); system-wide
   because its MCP server resolves by bare name (#23). Bump with
-  `nu pkgs/update-vendored.nu obscura`.
+  `nix run .#update-vendored -- obscura`.
 
 **GUI (vendored `.deb` repackages — pins live in each `pkgs/<name>/package.nix`; all but
-`grok-bot` bump via `nu pkgs/update-vendored.nu <name>`, see `docs/vendored-binaries.md`):**
+`grok-bot` bump via `nix run .#update-vendored -- <name>`, see `docs/vendored-binaries.md`):**
 
 - `claude-desktop` — official Anthropic Linux beta (autoPatchelf + Wayland/MCP wrapper;
   unfree; not in nixpkgs); the Linux app does not self-update.
@@ -1846,7 +1846,7 @@ Managed declaratively through nix-flatpak (`services.flatpak.packages`).
 | Terminals           | app.devsuite.Ptyxis (alongside the nixpkgs host install, §10.1; themed via shared host dconf) |
 | Productivity        | io.github.Qalculate (org.kde.yakuake removed — nixpkgs `kdePackages.yakuake`) |
 | AI                  | com.jeffser.Alpaca (GTK4 Ollama client — CONSTRAINTS.md #18) |
-| Creative (Artcraft) | ai.storyteller.{wordcraft, photocraft, vectorcraft, filmcraft, lightcraft, pdfcraft, effectcraft, designcraft, figcraft, soundcraft, deckcraft, cadcraft, gridcraft} — storytold's GitHub-release `.flatpak` **bundles**, not a remote: fetched at the pins in `pkgs/artcraft/sources.nix` and installed with nix-flatpak's `bundle`. The weekly update timer cannot reach them; `pkgs/update-vendored.nu artcraft` bumps them (§16.4). The Artcraft Launcher is excluded — it installs apps itself, outside nix-flatpak |
+| Creative (Artcraft) | ai.storyteller.{wordcraft, photocraft, vectorcraft, filmcraft, lightcraft, pdfcraft, effectcraft, designcraft, figcraft, soundcraft, deckcraft, cadcraft, gridcraft} — storytold's GitHub-release `.flatpak` **bundles**, not a remote: fetched at the pins in `pkgs/artcraft/sources.nix` and installed with nix-flatpak's `bundle`. The weekly update timer cannot reach them; `pkgs/update-vendored artcraft` bumps them (§16.4). The Artcraft Launcher is excluded — it installs apps itself, outside nix-flatpak |
 | Gaming              | **io.github.lavenderdotpet.LibreQuake** and **io.github.jotd666.gods-deluxe** active — in neither channel, so Flatpak is the fallback, not a preference. Parked: com.heroicgameslauncher.hgl, com.usebottles.bottles, com.valvesoftware.Steam (never alongside `programs.steam`), info.beyondallreason.bar, net.openra.OpenRA, net.wz2100.wz2100, org.libretro.RetroArch, org.openttd.OpenTTD |
 | Retro / Classic     | All parked: com.dosbox.DOSBox, com.dosbox_x.DOSBox-X, com.play0ad.zeroad, com.remnantsoftheprecursors.ROTP, eu.jumplink.Learn6502, io.github.dosbox-staging, io.github.dman95.SASM, org.seul.crimson, org.zdoom.UZDoom, rs.ruffle.Ruffle — DOSBox and ZDoom ports ship from nixpkgs (§11.6a) |
 
@@ -1927,7 +1927,7 @@ launcher, which would start a second physical Xorg; Niri/GNOME here are Wayland,
 which CRD cannot drive. One-time authorization is manual
 (`remotedesktop.google.com/headless` → `start-host --code=…` → PIN). Outbound HTTPS
 only (no inbound firewall port). It is a vendored binary: bump it with
-`update-vendored.nu` (docs/vendored-binaries.md; 404s: CONSTRAINTS.md #14).
+`update-vendored` (docs/vendored-binaries.md; 404s: CONSTRAINTS.md #14).
 
 ### 12.3 Flatpak
 
@@ -1955,7 +1955,7 @@ nixpkgs' ollama lags upstream badly on stable, and current models 412-reject it,
 ThinkPad has no NVIDIA GPU, so only CPU runners remain and no `acceleration` setting
 is needed. It runs via the stock `services.ollama` module (daemon on
 `127.0.0.1:11434`), which Alpaca is pointed at (CONSTRAINTS.md #18). It does not
-self-update; bump it with `update-vendored.nu` (docs/vendored-binaries.md).
+self-update; bump it with `update-vendored` (docs/vendored-binaries.md).
 
 ### 12.7 Waydroid (`modules/services/waydroid.nix`)
 
@@ -2268,7 +2268,7 @@ skill.
 
 Twelve packages, plus the thirteen Artcraft Flatpak bundles
 (`pkgs/artcraft/sources.nix`), pin an upstream `version` + `hash` that
-`nix flake update` cannot move. They are bumped only by `pkgs/update-vendored.nu` (or
+`nix flake update` cannot move. They are bumped only by `pkgs/update-vendored` (or
 `preflight --update-vendored`), **never by hand**, and a pinned version is **never
 restated in prose** — point at the package file. The `codex-desktop`, `grok-bot`
 and `skyroads` exceptions are in **`docs/vendored-binaries.md`**; failure

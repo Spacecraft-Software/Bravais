@@ -70,7 +70,7 @@ users/mj/rebuild-classic.nu        # THE Nushell `rebuild-classic` — one text,
 users/mj/default-apps.nix  # THE ONLY xdg.mimeApps block + the FileManager1 D-Bus shadow
 pkgs/default.nix           # callPackage index — THE list of in-tree packages; also packages.*
 pkgs/<name>/               # One in-tree package each; also a flake output: `nix build .#<name>`
-pkgs/update-vendored.nu    # Bumps the 12 version+hash-pinned upstream packages (see below)
+pkgs/update-vendored/      # THE vendored bumper (Rust): `nix run .#update-vendored -- [--check]` (see below)
 pkgs/sync-skills.nu        # Rewrites .github/skills/ from the locked construct rev — run after skills-sync (CI: Skills Drift)
 pkgs/preflight/            # THE supported rebuild orchestrator (Rust) — supersedes
                            #   `rebuild-classic` and scripts/rebuild-classic.sh; both now gate on it
@@ -183,12 +183,12 @@ One rule per trap. The full entry — the evidence, how it fails, how it was dia
 11. **Rio hangs at 100% CPU when closed by the X or a WM keybind on Wayland** — type `exit`; its font must stay the Mono variant (enforced in `lib/terminal-theme.nix`).
 12. **Never add `rustc`/`cargo`/`rustfmt`/`clippy`/`rust-analyzer` beside `rustup`** — buildEnv collision; use `rustup component add`.
 13. **`nil` is built with `doCheck = false`** in `flake.nix` — its upstream builtins-doc test is broken.
-14. **chrome-remote-desktop 404s** when Google drops an old deb — bump it with `nu pkgs/update-vendored.nu chrome-remote-desktop`.
+14. **chrome-remote-desktop 404s** when Google drops an old deb — bump it with `nix run .#update-vendored -- chrome-remote-desktop`.
 15. **opencode-desktop must delete its `.musl.node` files and `*-musl` dirs** in `installPhase`, or autoPatchelf fails.
 16. **Vendored `.deb`/tarball layouts drift between releases** — prefer globs over hardcoded filenames in `installPhase`, after grepping that nothing references the name.
 17. **`nix flake check` is not a gate** (over 10 minutes) — use the stable toplevel build plus the unstable `drvPath` eval.
 18. **Point Alpaca at the existing Ollama service** on `127.0.0.1:11434`, never its bundled one.
-19. **`adguardvpn-cli` in TUN mode can displace the DoT+DNSSEC resolver** — prefer SOCKS, or TUN with `script` routing (#37); bump it via `update-vendored.nu`, never its own `update`.
+19. **`adguardvpn-cli` in TUN mode can displace the DoT+DNSSEC resolver** — prefer SOCKS, or TUN with `script` routing (#37); bump it via `update-vendored`, never its own `update`.
 20. **Zellij's in-app configuration is reverted on every activation** — copy changes into `zellijConfigFile`; re-dump the keybind preset from the plugin, never hand-patch it.
 21. **`services.displayManager.defaultSession` stays pinned by a plain definition** — two upstream `mkDefault`s collide on unstable; never `mkForce`.
 22. **Handler roles own the MIME list, never the app** — an empty file is `application/x-zerosize`, which `text/plain` does not cover; diagnose with `gio info`, not `xdg-mime`.
@@ -240,15 +240,15 @@ One rule per trap. The full entry — the evidence, how it fails, how it was dia
 
 Claude Code plans and reviews; OpenCode Go models write the code. `lib/opencode-go.nix` is the registry (model id, monthly allowance, Contributor flag, what it is for) and `users/mj/ai-delegation.nix` renders one Claude Code subagent per entry into `~/.claude/agents/oc-<slug>.md`, plus the read-only reviewers `oc-glm-review` (general) and `oc-glm-security` (security only). **Change routing in the registry, never in a rendered agent file.** Contributor models train on prompts: public repos only. The order of a change is delegate → `oc-glm-review` (and `oc-glm-security` when it touches PAM, sudo, units, secrets, network services or downloads) → `coderabbit review` → PR → `@coderabbitai review` on GitHub (`.coderabbit.yaml` carries the review rules). The Go key, `~/.config/opencode/opencode.json` and both CodeRabbit sign-ins stay out of Nix. Long form: **`docs/ai-delegation.md`**.
 
-## Vendored upstream binaries (`pkgs/update-vendored.nu`)
+## Vendored upstream binaries (`pkgs/update-vendored`)
 
 Twelve packages pin an upstream `version` + `hash` that `nix flake update` cannot touch: `claude-desktop`, `chrome-remote-desktop`, `ollama`, `goose-desktop`, `opencode-desktop`, `codex-desktop`, `github-copilot-app`, `adguardvpn-cli`, `obscura`, `coderabbit-cli`, `grok-build` (all in `pkgs/`), and `browseros` (inline in `modules/packages/browsers.nix`) — twelve. The Artcraft suite's Flatpak bundles are pinned the same way, all thirteen in one file (`pkgs/artcraft/sources.nix`, updater target `artcraft`).
 
-They are **declarative, not self-updating — never bump one by hand**; run `nu pkgs/update-vendored.nu` (`--check` to report only; a bump whose build fails is reverted, `--keep-failed` keeps it), or `preflight --update-vendored` to bump them as part of a rebuild. **Never restate a pinned version in prose** — point at the package file instead; the ollama 0.31.1 → 0.32.5 bump orphaned five hardcoded copies across modules and docs.
+They are **declarative, not self-updating — never bump one by hand**; run `nix run .#update-vendored --` (`--check` to report only; a bump whose build fails is reverted, `--keep-failed` keeps it), or `preflight --update-vendored` to bump them as part of a rebuild. **Never restate a pinned version in prose** — point at the package file instead; the ollama 0.31.1 → 0.32.5 bump orphaned five hardcoded copies across modules and docs.
 
 **Commit lock and version bumps without asking.** `preflight` does this itself after a successful switch on `main` (constraint #53); push its `chore/deps-bump-<date>` branch and open the PR. When `flake.lock` or a vendored package's `version` + `hash` shows up modified, commit it as part of the work — don't leave it unstaged or wait for the maintainer's go-ahead. Give it its own `chore(deps): bump …` branch and PR, or add it to a deps PR already open, never to an unrelated feature PR. Run the gates first, add a CHANGELOG `### Changed` bullet naming what moved (no version numbers), and if `construct` moved, commit the `nu pkgs/sync-skills.nu` output with it.
 
-Three exceptions, each explained in **`docs/vendored-binaries.md`**: `codex-desktop` pins an unversioned `…/deb/latest/` URL, so it breaks whenever OpenAI ships and the old artifact cannot be refetched; `grok-bot` is bumped by hand from a copied download URL with its `?_gl=` analytics parameter stripped; `skyroads` has been frozen since the 1990s. Do not add `grok-bot` or `skyroads` to the updater. Per-package failure isolation, the `up-github` tag options and the two-hash `obscura` bumper are in the `vendored-binaries` skill (`.claude/skills/vendored-binaries/`).
+Three exceptions, each explained in **`docs/vendored-binaries.md`**: `codex-desktop` pins an unversioned `…/deb/latest/` URL, so it breaks whenever OpenAI ships and the old artifact cannot be refetched; `grok-bot` is bumped by hand from a copied download URL with its `?_gl=` analytics parameter stripped; `skyroads` has been frozen since the 1990s. Do not add `grok-bot` or `skyroads` to the updater. Per-package failure isolation, the `up_github` tag options and the two-hash `obscura` bumper are in the `vendored-binaries` skill (`.claude/skills/vendored-binaries/`).
 
 ## Documentation maintenance
 

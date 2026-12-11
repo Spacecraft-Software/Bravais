@@ -6,7 +6,7 @@
 # GitHub repo name and the Flatpak id suffix (`ai.storyteller.<key>`).
 # modules/packages/flatpak.nix fetches these and installs them as bundles.
 #
-# Vendored pins — never edit by hand; `nu pkgs/update-vendored.nu artcraft`
+# Vendored pins — never edit by hand; `nix run .#update-vendored -- artcraft`
 # rewrites them (or `preflight --update-vendored`). The suite versions each
 # app on its own cadence, so the entries do not move together.
 {

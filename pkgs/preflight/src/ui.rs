@@ -1728,7 +1728,7 @@ fn draw_tasks(f: &mut ratatui::Frame<'_>, area: Rect, st: &State, pal: &Palette)
 /// Columns ←/→ pan table rows by.
 const PAN_STEP: usize = 8;
 
-/// A row of a box-drawn table (Nushell's `table`, `update-vendored.nu`'s
+/// A row of a box-drawn table (Nushell's `table`, `update-vendored`'s
 /// summary): its columns only line up unwrapped, so it is clipped and panned
 /// instead of wrapped.
 fn is_table_row(line: &str) -> bool {

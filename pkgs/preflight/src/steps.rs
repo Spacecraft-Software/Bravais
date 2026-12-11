@@ -132,7 +132,7 @@ pub struct Options<'a> {
     /// `--branch`: switch to this branch before building (testing a PR).
     pub branch: Option<&'a str>,
     pub no_update: bool,
-    /// Run `pkgs/update-vendored.nu` before the switch, bumping the
+    /// Run `update-vendored` (pkgs/update-vendored) before the switch, bumping the
     /// `version` + `hash` pins that no flake update can move.
     pub update_vendored: bool,
     /// Run each out-of-band AI tool's own updater after the switch
@@ -1180,7 +1180,7 @@ fn vendored_nag(r: &mut Runner) {
     if stale {
         r.out.say(
             Level::Warn,
-            "vendored binaries unchecked for 30+ days — run: nu pkgs/update-vendored.nu --check   (or: preflight --update-vendored)",
+            "vendored binaries unchecked for 30+ days — run: nix run .#update-vendored -- --check   (or: preflight --update-vendored)",
         );
         if let Some(parent) = stamp.parent() {
             let _ = std::fs::create_dir_all(parent);
@@ -1189,37 +1189,44 @@ fn vendored_nag(r: &mut Runner) {
     }
 }
 
-/// Files `pkgs/update-vendored.nu` rewrites. `browseros` is the one pin that
+/// Files `update-vendored` rewrites. `browseros` is the one pin that
 /// lives outside `pkgs/`, inline in the browsers bundle.
 const VENDORED_PATHS: &[&str] = &["pkgs", "modules/packages/browsers.nix"];
 
-/// Bump the vendored upstream binaries by running `pkgs/update-vendored.nu`.
+/// Bump the vendored upstream binaries by running `update-vendored`
+/// (pkgs/update-vendored) from the checkout, `nix run .#update-vendored`, so
+/// the updater and the pin files it edits always come from the same tree.
 ///
-/// The script stays the single implementation of the bump logic; this only
+/// The tool stays the single implementation of the bump logic; this only
 /// drives it. Two consequences shape the step:
 ///
-/// - Its stdout is sent to OUR stderr. The script prints a progress line and a
-///   summary table per package, and with `--json` this process's stdout must
-///   carry exactly one payload.
-/// - It exits 0 even when a package fails (`rebuild`'s monthly nag relies on
-///   that), so its status cannot say what happened. Instead the step reports
-///   which pinned files `git` sees as changed afterwards; per-package failures
-///   are in the script's own summary block, which it prints after the table.
+/// - Its stdout is sent to OUR stderr. It prints a progress line per package
+///   and a summary table, and with `--json` this process's stdout must carry
+///   exactly one payload.
+/// - It exits 0 even when a package fails (the monthly nag relies on that),
+///   so its status cannot say what happened. Instead the step reports which
+///   pinned files `git` sees as changed afterwards, against the set changed
+///   before it ran; per-package failures are in the tool's summary block.
+///
+/// It gets `gh auth token` as `GITHUB_TOKEN`: a full run makes some twenty
+/// GitHub API calls, a third of the anonymous hourly limit.
 ///
 /// A failure here is recorded but does not stop the switch. A bump whose
-/// build fails is reverted by the script itself (its default; `--keep-failed`
-/// keeps it), so it no longer reaches the switch to fail it hours later; the
-/// step still reports which pin files changed.
+/// build fails is reverted by the tool itself (its default; `--keep-failed`
+/// keeps it), so it no longer reaches the switch to fail it hours later.
 fn update_vendored(r: &mut Runner, dry: bool) {
     let before = changed_vendored_files();
-    let mut cmd = Command::new("nu");
-    cmd.arg("pkgs/update-vendored.nu")
+    let mut cmd = Command::new("nix");
+    cmd.args(["run", "--option", "warn-dirty", "false", ".#update-vendored", "--"])
         .current_dir(FLAKE_DIR)
         .stdout(std::io::stderr());
-    // --dry promises no changes, and --check is exactly the script's
+    // --dry promises no changes, and --check is exactly the tool's
     // report-only mode.
     if dry {
         cmd.arg("--check");
+    }
+    if let Some(token) = gh_token() {
+        cmd.env("GITHUB_TOKEN", token);
     }
     if !r.run("update-vendored", &mut cmd) {
         // Scheduled beside update-vendored, so say why it never ran rather
@@ -1580,14 +1587,7 @@ fn mcpctl(r: &mut Runner, deploy: bool) {
 /// instead of replacing them, and an inherited `NIX_CONFIG` is kept. Never
 /// fatal: without `gh`, or logged out, the update runs anonymously as before.
 fn github_token(r: &mut Runner, cmd: &mut Command) {
-    let token = Command::new("gh")
-        .args(["auth", "token", "--hostname", "github.com"])
-        .output()
-        .ok()
-        .filter(|o| o.status.success())
-        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_owned())
-        .filter(|t| !t.is_empty());
-    let Some(token) = token else {
+    let Some(token) = gh_token() else {
         r.record(
             "github-token",
             Outcome::Skipped,
@@ -1602,6 +1602,18 @@ fn github_token(r: &mut Runner, cmd: &mut Command) {
     };
     cmd.env("NIX_CONFIG", config);
     r.record("github-token", Outcome::Ok, Some("from gh".into()));
+}
+
+/// `gh auth token` for github.com, never stored: passed to one command at a
+/// time (the anonymous GitHub API limit is 60 requests an hour).
+fn gh_token() -> Option<String> {
+    Command::new("gh")
+        .args(["auth", "token", "--hostname", "github.com"])
+        .output()
+        .ok()
+        .filter(|o| o.status.success())
+        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_owned())
+        .filter(|t| !t.is_empty())
 }
 
 /// Warn when antigravity-nix pins an IDE older than what Google ships.

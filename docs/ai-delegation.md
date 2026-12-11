@@ -17,7 +17,7 @@ Claude plans ──> oc-<model> codes ──> oc-glm-review ──> coderabbit r
 | Model registry | `lib/opencode-go.nix` | The only place a model id or routing rule is written |
 | Delegate subagents | `users/mj/ai-delegation.nix` → `~/.claude/agents/oc-<slug>.md` | One per registry entry; Haiku forwarders around `opencode run -m opencode-go/<id> --agent build` |
 | Reviewer subagents | same file → `~/.claude/agents/oc-glm-review.md`, `oc-glm-security.md` | GLM-5.3, OpenCode's read-only `plan` agent, diff against `origin/main` attached; one general, one security only |
-| CodeRabbit CLI | `pkgs/coderabbit-cli/` | `coderabbit` and `cr`; bumped by `nu pkgs/update-vendored.nu coderabbit-cli` |
+| CodeRabbit CLI | `pkgs/coderabbit-cli/` | `coderabbit` and `cr`; bumped by `nix run .#update-vendored -- coderabbit-cli` |
 | GitHub review rules | `.coderabbit.yaml` | AGENTS.md's rules, shortened, as path instructions |
 
 `oc-glm-security` reports only security problems (injection, secrets in the

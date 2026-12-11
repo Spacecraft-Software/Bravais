@@ -12,7 +12,7 @@ let
   # BrowserOS — agentic, Chromium-based browser shipped only as an x64 AppImage.
   # Wrapped with appimageTools.wrapType2 so it runs reproducibly from the Nix store
   # (FHS env + FUSE) instead of as a loose binfmt AppImage in ~/Applications/.
-  # Update procedure: run `nu pkgs/update-vendored.nu browseros` (plan 5.1) —
+  # Update procedure: run `nix run .#update-vendored -- browseros` (plan 5.1) —
   # or by hand: bump version, swap the URL, then refresh the hash with
   #   nix store prefetch-file --hash-type sha256 <url>
   # Since 2026-10 the browser ships as "BrowserOS neo" under `browserclaw/v…`
@@ -90,7 +90,7 @@ in
       # The bundled updater is off (`policies.DisableAppUpdate = true` upstream,
       # unavoidable for a read-only store), so `nix flake update
       # nixpkgs-unstable` is the ONLY thing that moves this version. It is not a
-      # `pkgs/update-vendored.nu` package — there is no version/hash pinned in
+      # `pkgs/update-vendored` package — there is no version/hash pinned in
       # this tree to bump.
       #
       # Not wired into `default-apps.nix`: making it the `webBrowser` role would

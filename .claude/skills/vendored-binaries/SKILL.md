@@ -1,6 +1,6 @@
 ---
 name: vendored-binaries
-description: How to bump the twelve version+hash-pinned upstream packages in the Bravais NixOS config that nix flake update cannot touch (claude-desktop, chrome-remote-desktop, ollama, goose-desktop, opencode-desktop, codex-desktop, github-copilot-app, adguardvpn-cli, obscura, coderabbit-cli, grok-build, browseros) plus the Artcraft Flatpak bundles. Use when asked to update or check a vendored binary, or when a vendored package fails to build. Covers pkgs/update-vendored.nu, per-package failure isolation, and why obscura needs its own bumper with two hashes.
+description: How to bump the twelve version+hash-pinned upstream packages in the Bravais NixOS config that nix flake update cannot touch (claude-desktop, chrome-remote-desktop, ollama, goose-desktop, opencode-desktop, codex-desktop, github-copilot-app, adguardvpn-cli, obscura, coderabbit-cli, grok-build, browseros) plus the Artcraft Flatpak bundles. Use when asked to update or check a vendored binary, or when a vendored package fails to build. Covers pkgs/update-vendored, per-package failure isolation, and why obscura needs its own bumper with two hashes.
 ---
 
 Twelve packages pin an upstream `version` + `hash` that `nix flake update` cannot
@@ -14,10 +14,10 @@ thirteen Artcraft Flatpak bundles are pinned the same way in one file,
 **declarative, not self-updating** -- never bump one by hand.
 
 ```sh
-nu pkgs/update-vendored.nu              # bump all + nix build each
-nu pkgs/update-vendored.nu --check      # report only, change nothing
-nu pkgs/update-vendored.nu ollama       # single package
-nu pkgs/update-vendored.nu --keep-failed ollama  # keep a failed bump to fix by hand
+nix run .#update-vendored --              # bump all + nix build each
+nix run .#update-vendored -- --check      # report only, change nothing
+nix run .#update-vendored -- ollama       # single package
+nix run .#update-vendored -- --keep-failed ollama  # keep a failed bump to fix by hand
 ```
 
 - **Failures are isolated per package** (fixed 2026-08-04). A build failure yields
@@ -33,11 +33,11 @@ nu pkgs/update-vendored.nu --keep-failed ollama  # keep a failed bump to fix by 
   as the starting point (`build failed`); check `git diff`.
 - The script exits **zero** even on failure, because `rebuild`'s monthly `--check`
   nag depends on it. Change that only if it is ever wired into CI.
-- `up-github` takes optional `tag_pattern` / `strip_suffix` params for repos whose
+- `up_github` takes optional `tag_pattern` / `strip_suffix` params for repos whose
   tags carry decoration the version string does not (AdGuardVPNCLI tags
   `v1.7.12-release` for version `1.7.12`).
-- **`obscura` is the only member built from SOURCE**, so `up-github` cannot bump it
-  and `up-obscura` exists instead. It pins *two* hashes, neither a release asset:
+- **`obscura` is the only member built from SOURCE**, so `up_github` cannot bump it
+  and `up_obscura` exists instead. It pins *two* hashes, neither a release asset:
   the `fetchFromGitHub` **unpacked-tree** hash (`prefetch-github-tree`, since
   `nix store prefetch-file` hashes the tarball and has no `--unpack`), and
   `cargoHash`, which no URL yields -- the vendored tree does not exist until cargo
@@ -56,8 +56,8 @@ nu pkgs/update-vendored.nu --keep-failed ollama  # keep a failed bump to fix by 
   data dir) to prove the static claim at build time.
 
 - **`artcraft` is thirteen pins in one file**, one per storytold app, each on its
-  own release cadence, so `up-github` (one `version =` per file) cannot drive it.
-  `up-artcraft` parses every entry by app name and rewrites only the stale ones;
+  own release cadence, so `up_github` (one `version =` per file) cannot drive it.
+  `up_artcraft` parses every entry by app name and rewrites only the stale ones;
   the whole suite reports as one summary row whose `latest` column names what
   moved. The file is read with `open --raw … | collect` -- without `collect`
   the multi-line `parse -r` sees one stream chunk at a time and matches nothing.

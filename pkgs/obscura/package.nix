@@ -16,10 +16,10 @@
 #
 # Pinned by upstream tag rather than by the UnbreakableMJ fork: the fork is a
 # zero-divergence mirror that carries no tags of its own (forks do not inherit
-# them), and a tag is what lets update-vendored.nu bump this automatically.
+# them), and a tag is what lets update-vendored bump this automatically.
 #
 # Version + hashes are declarative, NOT self-updating. Never bump them by hand:
-#   nu pkgs/update-vendored.nu obscura
+#   nix run .#update-vendored -- obscura
 {
   lib,
   callPackage,
@@ -49,7 +49,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
   # pointing at in-tree vendor/ copies of taffy and cosmic-text, so the vendored
   # dir is not reproducible from the lock alone — a vendor hash is the only
   # option. Regenerate on every version bump: set to lib.fakeHash, build, paste
-  # the reported `got:` value. update-vendored.nu does this automatically.
+  # the reported `got:` value. update-vendored does this automatically.
   cargoHash = "sha256-HWKKZhBfX+8Zrucxh1Y7sp7UDgX2f6/rlC1vb9kyziY=";
 
   # All three are for btls-sys — the BoringSSL FFI that the `stealth` feature

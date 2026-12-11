@@ -14,7 +14,7 @@
 # build becomes unfetchable — there is no archive path to fall back to. The
 # `version` below is read out of the .deb's own control file and is therefore
 # descriptive, not part of the URL. Expect this package to break on upstream's
-# schedule rather than on ours; `nu pkgs/update-vendored.nu codex-desktop` is
+# schedule rather than on ours; `nix run .#update-vendored -- codex-desktop` is
 # the fix. modules/packages/ai.nix roots `src` in the system closure so a GC
 # cannot delete the pinned .deb (constraint #49): without that root, the next
 # rebuild after a nixpkgs bump refetches `latest` and fails on the hash.
@@ -235,7 +235,7 @@ stdenv.mkDerivation (finalAttrs: {
       "MimeType=x-scheme-handler/codex;"
   '';
 
-  # Cheap change detector for pkgs/update-vendored.nu. There is no release API
+  # Cheap change detector for pkgs/update-vendored. There is no release API
   # and no versioned URL here, and the version string lives INSIDE the .deb's
   # control file — so the only way to answer "is there a new build?" from the
   # URL alone is to download 378 MB. This is the blob ETag from the same HEAD

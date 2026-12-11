@@ -171,6 +171,8 @@ fn install_tls_provider() {
 }
 
 /// The human summary: one row per package, then the ones needing attention.
+/// Columns are separated by `│`, which Preflight's TUI recognises as a table
+/// row and pans sideways instead of wrapping.
 fn print_table(rows: &[Row], keep_failed: bool) {
     let cell = |s: &str| s.replace('\n', ", ");
     let headers = ["package", "current", "latest", "action"];
@@ -189,7 +191,7 @@ fn print_table(rows: &[Row], keep_failed: bool) {
     let widths = [width(0), width(1), width(2)];
     let line = |c: [&str; 4]| {
         println!(
-            "{:<w0$}  {:<w1$}  {:<w2$}  {}",
+            "{:<w0$} │ {:<w1$} │ {:<w2$} │ {}",
             c[0],
             c[1],
             c[2],
