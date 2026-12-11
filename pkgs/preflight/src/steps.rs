@@ -536,6 +536,8 @@ fn resume_prologue(
         update_ai_tools: false,
         check_appimages: false,
         update_appimages: false,
+        update_flatpaks: (opts.update_flatpaks || state.update_flatpaks) && !opts.no_flatpak,
+        detach_flatpak: opts.detach_flatpak || state.detach_flatpak,
         ..opts
     };
     Ok((Some((bumps, state.system)), opts))
@@ -648,7 +650,7 @@ fn switch_system(r: &mut Runner, opts: Options) -> Switch {
             .say(Level::Info, "the build is done; authorize the switch");
         let mut cmd = helper.authenticate(std::io::stdin().is_terminal());
         if !r.run("authorize", &mut cmd) {
-            write_resume(&r.bumps, &system);
+            write_resume(&r.bumps, &system, opts);
             r.record(
                 "nixos-rebuild",
                 Outcome::Skipped,
@@ -688,11 +690,13 @@ fn nixos_build(r: &mut Runner, opts: Options, before: &scratch::Health) -> Optio
     cmd.arg("build")
         .arg("--out-link")
         .arg(&out_link)
-        .arg("--print-out-paths")
         .args(["--option", "warn-dirty", "false"])
         .args(["--option", "max-silent-time", MAX_SILENT_TIME])
         .arg(format!(".#nixosConfigurations.{HOST}.config.system.build.toplevel"))
-        .current_dir(FLAKE_DIR);
+        .current_dir(FLAKE_DIR)
+        // stdout carries the one JSON envelope; the store path is read back
+        // from the out-link instead.
+        .stdout(std::io::stderr());
     if opts.trace {
         cmd.args(["--show-trace", "--verbose"]);
     }
@@ -1516,6 +1520,12 @@ struct ResumeState {
     system: String,
     #[serde(flatten)]
     bumps: deps_commit::Bumps,
+    /// The stopped run asked for the Flatpak update, which waits on the
+    /// switch; the resume starts it.
+    #[serde(default)]
+    update_flatpaks: bool,
+    #[serde(default)]
+    detach_flatpak: bool,
 }
 
 /// Restore a stopped run's bumps, keeping only the paths still modified in
@@ -1535,7 +1545,7 @@ fn restored_bumps(bumps: deps_commit::Bumps, changed: impl Fn(&str) -> bool) -> 
 
 /// Save a run stopped at the switch's authorization. Best effort: a run is
 /// never stopped because its resume file could not be written.
-fn write_resume(bumps: &deps_commit::Bumps, system: &str) {
+fn write_resume(bumps: &deps_commit::Bumps, system: &str, opts: Options) {
     // Without a HEAD to check it against later, a resume could not be told
     // from a stale one, so none is offered.
     let Some(head) = git_sync::git(FLAKE_DIR, &["rev-parse", "HEAD"]).filter(|h| !h.is_empty())
@@ -1547,6 +1557,8 @@ fn write_resume(bumps: &deps_commit::Bumps, system: &str) {
         head,
         system: system.to_owned(),
         bumps: bumps.clone(),
+        update_flatpaks: opts.update_flatpaks,
+        detach_flatpak: opts.detach_flatpak,
     };
     let path = resume_file();
     if let Some(parent) = path.parent() {
@@ -1777,6 +1789,8 @@ mod auth_tests {
                 vendored: vec!["pkgs/ollama/package.nix".into()],
                 skills: false,
             },
+            update_flatpaks: true,
+            detach_flatpak: false,
         };
         let json = serde_json::to_string(&state).unwrap();
         let back: ResumeState = serde_json::from_str(&json).unwrap();
@@ -1784,6 +1798,13 @@ mod auth_tests {
         assert_eq!(back.head, state.head);
         assert_eq!(back.system, state.system);
         assert_eq!(back.bumps, state.bumps);
+        assert!(back.update_flatpaks && !back.detach_flatpak);
+        // A file from before the Flatpak fields still loads.
+        let old: ResumeState = serde_json::from_str(
+            r#"{"created":"x","head":"h","system":"/nix/store/s","lock":false,"vendored":[],"skills":false}"#,
+        )
+        .unwrap();
+        assert!(!old.update_flatpaks);
     }
 
     #[test]

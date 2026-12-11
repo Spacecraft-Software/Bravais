@@ -40,7 +40,8 @@ skipped, the run ends with exit 4 `AUTHORIZATION_NEEDED` (not
 `REBUILD_FAILED`), and `~/.local/state/preflight-resume.json` records the
 checkout's `HEAD`, the built system and what the run bumped. `preflight
 --resume` then behaves as `--no-sync --no-update` (no vendored, AI-tool or
-AppImage updates), switches, mirrors, and commits exactly those bumps that are
+AppImage updates: those ran in the stopped run; a Flatpak update it asked for
+starts after the switch), switches, mirrors, and commits exactly those bumps that are
 still modified, under the usual deps-commit policy (constraint #53). It refuses
 with exit 3 `NOTHING_TO_RESUME` without the file and exit 5 `RESUME_STALE`
 when `HEAD` moved or cannot be read (a stop with no readable `HEAD` writes no

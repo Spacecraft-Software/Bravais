@@ -182,7 +182,7 @@ struct Cli {
     no_commit: bool,
 
     /// Finish a run stopped at the switch's password prompt: switch the system it built and commit the bumps it recorded
-    #[arg(long, conflicts_with_all = ["dry", "branch", "update_all", "update_vendored", "skills_only", "update_appimages"])]
+    #[arg(long, conflicts_with_all = ["dry", "branch", "update_all", "update_vendored", "update_ai_tools", "skills_only", "update_appimages"])]
     resume: bool,
 
     /// Skip garbage collection and journal vacuum
@@ -660,7 +660,7 @@ fn cmd_schema(out: Out) -> i32 {
                     "--no-appimages": "skip AppImage work implied by --update-all",
                     "--update-ai-tools": "after the switch, run each installed out-of-band AI tool's own updater (`preflight describe` lists them); skipped if not installed or Nix-managed, listed only under --dry, killed after 1800 s; conflicts with --skills-only; alias --upgrade-ai-tools",
                     "--no-commit": "leave the bumps uncommitted; by default, after a successful switch on origin's default branch, the paths this run bumped (flake.lock, the vendored pins, and .github/skills/ re-synced by pkgs/sync-skills.nu when construct moved) are committed with a plain `git commit` (the user's signing config) on a new local chore/deps-bump-<date> branch, never pushed, and the checkout switches back; on another branch, under --dry or after a failed switch they are left uncommitted",
-                    "--resume": "finish a run stopped at the switch's password prompt: switch the already-built system and commit the bumps the stopped run recorded; behaves as --no-sync --no-update, keeping GC/journal unless --no-gc, and skips the out-of-band AI-tool and AppImage updates; conflicts with --dry, --branch, --update-all, --update-vendored, --skills-only and --update-appimages",
+                    "--resume": "finish a run stopped at the switch's password prompt: switch the already-built system and commit the bumps the stopped run recorded; behaves as --no-sync --no-update, keeping GC/journal unless --no-gc, and skips the out-of-band AI-tool and AppImage updates; conflicts with --dry, --branch, --update-all, --update-vendored, --update-ai-tools, --skills-only and --update-appimages; a Flatpak update the stopped run asked for starts after the switch",
                     "--no-gc": "skip garbage collection and journal vacuum",
                     "--trace": "pass --show-trace --verbose to nixos-rebuild",
                     "--skills-only": "bump construct only; skip GC, mirror, mcpctl probe",
@@ -945,6 +945,7 @@ mod tests {
         assert!(Cli::try_parse_from(["preflight", "--resume", "--branch", "x"]).is_err());
         assert!(Cli::try_parse_from(["preflight", "--resume", "--update-vendored"]).is_err());
         assert!(Cli::try_parse_from(["preflight", "--resume", "--update-appimages"]).is_err());
+        assert!(Cli::try_parse_from(["preflight", "--resume", "--update-ai-tools"]).is_err());
         assert!(Cli::try_parse_from(["preflight", "--resume", "--skills-only"]).is_err());
         assert!(Cli::try_parse_from(["preflight", "--resume", "--update-all"]).is_err());
     }
