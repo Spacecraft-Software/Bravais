@@ -31,8 +31,10 @@ journal vacuum), but the updates after them can outlast any credential cache:
 `~/.local/state/preflight-system` so a garbage collection cannot delete it;
 then `authorize` asks once (`sudo -v`, or the helper's privileged `true`, with
 the desktop notification, bell and title alert) and only then does
-`nixos-rebuild switch` run. That re-evaluates but builds nothing, so the
-privileged part takes minutes. When the prompt is refused or goes unanswered —
+`nixos-rebuild switch --store-path <that build>` run. It neither evaluates nor
+builds, so the privileged part takes minutes and switches exactly the closure
+just built, never whatever the user-writable checkout evaluates to by then
+(the store path must be a NixOS system under `/nix/store`). When the prompt is refused or goes unanswered —
 or is needed with no terminal attached — nothing privileged runs: the switch is
 skipped, the run ends with exit 4 `AUTHORIZATION_NEEDED` (not
 `REBUILD_FAILED`), and `~/.local/state/preflight-resume.json` records the
@@ -41,7 +43,10 @@ checkout's `HEAD`, the built system and what the run bumped. `preflight
 AppImage updates), switches, mirrors, and commits exactly those bumps that are
 still modified, under the usual deps-commit policy (constraint #53). It refuses
 with exit 3 `NOTHING_TO_RESUME` without the file and exit 5 `RESUME_STALE`
-when `HEAD` moved. A successful switch deletes the file. The same rule holds
+when `HEAD` moved or cannot be read (a stop with no readable `HEAD` writes no
+file). A resume builds the tree again (instantly, when it has not changed) and
+warns before the password prompt when that is not the system the stopped run
+built. A successful switch deletes the file. The same rule holds
 for every other privileged step: when the re-prompt is not answered, the
 command is not run (it used to run anyway, prompt a second time and fail).
 Before the deps commit, `preflight` reloads the signing key with `gitway-add`
