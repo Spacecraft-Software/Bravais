@@ -20,6 +20,8 @@
     let
       # The drop-down terminal's command and height (lib/dropdown-terminal.nix).
       dropdown = import ../../lib/dropdown-terminal.nix;
+      # The clipboard history's watcher, GUI and window (lib/clipboard-history.nix).
+      clip = import ../../lib/clipboard-history.nix;
       dropdownHeight = toString (dropdown.heightPercent / 100.0);
       # Event-driven feed for the audio / mic / backlight / lock-key indicators
       # in the bar below. Referenced by absolute store path in its `deflisten`,
@@ -190,6 +192,11 @@
           path = pkgs.writeShellScript "leftwm-steelbore-up" ''
             ${pkgs.picom}/bin/picom &
             ${pkgs.dunst}/bin/dunst &
+            # Clipboard history (lib/clipboard-history.nix): the X11 watcher
+            # feeds the Ringboard server. `up` re-runs on every LoadTheme,
+            # so a previous watcher goes first.
+            ${pkgs.procps}/bin/pkill -x ${clip.x11Watcher} || true
+            ${clip.x11Watcher} &
             # Start eww daemon first, then open the bar. `eww daemon` forks
             # into the background on its own; eww open waits until the daemon
             # is ready before returning — no sleep/wait needed here.
@@ -411,7 +418,12 @@
                   // command line there names a program that does not exist.
                   (name: "Terminal", value: "${dropdown.program}", args: ${builtins.toJSON dropdown.args}, x: 0, y: 0, width: 1.0, height: ${dropdownHeight}),
               ],
-              window_rules: [],
+              // Ringboard's history window floats; by class, and by title
+              // in case the X11 class differs (lib/clipboard-history.nix).
+              window_rules: [
+                  (window_class: "^${clip.appId}$", spawn_floating: true),
+                  (window_title: "${clip.titleRegex}", spawn_floating: true),
+              ],
               disable_current_tag_swap: false,
               disable_tile_drag: false,
               disable_window_snap: false,
@@ -451,6 +463,9 @@
                   // Audio and Bluetooth, as in every session: Mod+Ctrl for the
                   // TUI in WezTerm, Mod+Shift for the GUI.
                   (command: Execute, value: "wezterm start -- wiremix", modifier: ["modkey", "Control"], key: "a"),
+                  // Clipboard history (Ringboard's X11 GUI), as Super+Ctrl+V
+                  // everywhere.
+                  (command: Execute, value: "${clip.x11Gui} toggle", modifier: ["modkey", "Control"], key: "v"),
                   (command: Execute, value: "pavucontrol", modifier: ["modkey", "Shift"], key: "a"),
                   (command: Execute, value: "wezterm start -- bluetui", modifier: ["modkey", "Control"], key: "b"),
                   (command: Execute, value: "overskride", modifier: ["modkey", "Shift"], key: "b"),
@@ -580,6 +595,7 @@
           Mod+A / Mod+Shift+D   App menu (rofi)
           Mod+Ctrl+A            Audio mixer (wiremix)
           Mod+Shift+A           Audio mixer (pavucontrol)
+          Mod+Ctrl+V            Clipboard history (Ringboard)
           Mod+Ctrl+B            Bluetooth (bluetui)
           Mod+Shift+B           Bluetooth (overskride)
 

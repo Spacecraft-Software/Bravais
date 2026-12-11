@@ -30,6 +30,7 @@ WezTerm).
 | App grid / menu | Super alone · Super+A · Super+Shift+D | GNOME (app grid), Plasma (Kickoff) and COSMIC (App Library) take all three; Super+A is GNOME's and COSMIC's stock key. The WMs have Super+A and Super+Shift+D (rofi drun) |
 | Audio mixer | Super+Ctrl+A = wiremix · Super+Shift+A = GUI mixer | wiremix in WezTerm everywhere. Super+Shift+A: pavucontrol under the WMs; GNOME, Plasma and COSMIC open their own Sound / Audio settings page. Plasma: KWin's Activate Window Demanding Attention gives up Meta+Ctrl+A, and the hand-set activity keys (Meta+A, Meta+Shift+A) are cleared |
 | Bluetooth | Super+Ctrl+B = bluetui · Super+Shift+B = GUI | bluetui in WezTerm everywhere. Super+Shift+B: overskride under the WMs; GNOME, Plasma and COSMIC open their own Bluetooth settings page. Super+B keeps each desktop's stock action (COSMIC: web browser; Plasma: Switch Power Profile) |
+| Clipboard history | Super+Ctrl+V | Niri, Margo and LeftWM: Ringboard's history window, floating (`ringboard-tui` is the same history in a terminal; `lib/clipboard-history.nix`). GNOME: Clipboard Indicator (Ctrl+F9 too). Plasma: Klipper. COSMIC: the panel's clipboard applet, no key |
 | Terminal | Super+Return | WezTerm everywhere, COSMIC included. Plasma's Ctrl+Alt+T still opens Konsole; COSMIC's Super+T still opens COSMIC Terminal |
 | Drop-down terminal | Super+` | A WezTerm window that slides from the top edge: the full width, the top half (see below). COSMIC places and sizes it itself |
 | Close window | Super+Q | Alt+F4 still works in GNOME and Plasma |

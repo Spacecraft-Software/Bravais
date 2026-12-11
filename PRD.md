@@ -1210,7 +1210,7 @@ kdeconnect-kde, plasma-systemmonitor, filelight, kcalc, ark, kate, kwalletmanage
 **Service:** `programs.niri.enable = true`
 
 **Companion packages** (`modules/desktops/niri.nix` — the stack matches LeftWM where cross-platform: eww, dunst):
-niri, xwayland-satellite, eww (status bar), anyrun (launcher), dunst (notifications), gtklock (locker), swayidle, wl-clipboard, wl-clipboard-rs, grim, slurp, swayosd (OSD for the XF86 keys — Niri has no built-in daemon), polkit_gnome (auth agent — Niri needs one explicitly), and the wallpaper daemon `pkgs.awww or pkgs.swww` (upstream rename; the `or` picks per channel).
+niri, xwayland-satellite, eww (status bar), Ringboard (clipboard history, Rust; `ringboard-wayland`, plus the X11 watcher and GUI for LeftWM — `modules/desktops/clipboard-history.nix`, shared by Niri, Margo and LeftWM), anyrun (launcher), dunst (notifications), gtklock (locker), swayidle, wl-clipboard, wl-clipboard-rs, grim, slurp, swayosd (OSD for the XF86 keys — Niri has no built-in daemon), polkit_gnome (auth agent — Niri needs one explicitly), and the wallpaper daemon `pkgs.awww or pkgs.swww` (upstream rename; the `or` picks per channel).
 
 **Niri Configuration** (`~/.config/niri/config.kdl`, single source via `users/mj/niri.nix` — niri prefers the user config over `/etc/niri`, so a system copy would be dead and previously drifted). The wrappers, brightnessctl udev rule and dunst config live in `modules/desktops/shared.nix` (§9.6). `XDG_CURRENT_DESKTOP "niri"` routes portal lookups.
 

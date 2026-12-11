@@ -19,6 +19,7 @@
 let
   # The drop-down terminal's class, command and height.
   dropdown = import ../../lib/dropdown-terminal.nix;
+  clip = import ../../lib/clipboard-history.nix;
   wallpaper = import ../../lib/wallpaper.nix;
   # margo colors are 0xRRGGBBAA.
   rgba = hex: alpha: "0x${steelborePalette.convert.bareHex hex}${alpha}";
@@ -156,6 +157,10 @@ in
       # eww's systray (modules/desktops/shared.nix).
       exec-once = ${pkgs.networkmanagerapplet}/bin/nm-applet --indicator
       exec-once = swayosd-server
+      # Clipboard history (lib/clipboard-history.nix): the watcher feeds the
+      # Ringboard server; Super+Ctrl+V opens the history, floating.
+      exec-once = ${clip.waylandWatcher}
+      windowrule = isfloating:1,appid:^${clip.appId}$
       # Gantry's screensaver a minute before the lock, as under Niri
       # (users/mj/niri.nix): gone on activity, stopped once gtklock holds.
       exec-once = swayidle -w timeout 240 'steelbore-screensaver start' resume 'steelbore-screensaver stop' timeout 300 'gtklock -d && steelbore-screensaver stop' timeout 360 'mctl dispatch dpms off' resume 'mctl dispatch dpms on' before-sleep 'gtklock -d'
@@ -172,6 +177,7 @@ in
       bind = super+ctrl,b,spawn,wezterm start -- bluetui
       bind = super+shift,b,spawn,overskride
       bind = super+ctrl,a,spawn,wezterm start -- wiremix
+      bind = super+ctrl,v,spawn,${clip.waylandGui} toggle
       bind = super+shift,a,spawn,pavucontrol
 
       # ── Windows ───────────────────────────────────────────────────────────

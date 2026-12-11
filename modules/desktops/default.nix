@@ -8,6 +8,7 @@
     ./plasma.nix
     ./shared.nix
     ./dropdown-terminal.nix
+    ./clipboard-history.nix
     ./niri.nix
     ./niri-unmax.nix
     ./margo.nix
