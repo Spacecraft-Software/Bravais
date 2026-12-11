@@ -243,6 +243,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   now launch it whatever its Electron binary is called: the new release
   went back from `grokbuild` to `cursor`, which broke the old rewrite.
 
+- **The vendored-binary updater is written in Rust.** `nix run
+  .#update-vendored -- [--check] [--keep-failed] [package]` replaces
+  `nu pkgs/update-vendored.nu`, with the same thirteen packages and
+  behaviour, plus `--json` output; `preflight --update-vendored` runs it
+  and hands it your GitHub token, so a full run no longer leans on the
+  anonymous API limit.
+
+- **A rebuild survives a flaky download.** Preflight's system build keeps
+  going past a failure, and when the only failures are downloads it retries
+  them, up to three times. Garbage collection now runs after a successful
+  switch, not before the build, and the sources the system was built from
+  (about 1 GB) are kept, so nothing already downloaded is fetched again. A
+  pinned-download update whose test build fails is undone instead of being
+  left to fail the rebuild.
+
 - **The "STEELBORE OS" banner is set in Black Ops One on every bar.** The
   stencil typeface now draws the banner on Plasma, GNOME, COSMIC and the
   Niri, Margo and LeftWM bars; every other font is unchanged. On Plasma the
@@ -488,6 +503,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   flagged them with an error. Forge's key overrides went with it.
 
 ### Fixed
+
+- **Windows no longer open maximized on Plasma and GNOME.** Browsers and
+  Electron apps remember being maximized and ask for it again on every new
+  window; under Plasma's tiling that window covered the screen instead of
+  taking its place in the layout. A small KWin script now restores a window
+  that maximizes itself in its first three seconds, as Niri and COSMIC
+  already did; maximizing it yourself later still works. GNOME's
+  `auto-maximize`, which maximizes any window that opens nearly
+  screen-sized, is off.
 
 - **The Steelbore emblem shows on a light Plasma panel.** The emblem on
   the app-menu button was drawn in the theme's pale text colour, so it all

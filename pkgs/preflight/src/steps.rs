@@ -36,6 +36,7 @@ use crate::git_sync;
 use crate::output::{Level, Out};
 use crate::progress;
 use crate::scratch;
+use crate::sources;
 
 /// Where the flake lives and what host it builds.
 pub const FLAKE_DIR: &str = "/spacecraft-software/bravais";
@@ -73,12 +74,24 @@ pub enum Outcome {
 /// What became of the switch. The caller maps each to a distinct exit code:
 /// `Done` is success, `Failed` is `REBUILD_FAILED`, and `NotAuthorized` —
 /// the build finished but the switch's password prompt went unanswered — is
-/// `AUTHORIZATION_NEEDED`, finished by `preflight --resume`.
+/// `AUTHORIZATION_NEEDED`, finished by `preflight --resume`. `DownloadsFailed`
+/// — the build failed only on downloads, and still did after its retries —
+/// is `DOWNLOADS_FAILED`: a network problem, not a broken configuration.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Switch {
     Done,
     Failed,
     NotAuthorized,
+    DownloadsFailed,
+}
+
+/// How many times a system build whose only failures are downloads is run
+/// again, and the pause before each attempt (seconds).
+const DOWNLOAD_RETRY_PAUSES: [u64; 3] = [30, 60, 120];
+
+/// Where the system's downloaded sources are kept as GC roots.
+fn sources_dir() -> PathBuf {
+    home().join(".local/state/preflight-sources")
 }
 
 #[derive(Debug, Serialize)]
@@ -119,7 +132,7 @@ pub struct Options<'a> {
     /// `--branch`: switch to this branch before building (testing a PR).
     pub branch: Option<&'a str>,
     pub no_update: bool,
-    /// Run `pkgs/update-vendored.nu` before the switch, bumping the
+    /// Run `update-vendored` (pkgs/update-vendored) before the switch, bumping the
     /// `version` + `hash` pins that no flake update can move.
     pub update_vendored: bool,
     /// Run each out-of-band AI tool's own updater after the switch
@@ -177,6 +190,11 @@ struct Runner {
     bumps: deps_commit::Bumps,
     /// Under `--resume`, the system the stopped run built.
     resume_system: Option<String>,
+    /// The system this run built, once built: its downloads are kept.
+    built_system: Option<String>,
+    /// Garbage collection waits for a successful switch (the usual case),
+    /// rather than running before the build.
+    gc_deferred: bool,
 }
 
 impl Runner {
@@ -395,8 +413,13 @@ pub fn run(out: Out, opts: Options) -> Result<(RunReport, Switch), git_sync::Ref
             && (out.attended || std::env::var_os("DBUS_SESSION_BUS_ADDRESS").is_some()),
         steps: Vec::new(),
         flatpak: None,
-        bumps: resume_bumps.as_ref().map(|(b, _)| b.clone()).unwrap_or_default(),
+        bumps: resume_bumps
+            .as_ref()
+            .map(|(b, _)| b.clone())
+            .unwrap_or_default(),
         resume_system: resume_bumps.map(|(_, sys)| sys),
+        built_system: None,
+        gc_deferred: false,
     };
 
     // Authenticate before the TUI takes over the terminal, and before git,
@@ -441,31 +464,24 @@ pub fn run(out: Out, opts: Options) -> Result<(RunReport, Switch), git_sync::Ref
     }
 
     // --- garbage collection ---------------------------------------------
+    // After a successful switch, as a rule (postflight): run here, it deleted
+    // the downloads the build was about to need (2026-12-11, a crate bundle
+    // fetched that morning). Here only when /nix is too full to build in.
     if opts.no_gc || opts.dry || opts.skills_only {
         r.record("garbage-collect", Outcome::Skipped, None);
-    } else {
-        // `--delete-older-than 7d` keeps a week of generations, so a bad switch
-        // can still be rolled back. `--gc-all` swaps in `-d`, which deletes
-        // every old generation: much more space, no rollback. The default is
-        // the cautious one because losing rollback is not visible until the
-        // day you need it.
-        let mut gc = r.privileged("nix-collect-garbage");
-        gc.arg("--verbose");
-        if opts.gc_all {
-            gc.arg("-d");
-        } else {
-            gc.args(["--delete-older-than", "7d"]);
-        }
-        r.run("garbage-collect", &mut gc);
-        r.run(
-            "journal-vacuum",
-            r.privileged("journalctl")
-                .arg(format!("--vacuum-time={}d", opts.journal_days)),
+    } else if disk::measure().is_low() {
+        r.out.say(
+            Level::Info,
+            "/nix is low: collecting garbage before the build",
         );
+        collect_garbage(&mut r, opts);
+    } else {
+        r.gc_deferred = true;
     }
 
     // --- vendored pins -------------------------------------------------
-    // After GC, not before: the script builds each bump with
+    // Garbage collection normally runs after the switch now; when /nix is low
+    // it runs above, before this, and not after: the script builds each bump with
     // `nix build --no-link`, so nothing roots those outputs (or the fetched
     // .deb/tarball sources), and a GC that ran afterwards would delete them
     // only for the switch to download them again.
@@ -621,14 +637,26 @@ fn switch_system(r: &mut Runner, opts: Options) -> Switch {
 
     // Build the system closure as the user, rooted at the out-link so a GC (a
     // resumed run collects before switching) cannot delete it.
-    let Some(system) = nixos_build(r, opts, &before) else {
-        r.record(
-            "nixos-rebuild",
-            Outcome::Skipped,
-            Some("the build failed".into()),
-        );
-        return Switch::Failed;
+    let system = match nixos_build(r, opts, &before) {
+        Built::System(system) => system,
+        Built::Failed => {
+            r.record(
+                "nixos-rebuild",
+                Outcome::Skipped,
+                Some("the build failed".into()),
+            );
+            return Switch::Failed;
+        }
+        Built::DownloadsFailed => {
+            r.record(
+                "nixos-rebuild",
+                Outcome::Skipped,
+                Some("the build's downloads failed".into()),
+            );
+            return Switch::DownloadsFailed;
+        }
     };
+    r.built_system = Some(system.clone());
 
     // A resumed run rebuilt from the tree as it is now; say so when that is
     // not the system the stopped run built, before the password is asked.
@@ -674,72 +702,141 @@ fn switch_system(r: &mut Runner, opts: Options) -> Switch {
     }
 }
 
+/// What the system build came to.
+enum Built {
+    /// The system's store path.
+    System(String),
+    Failed,
+    /// Only downloads failed, and still did after the retries.
+    DownloadsFailed,
+}
+
 /// Build the system closure as the user (no privilege helper), under the same
 /// scratch watchdog as the switch, and root it at the out-link so a GC cannot
-/// collect it before the switch (or across a resume). Returns the store path,
-/// read back from the out-link rather than the child's stdout, which the UI
-/// may pipe.
-fn nixos_build(r: &mut Runner, opts: Options, before: &scratch::Health) -> Option<String> {
+/// collect it before the switch (or across a resume). The store path is read
+/// back from the out-link rather than the child's stdout, which the UI may
+/// pipe.
+///
+/// `--keep-going`: one failed derivation no longer stops the others, so a
+/// failure leaves everything else built. When every derivation that failed is
+/// a download (`sources::classify`), each one is fetched again on its own and
+/// the build re-run, up to three times with growing pauses; a re-run builds
+/// only what is still missing. A hash mismatch is not retried: the pin is
+/// wrong, not the network.
+fn nixos_build(r: &mut Runner, opts: Options, before: &scratch::Health) -> Built {
     const NAME: &str = "nixos-build";
     crate::ui::begin_step(r.out, NAME, None);
     let out_link = home().join(".local/state/preflight-system");
     if let Some(parent) = out_link.parent() {
         let _ = std::fs::create_dir_all(parent);
     }
-    let mut cmd = Command::new("nix");
-    cmd.arg("build")
-        .arg("--out-link")
-        .arg(&out_link)
-        .args(["--option", "warn-dirty", "false"])
-        .args(["--option", "max-silent-time", MAX_SILENT_TIME])
-        .arg(format!(".#nixosConfigurations.{HOST}.config.system.build.toplevel"))
-        .current_dir(FLAKE_DIR)
-        // stdout carries the one JSON envelope; the store path is read back
-        // from the out-link instead.
-        .stdout(std::io::stderr());
-    if opts.trace {
-        cmd.args(["--show-trace", "--verbose"]);
-    }
-    let watch = || scratch::lost(before, &scratch::check());
-    let guard = crate::ui::Guard {
-        limit: None,
-        watch: Some(&watch),
-    };
-    match crate::ui::run_guarded(&mut cmd, None, r.notify, guard) {
-        Ok((_, Some(why))) => {
-            r.record(NAME, Outcome::Failed, Some(format!("stopped: {why}")));
-            None
+    let attr = format!(".#nixosConfigurations.{HOST}.config.system.build.toplevel");
+    let mut retries = 0;
+    loop {
+        let mut cmd = Command::new("nix");
+        cmd.arg("build")
+            .arg("--keep-going")
+            .arg("--out-link")
+            .arg(&out_link)
+            .args(["--option", "warn-dirty", "false"])
+            .args(["--option", "max-silent-time", MAX_SILENT_TIME])
+            .arg(&attr)
+            .current_dir(FLAKE_DIR)
+            // stdout carries the one JSON envelope; the store path is read
+            // back from the out-link instead.
+            .stdout(std::io::stderr());
+        if opts.trace {
+            cmd.args(["--show-trace", "--verbose"]);
         }
-        Ok((s, None)) if s.success() => match std::fs::read_link(&out_link) {
-            Ok(path) if is_system_closure(&path) => {
-                let path = path.display().to_string();
-                r.record(NAME, Outcome::Ok, Some(path.clone()));
-                Some(path)
+        let watch = || scratch::lost(before, &scratch::check());
+        let guard = crate::ui::Guard {
+            limit: None,
+            watch: Some(&watch),
+        };
+        let status = match crate::ui::run_guarded(&mut cmd, None, r.notify, guard) {
+            Ok((_, Some(why))) => {
+                r.record(NAME, Outcome::Failed, Some(format!("stopped: {why}")));
+                return Built::Failed;
             }
-            Ok(path) => {
-                r.record(
-                    NAME,
-                    Outcome::Failed,
-                    Some(format!("{} is not a NixOS system in the store", path.display())),
-                );
-                None
-            }
+            Ok((s, None)) => s,
             Err(e) => {
-                r.record(
-                    NAME,
-                    Outcome::Failed,
-                    Some(format!("out-link unreadable: {e}")),
-                );
-                None
+                r.record(NAME, Outcome::Failed, Some(e.to_string()));
+                return Built::Failed;
             }
-        },
-        Ok((s, None)) => {
-            r.record(NAME, Outcome::Failed, Some(s.to_string()));
-            None
+        };
+        if status.success() {
+            return built_system(r, &out_link, retries);
+        }
+        let sources::Failure::Downloads(failed) = sources::classify(FLAKE_DIR, &attr) else {
+            r.record(NAME, Outcome::Failed, Some(status.to_string()));
+            return Built::Failed;
+        };
+        let names = failed
+            .iter()
+            .map(|d| sources::short_name(d))
+            .collect::<Vec<_>>()
+            .join(", ");
+        let Some(&pause) = DOWNLOAD_RETRY_PAUSES.get(retries) else {
+            r.record(
+                NAME,
+                Outcome::Failed,
+                Some(format!(
+                    "downloads failed after {} retries: {names}",
+                    DOWNLOAD_RETRY_PAUSES.len()
+                )),
+            );
+            return Built::DownloadsFailed;
+        };
+        retries += 1;
+        r.out.say(
+            Level::Warn,
+            &format!(
+                "downloads failed: {names}; retrying in {pause} s ({retries}/{})",
+                DOWNLOAD_RETRY_PAUSES.len()
+            ),
+        );
+        std::thread::sleep(Duration::from_secs(pause));
+        for drv in &failed {
+            if let Err(why) = sources::refetch(drv, MAX_SILENT_TIME) {
+                r.record(NAME, Outcome::Failed, Some(why));
+                return Built::Failed;
+            }
+        }
+    }
+}
+
+/// The finished build, read back from the out-link and checked.
+fn built_system(r: &mut Runner, out_link: &Path, retries: usize) -> Built {
+    const NAME: &str = "nixos-build";
+    match std::fs::read_link(out_link) {
+        Ok(path) if is_system_closure(&path) => {
+            let path = path.display().to_string();
+            let detail = match retries {
+                0 => path.clone(),
+                1 => format!("{path} (after 1 retry: downloads)"),
+                n => format!("{path} (after {n} retries: downloads)"),
+            };
+            r.record(NAME, Outcome::Ok, Some(detail));
+            Built::System(path)
+        }
+        Ok(path) => {
+            r.record(
+                NAME,
+                Outcome::Failed,
+                Some(format!(
+                    "{} is not a NixOS system in the store",
+                    path.display()
+                )),
+            );
+            Built::Failed
         }
         Err(e) => {
-            r.record(NAME, Outcome::Failed, Some(e.to_string()));
-            None
+            r.record(
+                NAME,
+                Outcome::Failed,
+                Some(format!("out-link unreadable: {e}")),
+            );
+            Built::Failed
         }
     }
 }
@@ -844,8 +941,74 @@ fn sync_checkout(r: &mut Runner, opts: Options) -> Result<(), git_sync::Refusal>
     Ok(())
 }
 
+/// `nix-collect-garbage` and the journal vacuum.
+///
+/// `--delete-older-than 7d` keeps a week of generations, so a bad switch can
+/// still be rolled back. `--gc-all` swaps in `-d`, which deletes every old
+/// generation: much more space, no rollback. The default is the cautious one
+/// because losing rollback is not visible until the day you need it.
+fn collect_garbage(r: &mut Runner, opts: Options) {
+    let mut gc = r.privileged("nix-collect-garbage");
+    gc.arg("--verbose");
+    if opts.gc_all {
+        gc.arg("-d");
+    } else {
+        gc.args(["--delete-older-than", "7d"]);
+    }
+    r.run("garbage-collect", &mut gc);
+    r.run(
+        "journal-vacuum",
+        r.privileged("journalctl")
+            .arg(format!("--vacuum-time={}d", opts.journal_days)),
+    );
+}
+
+/// Keep the system's downloaded sources (crate bundles, `.deb`s, tarballs:
+/// the fixed-output inputs of its build) as GC roots, replacing the previous
+/// set, so the next build never fetches an unchanged one again. Never fails
+/// the run.
+fn keep_sources(r: &mut Runner) {
+    const NAME: &str = "keep-sources";
+    let Some(system) = r.built_system.clone() else {
+        r.record(NAME, Outcome::Skipped, Some("no system was built".into()));
+        return;
+    };
+    crate::ui::begin_step(r.out, NAME, None);
+    let kept = sources::downloads_of(&system)
+        .and_then(|paths| sources::keep(&sources_dir(), &paths).map(|n| (n, paths)));
+    match kept {
+        Ok((n, paths)) => {
+            let size = disk::human(sources::size_of(&paths));
+            r.record(
+                NAME,
+                Outcome::Ok,
+                Some(format!("{n} downloads kept ({size})")),
+            );
+        }
+        Err(e) => r.record(NAME, Outcome::Failed, Some(e)),
+    }
+}
+
 /// Everything after the switch except the closing disk report.
 fn postflight(r: &mut Runner, opts: Options, switch: Switch) {
+    // Before the garbage collection, so the sources just rooted survive it.
+    if switch == Switch::Done && !opts.dry && !opts.skills_only {
+        keep_sources(r);
+    }
+    if r.gc_deferred {
+        if switch == Switch::Done {
+            collect_garbage(r, opts);
+        } else {
+            r.record(
+                "garbage-collect",
+                Outcome::Skipped,
+                Some(
+                    "deferred; the switch did not complete, so downloads are kept for the next run"
+                        .into(),
+                ),
+            );
+        }
+    }
     if switch == Switch::Done && !opts.dry && !opts.skills_only {
         mirror_etc(r);
         mcpctl(r, opts.mcp_deploy);
@@ -899,6 +1062,8 @@ fn commit_bumps(r: &mut Runner, opts: Options, switch: Switch) {
         Err("dry run".to_owned())
     } else if switch == Switch::Done {
         deps_commit::base(FLAKE_DIR)
+    } else if switch == Switch::DownloadsFailed {
+        Err("the build's downloads failed".to_owned())
     } else if switch == Switch::NotAuthorized {
         Err("the switch was not authorized; preflight --resume finishes it".to_owned())
     } else {
@@ -1027,7 +1192,7 @@ fn vendored_nag(r: &mut Runner) {
     if stale {
         r.out.say(
             Level::Warn,
-            "vendored binaries unchecked for 30+ days — run: nu pkgs/update-vendored.nu --check   (or: preflight --update-vendored)",
+            "vendored binaries unchecked for 30+ days — run: nix run .#update-vendored -- --check   (or: preflight --update-vendored)",
         );
         if let Some(parent) = stamp.parent() {
             let _ = std::fs::create_dir_all(parent);
@@ -1036,37 +1201,55 @@ fn vendored_nag(r: &mut Runner) {
     }
 }
 
-/// Files `pkgs/update-vendored.nu` rewrites. `browseros` is the one pin that
+/// Files `update-vendored` rewrites. `browseros` is the one pin that
 /// lives outside `pkgs/`, inline in the browsers bundle.
 const VENDORED_PATHS: &[&str] = &["pkgs", "modules/packages/browsers.nix"];
 
-/// Bump the vendored upstream binaries by running `pkgs/update-vendored.nu`.
+/// Bump the vendored upstream binaries by running `update-vendored`
+/// (pkgs/update-vendored) from the checkout, `nix run .#update-vendored`, so
+/// the updater and the pin files it edits always come from the same tree.
 ///
-/// The script stays the single implementation of the bump logic; this only
+/// The tool stays the single implementation of the bump logic; this only
 /// drives it. Two consequences shape the step:
 ///
-/// - Its stdout is sent to OUR stderr. The script prints a progress line and a
-///   summary table per package, and with `--json` this process's stdout must
-///   carry exactly one payload.
-/// - It exits 0 even when a package fails (`rebuild`'s monthly nag relies on
-///   that), so its status cannot say what happened. Instead the step reports
-///   which pinned files `git` sees as changed afterwards; per-package failures
-///   are in the script's own summary block, which it prints after the table.
+/// - Its stdout is sent to OUR stderr. It prints a progress line per package
+///   and a summary table, and with `--json` this process's stdout must carry
+///   exactly one payload.
+/// - It exits 0 even when a package fails (the monthly nag relies on that),
+///   so its status cannot say what happened. Instead the step reports which
+///   pinned files `git` sees as changed afterwards, against the set changed
+///   before it ran; per-package failures are in the tool's summary block.
 ///
-/// A failure here is recorded but does not stop the switch. A bump that fails
-/// to build leaves its rewrite in place on purpose (see the vendored-binaries
-/// skill), so the switch that follows will fail on it too, which is the
-/// loud signal that is wanted.
+/// It gets `gh auth token` as `GITHUB_TOKEN` (and as a `NIX_CONFIG` access
+/// token): a full run makes some twenty GitHub API calls, a third of the
+/// anonymous hourly limit.
+///
+/// A failure here is recorded but does not stop the switch. A bump whose
+/// build fails is reverted by the tool itself (its default; `--keep-failed`
+/// keeps it), so it no longer reaches the switch to fail it hours later.
 fn update_vendored(r: &mut Runner, dry: bool) {
     let before = changed_vendored_files();
-    let mut cmd = Command::new("nu");
-    cmd.arg("pkgs/update-vendored.nu")
-        .current_dir(FLAKE_DIR)
-        .stdout(std::io::stderr());
-    // --dry promises no changes, and --check is exactly the script's
+    let mut cmd = Command::new("nix");
+    cmd.args([
+        "run",
+        "--option",
+        "warn-dirty",
+        "false",
+        ".#update-vendored",
+        "--",
+    ])
+    .current_dir(FLAKE_DIR)
+    .stdout(std::io::stderr());
+    // --dry promises no changes, and --check is exactly the tool's
     // report-only mode.
     if dry {
         cmd.arg("--check");
+    }
+    // The tool authenticates its own API calls with GITHUB_TOKEN and hands
+    // it on to the nix it runs; NIX_CONFIG covers this outer `nix run`.
+    if let Some(token) = gh_token() {
+        cmd.env("NIX_CONFIG", nix_config_with_token(&token));
+        cmd.env("GITHUB_TOKEN", token);
     }
     if !r.run("update-vendored", &mut cmd) {
         // Scheduled beside update-vendored, so say why it never ran rather
@@ -1427,14 +1610,7 @@ fn mcpctl(r: &mut Runner, deploy: bool) {
 /// instead of replacing them, and an inherited `NIX_CONFIG` is kept. Never
 /// fatal: without `gh`, or logged out, the update runs anonymously as before.
 fn github_token(r: &mut Runner, cmd: &mut Command) {
-    let token = Command::new("gh")
-        .args(["auth", "token", "--hostname", "github.com"])
-        .output()
-        .ok()
-        .filter(|o| o.status.success())
-        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_owned())
-        .filter(|t| !t.is_empty());
-    let Some(token) = token else {
+    let Some(token) = gh_token() else {
         r.record(
             "github-token",
             Outcome::Skipped,
@@ -1442,13 +1618,29 @@ fn github_token(r: &mut Runner, cmd: &mut Command) {
         );
         return;
     };
+    cmd.env("NIX_CONFIG", nix_config_with_token(&token));
+    r.record("github-token", Outcome::Ok, Some("from gh".into()));
+}
+
+/// `$NIX_CONFIG` with an `extra-access-tokens` line for github.com appended.
+fn nix_config_with_token(token: &str) -> String {
     let line = format!("extra-access-tokens = github.com={token}");
-    let config = match std::env::var("NIX_CONFIG") {
+    match std::env::var("NIX_CONFIG") {
         Ok(prior) if !prior.trim().is_empty() => format!("{prior}\n{line}"),
         _ => line,
-    };
-    cmd.env("NIX_CONFIG", config);
-    r.record("github-token", Outcome::Ok, Some("from gh".into()));
+    }
+}
+
+/// `gh auth token` for github.com, never stored: passed to one command at a
+/// time (the anonymous GitHub API limit is 60 requests an hour).
+fn gh_token() -> Option<String> {
+    Command::new("gh")
+        .args(["auth", "token", "--hostname", "github.com"])
+        .output()
+        .ok()
+        .filter(|o| o.status.success())
+        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_owned())
+        .filter(|t| !t.is_empty())
 }
 
 /// Warn when antigravity-nix pins an IDE older than what Google ships.
@@ -1535,11 +1727,7 @@ fn restored_bumps(bumps: deps_commit::Bumps, changed: impl Fn(&str) -> bool) -> 
     deps_commit::Bumps {
         lock: bumps.lock && changed(git_sync::LOCK),
         skills: bumps.skills && changed(deps_commit::SKILLS_DIR),
-        vendored: bumps
-            .vendored
-            .into_iter()
-            .filter(|p| changed(p))
-            .collect(),
+        vendored: bumps.vendored.into_iter().filter(|p| changed(p)).collect(),
     }
 }
 
@@ -1580,7 +1768,10 @@ fn load_resume() -> Result<ResumeState, git_sync::Refusal> {
     let state: ResumeState = serde_json::from_str(&text).map_err(|_| git_sync::Refusal {
         code: "NOTHING_TO_RESUME",
         exit: crate::output::Exit::NotFound,
-        message: format!("no stopped run to resume ({} is unparsable)", path.display()),
+        message: format!(
+            "no stopped run to resume ({} is unparsable)",
+            path.display()
+        ),
         hint: "preflight".to_owned(),
     })?;
     let head = git_sync::git(FLAKE_DIR, &["rev-parse", "HEAD"]).filter(|h| !h.is_empty());
@@ -1711,6 +1902,8 @@ mod auth_tests {
             flatpak: None,
             bumps: deps_commit::Bumps::default(),
             resume_system: None,
+            built_system: None,
+            gc_deferred: false,
         }
     }
 
@@ -1744,7 +1937,12 @@ mod auth_tests {
         assert_eq!(cmd.get_program(), "sudo");
         assert_eq!(
             cmd.get_args().collect::<Vec<_>>(),
-            ["nixos-rebuild", "switch", "--store-path", "/nix/store/abc-nixos-system"]
+            [
+                "nixos-rebuild",
+                "switch",
+                "--store-path",
+                "/nix/store/abc-nixos-system"
+            ]
         );
     }
 
@@ -1752,7 +1950,9 @@ mod auth_tests {
     fn only_a_system_in_the_store_is_switched_to() {
         assert!(!is_system_closure(Path::new("/tmp/evil")));
         assert!(!is_system_closure(Path::new("/nix/store/abc/../../tmp/x")));
-        assert!(!is_system_closure(Path::new("/nix/store/does-not-exist-system")));
+        assert!(!is_system_closure(Path::new(
+            "/nix/store/does-not-exist-system"
+        )));
     }
 
     #[test]
@@ -1811,10 +2011,7 @@ mod auth_tests {
     fn restored_bumps_keeps_only_paths_still_changed() {
         let bumps = deps_commit::Bumps {
             lock: true,
-            vendored: vec![
-                "pkgs/a/package.nix".into(),
-                "pkgs/b/package.nix".into(),
-            ],
+            vendored: vec!["pkgs/a/package.nix".into(), "pkgs/b/package.nix".into()],
             skills: true,
         };
         let restored = restored_bumps(bumps, |p| p != "pkgs/b/package.nix");

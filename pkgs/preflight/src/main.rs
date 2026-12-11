@@ -34,6 +34,7 @@ mod notify;
 mod output;
 mod progress;
 mod scratch;
+mod sources;
 mod steps;
 mod term;
 mod ui;
@@ -153,7 +154,7 @@ struct Cli {
     #[arg(long, visible_aliases = ["full-update", "full-upgrade", "upgrade-all"], conflicts_with_all = ["no_update", "skills_only"])]
     update_all: bool,
 
-    /// Also bump the version+hash-pinned upstream binaries (pkgs/update-vendored.nu)
+    /// Also bump the version+hash-pinned upstream binaries (`nix run .#update-vendored`)
     #[arg(
         long,
         visible_alias = "upgrade-vendored",
@@ -470,6 +471,17 @@ fn switch_failure(switch: steps::Switch) -> Option<AppError> {
             )
             .with_hint("preflight --resume"),
         ),
+        steps::Switch::DownloadsFailed => Some(
+            AppError::new(
+                "DOWNLOADS_FAILED",
+                Exit::Failure,
+                "the system build could not download its sources",
+                "preflight",
+            )
+            .with_hint(
+                "preflight --no-update   # check the network, then retry; finished downloads are kept",
+            ),
+        ),
     }
 }
 
@@ -655,7 +667,7 @@ fn cmd_schema(out: Out) -> i32 {
                     "--branch": "switch to origin's <NAME> before building (testing a PR); conflicts with --no-sync",
                     "--no-update": "skip nix flake update; alias --no-upgrade",
                     "--update-all": "update everything: every flake input (a full run always bumps them all) plus --update-vendored, --update-ai-tools, --update-appimages and --update-flatpaks (the last two unless explicitly skipped); conflicts with --no-update and --skills-only; aliases --full-update, --full-upgrade, --upgrade-all",
-                    "--update-vendored": "run pkgs/update-vendored.nu before the switch (--check under --dry); conflicts with --skills-only; alias --upgrade-vendored",
+                    "--update-vendored": "run update-vendored (nix run .#update-vendored, pkgs/update-vendored) before the switch (--check under --dry); conflicts with --skills-only; alias --upgrade-vendored",
                     "--update-appimages": "after the switch, whether or not it succeeded, query Gear Lever and apply AppImage updates (flatpak run it.mijorus.gearlever --update --all --yes; running apps are skipped); listed only under --dry; killed after 1800 s; implied by --update-all unless --no-appimages; conflicts with --skills-only and --no-appimages; alias --upgrade-appimages",
                     "--no-appimages": "skip AppImage work implied by --update-all",
                     "--update-ai-tools": "after the switch, run each installed out-of-band AI tool's own updater (`preflight describe` lists them); skipped if not installed or Nix-managed, listed only under --dry, killed after 1800 s; conflicts with --skills-only; alias --upgrade-ai-tools",
@@ -690,7 +702,7 @@ fn cmd_schema(out: Out) -> i32 {
         },
         "exit_codes": {
             "0": "success",
-            "1": "general failure (the switch did not complete; or the git sync could not run: FETCH_FAILED, SWITCH_FAILED, NOT_A_CHECKOUT)",
+            "1": "general failure (the switch did not complete: REBUILD_FAILED, or DOWNLOADS_FAILED when only the build's downloads failed after three retries; or the git sync could not run: FETCH_FAILED, SWITCH_FAILED, NOT_A_CHECKOUT)",
             "2": "usage error",
             "3": "resource not found (no watched mount exists; NO_SUCH_BRANCH for --branch; NO_PRIVILEGE_TOOL when no selected helper is installed; NOTHING_TO_RESUME when --resume has no stopped run)",
             "4": "permission denied (AUTHENTICATION_FAILED at startup; AUTHORIZATION_NEEDED when the build finished but the switch was not authorized)",
@@ -960,6 +972,9 @@ mod tests {
         assert_eq!(not_authorized.code, "AUTHORIZATION_NEEDED");
         assert_eq!(not_authorized.exit_code, Exit::Permission as i32);
         assert_eq!(not_authorized.hint.as_deref(), Some("preflight --resume"));
+        let downloads = switch_failure(steps::Switch::DownloadsFailed).unwrap();
+        assert_eq!(downloads.code, "DOWNLOADS_FAILED");
+        assert_eq!(downloads.exit_code, Exit::Failure as i32);
     }
 
     #[test]

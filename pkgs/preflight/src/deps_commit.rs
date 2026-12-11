@@ -46,7 +46,7 @@ pub const SKILLS_DIR: &str = ".github/skills";
 pub struct Bumps {
     /// `flake.lock` differs from HEAD after a successful flake update.
     pub lock: bool,
-    /// Pinned files `pkgs/update-vendored.nu` rewrote.
+    /// Pinned files `update-vendored` (pkgs/update-vendored) rewrote.
     pub vendored: Vec<String>,
     /// `.github/skills/` was re-synced to a moved `construct`.
     pub skills: bool,

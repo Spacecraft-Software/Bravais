@@ -213,7 +213,14 @@ in
       focus-mode = "sloppy";
       auto-raise = false;
     };
-    "org/gnome/mutter".focus-change-on-pointer-rest = false;
+    # auto-maximize off: Mutter otherwise maximizes any window that opens
+    # nearly as large as the screen, which every browser and Electron app
+    # restoring its last size does. COSMIC, Niri, Margo and Plasma revert
+    # open-time maximizing too (their unmax reverters, Margo's window rule).
+    "org/gnome/mutter" = {
+      focus-change-on-pointer-rest = false;
+      auto-maximize = false;
+    };
     "org/gnome/shell/extensions/panel-date-format".format = "%Y-%m-%d %H:%M:%S";
     # Resource Monitor at its defaults: cpu, ram and the wired and wireless
     # network rates. Stated rather than left unset because dconf keeps a

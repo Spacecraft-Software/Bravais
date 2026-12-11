@@ -283,10 +283,6 @@ pub(crate) fn planned_tasks(opts: Options<'_>) -> Vec<TaskEntry> {
     if !opts.no_update && !opts.skills_only {
         names.push("antigravity");
     }
-    names.push("garbage-collect");
-    if !opts.no_gc && !opts.dry && !opts.skills_only {
-        names.push("journal-vacuum");
-    }
     if opts.update_vendored {
         names.push("update-vendored");
         if !opts.dry {
@@ -302,6 +298,16 @@ pub(crate) fn planned_tasks(opts: Options<'_>) -> Vec<TaskEntry> {
         names.push("authorize");
     }
     names.push("nixos-rebuild");
+    if !opts.dry && !opts.skills_only {
+        // After the switch: the sources are kept first, then garbage is
+        // collected (before the build instead when /nix is low; the task is
+        // the same either way).
+        names.push("keep-sources");
+    }
+    names.push("garbage-collect");
+    if !opts.no_gc && !opts.dry && !opts.skills_only {
+        names.push("journal-vacuum");
+    }
     if !opts.dry && !opts.skills_only {
         names.push("mirror-etc-nixos");
         names.push("mcpctl");
@@ -775,8 +781,7 @@ pub fn run_guarded(
             if !sudo_cached() {
                 if std::io::stdin().is_terminal() {
                     let auth_ok = suspend_for(|| {
-                        let _watch =
-                            crate::notify::AuthWatch::start(step, detail, notify_enabled);
+                        let _watch = crate::notify::AuthWatch::start(step, detail, notify_enabled);
                         Command::new("sudo")
                             .arg("-v")
                             .status()
@@ -1722,7 +1727,7 @@ fn draw_tasks(f: &mut ratatui::Frame<'_>, area: Rect, st: &State, pal: &Palette)
 /// Columns ←/→ pan table rows by.
 const PAN_STEP: usize = 8;
 
-/// A row of a box-drawn table (Nushell's `table`, `update-vendored.nu`'s
+/// A row of a box-drawn table (Nushell's `table`, `update-vendored`'s
 /// summary): its columns only line up unwrapped, so it is clipped and panned
 /// instead of wrapped.
 fn is_table_row(line: &str) -> bool {

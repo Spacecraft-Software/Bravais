@@ -12,7 +12,7 @@
 # "simplify" this away — check the lock first.
 #
 # The version below must match the `v8` entry in Obscura's Cargo.lock exactly.
-# `nu pkgs/update-vendored.nu obscura` does NOT bump it: an Obscura release that
+# `nix run .#update-vendored -- obscura` does NOT bump it: an Obscura release that
 # moves deno_core is the one case that needs a manual edit here. It presents as
 # a LINK failure in the obscura-js build script (undefined `simdutf__*` symbols),
 # not as a version error -- read the `v8` entry in the lock, then bump both
