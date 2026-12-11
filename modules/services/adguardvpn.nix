@@ -14,7 +14,7 @@
 # binary is vendored in pkgs/adguardvpn-cli/ against a pinned version + hash.
 # It is unfree (allowUnfree is set in modules/core/nix.nix), and its own
 # `update` / `check-update` subcommands cannot write to the read-only store --
-# bump it with `nu pkgs/update-vendored.nu adguardvpn-cli` instead.
+# bump it with `nix run .#update-vendored -- adguardvpn-cli` instead.
 #
 # ── Why SCRIPT routing mode ───────────────────────────────────────────────────
 #

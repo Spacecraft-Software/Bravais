@@ -22,7 +22,7 @@
 #     though redistribution is granted. allowUnfree is already true
 #     (modules/core/nix.nix).
 #
-# NOT in pkgs/update-vendored.nu, deliberately. That script exists for upstreams
+# NOT in pkgs/update-vendored, deliberately. That script exists for upstreams
 # that ship new releases; this archive has been frozen since 1995 and Bluemoon
 # publishes no release feed to poll. There is nothing for a bumper to check.
 {

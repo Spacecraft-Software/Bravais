@@ -11,11 +11,11 @@
 # the build instead of running. Releases live at
 #   https://cli.coderabbit.ai/releases/<version>/coderabbit-linux-x64.zip
 # and https://cli.coderabbit.ai/releases/latest/VERSION names the newest one,
-# which is what `nu pkgs/update-vendored.nu coderabbit-cli` reads.
+# which is what `nix run .#update-vendored -- coderabbit-cli` reads.
 #
 # Closed source and not Rust; no memory-safe tool does the same job. Its own
 # `coderabbit update` would write into the store and fail, so bump it only
-# through update-vendored.nu.
+# through update-vendored.
 {
   lib,
   stdenv,

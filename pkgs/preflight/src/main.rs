@@ -154,7 +154,7 @@ struct Cli {
     #[arg(long, visible_aliases = ["full-update", "full-upgrade", "upgrade-all"], conflicts_with_all = ["no_update", "skills_only"])]
     update_all: bool,
 
-    /// Also bump the version+hash-pinned upstream binaries (pkgs/update-vendored.nu)
+    /// Also bump the version+hash-pinned upstream binaries (`nix run .#update-vendored`)
     #[arg(
         long,
         visible_alias = "upgrade-vendored",
@@ -667,7 +667,7 @@ fn cmd_schema(out: Out) -> i32 {
                     "--branch": "switch to origin's <NAME> before building (testing a PR); conflicts with --no-sync",
                     "--no-update": "skip nix flake update; alias --no-upgrade",
                     "--update-all": "update everything: every flake input (a full run always bumps them all) plus --update-vendored, --update-ai-tools, --update-appimages and --update-flatpaks (the last two unless explicitly skipped); conflicts with --no-update and --skills-only; aliases --full-update, --full-upgrade, --upgrade-all",
-                    "--update-vendored": "run pkgs/update-vendored.nu before the switch (--check under --dry); conflicts with --skills-only; alias --upgrade-vendored",
+                    "--update-vendored": "run update-vendored (nix run .#update-vendored, pkgs/update-vendored) before the switch (--check under --dry); conflicts with --skills-only; alias --upgrade-vendored",
                     "--update-appimages": "after the switch, whether or not it succeeded, query Gear Lever and apply AppImage updates (flatpak run it.mijorus.gearlever --update --all --yes; running apps are skipped); listed only under --dry; killed after 1800 s; implied by --update-all unless --no-appimages; conflicts with --skills-only and --no-appimages; alias --upgrade-appimages",
                     "--no-appimages": "skip AppImage work implied by --update-all",
                     "--update-ai-tools": "after the switch, run each installed out-of-band AI tool's own updater (`preflight describe` lists them); skipped if not installed or Nix-managed, listed only under --dry, killed after 1800 s; conflicts with --skills-only; alias --upgrade-ai-tools",

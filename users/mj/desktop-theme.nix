@@ -298,6 +298,7 @@ in
       [Plugins]
       krohnkiteEnabled=true
       steelbore-gesturesEnabled=true
+      steelbore-unmaxEnabled=true
 
       [Script-krohnkite]
       ignoreClass=${(import ../../lib/dropdown-terminal.nix).appId}

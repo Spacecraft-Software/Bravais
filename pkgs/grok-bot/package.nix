@@ -75,7 +75,7 @@ stdenv.mkDerivation (finalAttrs: {
   version = "0.47.0";
 
   # The path carries an opaque BUILD hash that is not derivable from the
-  # version, so a bump is two edits, not one — see pkgs/update-vendored.nu.
+  # version, so a bump is two edits, not one — see pkgs/update-vendored.
   # Strip the `?_gl=...` analytics parameter off any URL copied from the
   # download page; it is a Google Analytics linker token, not part of the
   # artifact address, and it would make the fetch unreproducible.
