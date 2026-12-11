@@ -304,11 +304,70 @@ let
       }
     '';
   };
+
+  # Browsers and Electron apps save "was maximized" and ask for it again on
+  # every new window. Krohnkite leaves a window KWin has maximized out of the
+  # layout (its NativeMaximized state), so such a window covered the screen
+  # instead of tiling. KWin has no setting for this: a window rule with
+  # "Apply Initially" misses a request made after the window maps, and
+  # "Force" would also take the maximize key away. So, like
+  # steelbore-niri-unmax and steelbore-cosmic-unmax, this script reverts a
+  # maximize only in the first seconds after a window opens; one the user
+  # asks for later is left alone. Verified live 2026-12-11: a window started
+  # maximized reports maximizeMode 3 at windowAdded and is restored.
+  unmaxScript = {
+    "kwin/scripts/steelbore-unmax/metadata.json".text = builtins.toJSON {
+      KPackageStructure = "KWin/Script";
+      KPlugin = {
+        Id = "steelbore-unmax";
+        Name = "Steelbore open-maximize reverter";
+        Description = "Restores windows that maximize themselves as they open";
+        License = "GPL-3.0-or-later";
+        Version = "1.0";
+      };
+      X-Plasma-API = "javascript";
+      X-Plasma-MainScript = "code/main.js";
+    };
+    "kwin/scripts/steelbore-unmax/contents/code/main.js".text = ''
+      // SPDX-License-Identifier: GPL-3.0-or-later
+      // Written by Bravais (users/mj/plasma.nix). Do not edit.
+      // Same grace as steelbore-niri-unmax: long enough for a browser's
+      // late request, short enough that a deliberate maximize survives.
+      const GRACE_MS = 3000;
+      // The drop-down terminal places itself; never touch it.
+      const IGNORED = new Set([${builtins.toJSON (import ../../lib/dropdown-terminal.nix).appId}]);
+
+      function unmaximize(w) {
+          if (!w.fullScreen && w.maximizeMode !== 0) {
+              w.setMaximize(false, false);
+          }
+      }
+
+      function watch(w) {
+          if (!w.normalWindow || IGNORED.has(String(w.resourceClass))) {
+              return;
+          }
+          const opened = Date.now();
+          unmaximize(w);
+          const onChange = function () {
+              if (Date.now() - opened > GRACE_MS) {
+                  w.maximizedChanged.disconnect(onChange);
+                  return;
+              }
+              unmaximize(w);
+          };
+          w.maximizedChanged.connect(onChange);
+      }
+
+      workspace.windowAdded.connect(watch);
+    '';
+  };
 in
 {
   xdg.dataFile =
     schemeFiles
     // gestureScript
+    // unmaxScript
     // {
       "applications/steelbore-caffeine.desktop".text = caffeineShortcut;
       "applications/steelbore-terminal.desktop".text = terminalShortcut;
