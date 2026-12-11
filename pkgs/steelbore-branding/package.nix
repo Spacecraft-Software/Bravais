@@ -105,7 +105,12 @@ stdenvNoCC.mkDerivation (finalAttrs: {
       -e "0,/<svg[^>]*>/s//&<defs><style id=\"current-color-scheme\" type=\"text\/css\">.ColorScheme-Text { color:$colour; }<\/style><\/defs>/" \
       ${finalAttrs.passthru.logo}.svg > ${finalAttrs.passthru.logoSymbolic}.svg
     grep -q 'id="current-color-scheme"' ${finalAttrs.passthru.logoSymbolic}.svg
-    ! grep -qE 'fill="#[0-9A-Fa-f]{6}"' ${finalAttrs.passthru.logoSymbolic}.svg
+    # An `if`, not `! grep`: errexit ignores a negated command, so that
+    # spelling could never fail the build.
+    if grep -qE 'fill="#[0-9A-Fa-f]{6}"' ${finalAttrs.passthru.logoSymbolic}.svg; then
+      echo "steelbore-branding: the symbolic emblem still carries a hex fill" >&2
+      exit 1
+    fi
   ''
   + ''
     ${lib.concatMapStringsSep "\n" (n: ''

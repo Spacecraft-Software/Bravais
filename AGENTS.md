@@ -234,6 +234,7 @@ One rule per trap. The full entry — the evidence, how it fails, how it was dia
 59. **`nix-tmp-loop` is bound to the Expansion drive's mount unit, never a path unit** — a drive that drops off USB otherwise leaves `/mnt/nix-tmp` looping over a vanished image, hanging the build and then failing it read-only; `preflight` checks the scratch first and watches it during the build.
 60. **COSMIC's `cosmic-session.target` must propagate its stop to `graphical-session.target`** (`modules/desktops/cosmic.nix`) — COSMIC's logout leaves that target active, and gnome-session's init worker then aborts at the next login, so GNOME does not start while Plasma still does.
 61. **On Plasma, KWallet must not serve the Secret Service** — keep `apiEnabled=false` under `[org.freedesktop.secrets]` in `kwalletrc` and the KDE portal's `Secret` on `gnome-keyring`; otherwise `ksecretd` takes `org.freedesktop.secrets` first and every browser and Electron app reads a different Safe Storage key on Plasma than in every other session, and shows signed out.
+62. **The symbolic emblem follows the colour scheme only under an icon theme with `FollowsColorScheme=true`** (Breeze, Papirus) — KIconLoader rewrites its `current-color-scheme` stylesheet only then; under any other theme it falls back to the palette's pale `foreground` and vanishes on a light panel again.
 
 ## Delegating to OpenCode Go
 
