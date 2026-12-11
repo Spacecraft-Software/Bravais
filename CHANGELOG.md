@@ -224,12 +224,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Focus follows the pointer on Plasma and COSMIC too.** A window takes
   focus as soon as the pointer enters it, without being raised, and keeps
   it while the pointer is over the desktop, as GNOME, Margo and LeftWM
-  already did. A click still raises the window.
+  already did. A click still raises the window. On COSMIC a floating
+  window also comes to the front when it takes focus.
 
 - **COSMIC's clipboard history sits beside the tray.** The clipboard
   manager applet moves from the left of the top panel to just after the
   tray, where GNOME's Clipboard Indicator and Plasma's Klipper are, and it
-  is added there if the panel lacks it.
+  is added there if the panel has a tray but no clipboard applet.
 
 - **Dependencies bumped (2026-12-10).** Flake inputs: both nixpkgs
   channels, both Home Manager channels, `construct` (with the

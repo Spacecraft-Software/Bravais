@@ -873,6 +873,7 @@ no module.
 | 6 | Right | RAM | Usage %; the same thresholds |
 | 7 | Right | Network rate | Download, then upload; no threshold |
 | 8 | Right | Tray | StatusNotifierItem icons |
+| 8a | Right | Clipboard history | Beside the tray where the desktop has an applet for it: Clipboard Indicator on GNOME, Klipper (inside the tray) on Plasma, the clipboard-manager applet on COSMIC; none on the eww bars |
 | 9 | Right | Keyboard layout | `us` or `ar` |
 | 10 | Right | Radios | Bluetooth (off, on, connected), then Caffeine and the network link on the eww bars |
 | 11 | Right | Lock keys | Caps Lock and Num Lock, shown only while engaged (eww bars) |
