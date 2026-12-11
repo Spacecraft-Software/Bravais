@@ -237,6 +237,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Dependencies bumped (2026-12-11).** Flake inputs `calinator` and
+  `pathfinder`. Vendored pins: Artcraft's bundles, Claude Desktop, Codex
+  Desktop, Goose Desktop, Grok Build and Obscura. Grok Build's menu entries
+  now launch it whatever its Electron binary is called: the new release
+  went back from `grokbuild` to `cursor`, which broke the old rewrite.
+
 - **The vendored-binary updater is written in Rust.** `nix run
   .#update-vendored -- [--check] [--keep-failed] [package]` replaces
   `nu pkgs/update-vendored.nu`, with the same thirteen packages and
