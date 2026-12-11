@@ -15,8 +15,10 @@
 # (dark) canvas. A desktop running a LIGHT toolkit theme — Breeze Light,
 # Adwaita light — draws the About page on a pale background, where a
 # light-foreground mark has little contrast. Every Bravais desktop is
-# dark-mode by default (dark-mode.nix), so this is accepted rather than
-# shipping a second, inverted icon set.
+# dark-mode by default (dark-mode.nix), so this is accepted for the About
+# pages. Plasma's launcher buttons, which sit on the panel the user can turn
+# light, use the symbolic emblem instead (`logoSymbolic`), which Plasma draws
+# in the colour scheme's own text colour.
 {
   pkgs,
   steelborePalette,

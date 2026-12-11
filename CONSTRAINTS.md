@@ -422,3 +422,25 @@ login: `busctl --user status org.freedesktop.secrets` must name
 `/org/freedesktop/secrets/aliases/default` must not be `kdewallet`. Logins
 made on Plasma while KWallet served were encrypted with KWallet's keys and
 need signing into once more.
+
+### 62. The symbolic emblem follows the colour scheme only under an icon theme that says so
+
+Plasma's launcher buttons (Kickoff, the Application Dashboard, Kicker) show
+`logoSymbolic`, `steelbore-os-symbolic.svg` from `pkgs/steelbore-branding`:
+the emblem with every fill turned into `currentColor` under KDE's
+`ColorScheme-Text` class, inside a `<style id="current-color-scheme">` whose
+fallback colour is the palette's `foreground`. The plain `logo` it replaces
+there is drawn in that pale foreground and all but vanished when Plasma was
+switched to a light colour scheme (2026-12-11).
+
+The recolouring is not the SVG's doing. The buttons draw it through
+`Kirigami.Icon` and libplasma's `iconFromTheme`, and kiconthemes'
+`KIconLoaderPrivate::processSvg` replaces that stylesheet with the active
+scheme's text colour, but only when the active icon theme declares
+`FollowsColorScheme=true` in its `index.theme`. Breeze (Plasma's default)
+and Papirus do. Under an icon theme without it the stylesheet's fallback
+wins, and the emblem is pale on a light panel again, with no error.
+The `-symbolic` suffix plays no part in this; the style id does.
+
+Check it after changing the icon theme: switch Plasma between a light and a
+dark colour scheme and watch the emblem on the panel.

@@ -472,6 +472,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The Steelbore emblem shows on a light Plasma panel.** The emblem on
+  the app-menu button was drawn in the theme's pale text colour, so it all
+  but disappeared when Plasma was switched to a light colour scheme. It now
+  takes the colour scheme's own text colour, dark on a light panel and light
+  on a dark one. The Application Dashboard button shows the Steelbore emblem
+  too, in place of the KDE logo.
+
 - **Plasma no longer signs you out of browsers and apps.** KWallet was
   answering for the system's password store on Plasma, so browsers and
   Electron apps looked for their saved keys in the wrong place and showed

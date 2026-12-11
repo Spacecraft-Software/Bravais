@@ -761,7 +761,8 @@ Plan: `PLAN.md` (M0–M3). Long form: PRD §4.6.
       `steelbore` Nushell banner (with the §15.2 attribution) read the identity
 - [✓] Plymouth theme `Description=` reads the identity
 - [✓] `pkgs/steelbore-branding` — emblem + wordmark icons recoloured from
-      the palette's `foreground`, PNGs via `resvg`
+      the palette's `foreground`, PNGs via `resvg`, plus the symbolic emblem
+      (`logoSymbolic`) Plasma's launcher buttons draw in the scheme's colour
 - [✓] `modules/theme/branding.nix` — icons system-wide, KDE
       `/etc/xdg/kcm-about-distrorc`
 - [✓] `preflight` and `bravais-mcp` print the OS name and URL from the

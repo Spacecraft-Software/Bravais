@@ -899,6 +899,12 @@ in
   # Both are read from lib/identity.nix, never typed here. Kickoff hides the
   # label on a vertical panel by itself.
   #
+  # The icon is the symbolic emblem (`logoSymbolic`), which Plasma draws in
+  # the colour scheme's text colour: the palette-coloured `logo` is pale and
+  # vanished on a light panel. The other launchers (the Application
+  # Dashboard, Kicker) take the same icon in place of Plasma's own logo, and
+  # no label.
+  #
   # Every Kickoff applet is found the way the clock's are above (the applet
   # index is runtime-generated) and written with kwriteconfig6, which leaves
   # the applet's other keys alone. Like the clock format, a rebuild re-forces
@@ -919,16 +925,20 @@ in
           }
           next
         }
-        /^plugin=org\.kde\.plasma\.kickoff$/ { print group }
-      ' "$rc" | while IFS= read -r groupArgs; do
+        /^plugin=org\.kde\.plasma\.(kickoff|kickerdash|kicker)$/ {
+          sub(/^plugin=org\.kde\.plasma\./, ""); print $0 group
+        }
+      ' "$rc" | while read -r kind groupArgs; do
+        if [ "$kind" = kickoff ]; then
+          # shellcheck disable=SC2086
+          $DRY_RUN_CMD ${kwriteconfig} --file "$rc" $groupArgs \
+            --group Configuration --group General \
+            --key menuLabel ${lib.escapeShellArg (lib.toUpper steelboreIdentity.name)}
+        fi
         # shellcheck disable=SC2086
         $DRY_RUN_CMD ${kwriteconfig} --file "$rc" $groupArgs \
           --group Configuration --group General \
-          --key menuLabel ${lib.escapeShellArg (lib.toUpper steelboreIdentity.name)}
-        # shellcheck disable=SC2086
-        $DRY_RUN_CMD ${kwriteconfig} --file "$rc" $groupArgs \
-          --group Configuration --group General \
-          --key icon ${lib.escapeShellArg steelboreIdentity.logo}
+          --key icon ${lib.escapeShellArg steelboreIdentity.logoSymbolic}
       done
     fi
   '';
