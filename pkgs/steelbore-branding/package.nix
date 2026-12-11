@@ -7,6 +7,8 @@
 #
 #   share/icons/hicolor/scalable/apps/<logo>.svg       emblem only
 #   share/icons/hicolor/scalable/apps/<logoText>.svg   emblem + STEELBORE wordmark
+#   share/icons/hicolor/scalable/apps/<logoSymbolic>.svg  emblem in the colour
+#                                                      scheme's text colour (KDE)
 #   share/icons/hicolor/<n>x<n>/apps/<logo>.png        64 / 128 / 256 raster
 #   share/pixmaps/<logo>.{svg,png}                     legacy lookup path
 #
@@ -64,7 +66,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
   nativeBuildInputs = [ resvg ];
 
   passthru = {
-    inherit (identity) logo logoText;
+    inherit (identity) logo logoText logoSymbolic;
   };
 
   buildPhase = ''
@@ -91,6 +93,20 @@ stdenvNoCC.mkDerivation (finalAttrs: {
       sed -E -i 's/fill="#[0-9A-Fa-f]{6}"/fill="${fill}"/g' "$f"
     done
   ''
+  # The symbolic emblem: every fill becomes currentColor under KDE's
+  # `ColorScheme-Text` class, and the `current-color-scheme` stylesheet that
+  # KIconLoader rewrites with the active scheme's text colour (as Breeze's
+  # own symbolic icons carry). The stylesheet's fallback colour is the
+  # artwork's own fill, read from the file, so none is named here.
+  + ''
+    colour=$(grep -oE 'fill="#[0-9A-Fa-f]{6}"' ${finalAttrs.passthru.logo}.svg | head -n 1 | cut -d'"' -f2)
+    sed -E \
+      -e 's/fill="#[0-9A-Fa-f]{6}"/class="ColorScheme-Text" fill="currentColor"/g' \
+      -e "0,/<svg[^>]*>/s//&<defs><style id=\"current-color-scheme\" type=\"text\/css\">.ColorScheme-Text { color:$colour; }<\/style><\/defs>/" \
+      ${finalAttrs.passthru.logo}.svg > ${finalAttrs.passthru.logoSymbolic}.svg
+    grep -q 'id="current-color-scheme"' ${finalAttrs.passthru.logoSymbolic}.svg
+    ! grep -qE 'fill="#[0-9A-Fa-f]{6}"' ${finalAttrs.passthru.logoSymbolic}.svg
+  ''
   + ''
     ${lib.concatMapStringsSep "\n" (n: ''
       resvg --width ${toString n} --height ${toString n} \
@@ -105,7 +121,8 @@ stdenvNoCC.mkDerivation (finalAttrs: {
 
     icons=$out/share/icons/hicolor
     install -Dm644 -t "$icons/scalable/apps" \
-      ${finalAttrs.passthru.logo}.svg ${finalAttrs.passthru.logoText}.svg
+      ${finalAttrs.passthru.logo}.svg ${finalAttrs.passthru.logoText}.svg \
+      ${finalAttrs.passthru.logoSymbolic}.svg
     ${lib.concatMapStringsSep "\n" (n: ''
       install -Dm644 ${finalAttrs.passthru.logo}-${toString n}.png \
         "$icons/${toString n}x${toString n}/apps/${finalAttrs.passthru.logo}.png"

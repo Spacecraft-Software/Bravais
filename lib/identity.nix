@@ -64,6 +64,11 @@ let
     # would replace the emblem there with the wordmark.
     logo = "steelbore-os";
     logoText = "steelbore-os-wordmark";
+    # The emblem drawn in the desktop's own text colour: KDE recolours it from
+    # the active colour scheme, so it reads on a light panel as on a dark
+    # one, where `logo` keeps the palette's foreground. For icons a desktop
+    # draws in its own chrome (Plasma's launchers); About pages keep `logo`.
+    logoSymbolic = "steelbore-os-symbolic";
 
     # ── Release codenames ────────────────────────────────────────────────
     # One star name per NixOS release this flake can build, drawn from the
