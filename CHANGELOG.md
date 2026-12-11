@@ -491,6 +491,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Bitwarden unlocks with your fingerprint in Chrome, Edge, Brave, Opera
+  and BrowserOS.** The browser extension's "Unlock with biometrics" goes
+  through the Bitwarden desktop app, and in the Flatpak browsers the small
+  helper connecting the two could not start, so the option never worked
+  there. It now runs in all four Flatpak browsers, and Brave, Opera and
+  BrowserOS, which the desktop app does not set up itself, get it too.
+  Turn on "Unlock with biometrics" in each extension's settings and confirm
+  the matching fingerprint phrase in the desktop app.
+
 - **The Steelbore emblem shows on a light Plasma panel.** The emblem on
   the app-menu button was drawn in the theme's pale text colour, so it all
   but disappeared when Plasma was switched to a light colour scheme. It now

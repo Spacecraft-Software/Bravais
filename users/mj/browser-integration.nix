@@ -31,6 +31,13 @@
 # modules/packages/flatpak.nix. Both files are copied, not linked: the
 # sandbox has no /nix/store, so a Home Manager symlink would dangle there.
 #
+# Bitwarden's browser extension unlocks with biometrics through the desktop
+# client, over the same kind of host (com.8bit.bitwarden, `desktop_proxy`).
+# The client writes it itself for the Chrome, Chromium and Edge Flatpaks and
+# for host browsers; this file adds the Brave and Opera Flatpaks and
+# BrowserOS, which it does not know. modules/packages/flatpak.nix lets the
+# proxy run inside a sandbox at all.
+#
 # Tor Browser is left out on purpose: desktop integration hands tabs, history
 # and media to the desktop, which is what Tor Browser exists to prevent.
 {
@@ -335,11 +342,68 @@ let
         ) folders}
       fi
     '';
+
+  # ── Bitwarden ──────────────────────────────────────────────────────────────
+  bitwardenProxy = "${pkgs.bitwarden-desktop}/libexec/desktop_proxy";
+
+  # The Chrome Web Store, Edge and Opera add-on store builds, as the client's
+  # own Chrome manifest lists them.
+  bitwardenManifest =
+    path:
+    builtins.toJSON {
+      name = "com.8bit.bitwarden";
+      description = "Bitwarden desktop <-> browser bridge";
+      inherit path;
+      type = "stdio";
+      allowed_origins = [
+        "chrome-extension://nngceckbapebfimnlniiiahkandclblb/"
+        "chrome-extension://hccnnhgbibccigepcmlgppchkpfdophk/"
+        "chrome-extension://jbkfoedolllekgbhcbcoahefnbanhhlh/"
+        "chrome-extension://ccnckbpmaceehanjmeomladnmlffdjgn/"
+      ];
+    };
+
+  # Flatpaks the client does not cover; the folders are the ones the Plasma
+  # host uses above.
+  bitwardenFlatpakBrowsers = {
+    inherit (plasmaFlatpakBrowsers) "com.brave.Browser" "com.opera.Opera";
+  };
+
+  # The client listens on $XDG_CACHE_HOME/com.bitwarden.desktop/s.bw on the
+  # host, plus a socket in each Flatpak it knows. The proxy connects to the
+  # first of its candidate paths that exists, and the first is its own
+  # $XDG_CACHE_HOME/com.bitwarden.desktop, which in a sandbox is
+  # ~/.var/app/<id>/cache/com.bitwarden.desktop. Linking that to the host
+  # folder (which flatpak.nix exposes) points it at the client's socket.
+  # The proxy is copied, not linked: the sandbox has no /nix/store.
+  installBitwardenFlatpak =
+    appId: folders:
+    let
+      app = "${config.home.homeDirectory}/.var/app/${appId}";
+      hostSockets = "${config.xdg.cacheHome}/com.bitwarden.desktop";
+      proxyIn = folder: "${app}/config/${folder}/NativeMessagingHosts/.bitwarden_desktop_proxy";
+    in
+    ''
+      if [ -d "${app}" ]; then
+        run mkdir -p "${hostSockets}" "${app}/cache"
+        # A real folder here is the proxy's own, made before this link: its
+        # only content is a log, and the link cannot be made over it.
+        if [ -d "${app}/cache/com.bitwarden.desktop" ] && [ ! -L "${app}/cache/com.bitwarden.desktop" ]; then
+          run rm -r "${app}/cache/com.bitwarden.desktop"
+        fi
+        run ln -sfn "${hostSockets}" "${app}/cache/com.bitwarden.desktop"
+        ${lib.concatMapStrings (folder: ''
+          run install -Dm755 ${bitwardenProxy} "${proxyIn folder}"
+          run install -Dm644 ${pkgs.writeText "com.8bit.bitwarden-${appId}.json" (bitwardenManifest (proxyIn folder))} "${app}/config/${folder}/NativeMessagingHosts/com.8bit.bitwarden.json"
+        '') folders}
+      fi
+    '';
 in
 {
   home.activation.plasmaBrowserIntegrationFlatpak = lib.hm.dag.entryAfter [ "writeBoundary" ] (
     lib.concatStrings (lib.mapAttrsToList installPlasmaFlatpak plasmaFlatpakBrowsers)
     + lib.concatStrings (lib.mapAttrsToList installGnomeFlatpak gnomeFlatpakBrowsers)
+    + lib.concatStrings (lib.mapAttrsToList installBitwardenFlatpak bitwardenFlatpakBrowsers)
   );
 
   xdg.dataFile."dbus-1/services/${gnomeBusName}.service".text = ''
@@ -360,5 +424,7 @@ in
       gnomeManifest "org.gnome.browser_connector" gnomeHostBin;
     "browser-os/NativeMessagingHosts/org.gnome.chrome_gnome_shell.json".text =
       gnomeManifest "org.gnome.chrome_gnome_shell" gnomeHostBin;
+    # Outside any Flatpak, the proxy finds the client's host socket itself.
+    "browser-os/NativeMessagingHosts/com.8bit.bitwarden.json".text = bitwardenManifest bitwardenProxy;
   };
 }

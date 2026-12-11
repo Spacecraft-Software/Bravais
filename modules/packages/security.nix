@@ -58,10 +58,14 @@
         # constraint #12. The action is still required for biometric unlock; it
         # simply arrives with the package now.
         #
-        # Browser integration is unaffected by the move: the client copies
-        # `desktop_proxy` and opens its IPC socket inside each browser's own
-        # NativeMessagingHosts directory regardless of whether the client itself
-        # is sandboxed, so Flatpak Chrome still works (PRD §11.4).
+        # Browser integration: the client copies `desktop_proxy` and opens its
+        # IPC socket inside each browser's own NativeMessagingHosts directory,
+        # Flatpak Chrome and Edge included. That copy loads glibc from the
+        # store, so it runs in a sandbox only because
+        # modules/packages/flatpak.nix exposes those paths (before 2026-12-11
+        # it did not, and no Flatpak browser could connect). Brave, Opera and
+        # BrowserOS, which the client does not know, get theirs from
+        # users/mj/browser-integration.nix (PRD §11.4).
         bitwarden-desktop # TypeScript/Electron — official desktop client
         rbw # Rust — Bitwarden CLI (unofficial; kept for scripting)
         authenticator # Rust — 2FA/OTP
