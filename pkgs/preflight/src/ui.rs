@@ -781,8 +781,7 @@ pub fn run_guarded(
             if !sudo_cached() {
                 if std::io::stdin().is_terminal() {
                     let auth_ok = suspend_for(|| {
-                        let _watch =
-                            crate::notify::AuthWatch::start(step, detail, notify_enabled);
+                        let _watch = crate::notify::AuthWatch::start(step, detail, notify_enabled);
                         Command::new("sudo")
                             .arg("-v")
                             .status()

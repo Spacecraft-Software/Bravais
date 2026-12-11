@@ -413,7 +413,10 @@ pub fn run(out: Out, opts: Options) -> Result<(RunReport, Switch), git_sync::Ref
             && (out.attended || std::env::var_os("DBUS_SESSION_BUS_ADDRESS").is_some()),
         steps: Vec::new(),
         flatpak: None,
-        bumps: resume_bumps.as_ref().map(|(b, _)| b.clone()).unwrap_or_default(),
+        bumps: resume_bumps
+            .as_ref()
+            .map(|(b, _)| b.clone())
+            .unwrap_or_default(),
         resume_system: resume_bumps.map(|(_, sys)| sys),
         built_system: None,
         gc_deferred: false,
@@ -467,8 +470,10 @@ pub fn run(out: Out, opts: Options) -> Result<(RunReport, Switch), git_sync::Ref
     if opts.no_gc || opts.dry || opts.skills_only {
         r.record("garbage-collect", Outcome::Skipped, None);
     } else if disk::measure().is_low() {
-        r.out
-            .say(Level::Info, "/nix is low: collecting garbage before the build");
+        r.out.say(
+            Level::Info,
+            "/nix is low: collecting garbage before the build",
+        );
         collect_garbage(&mut r, opts);
     } else {
         r.gc_deferred = true;
@@ -818,7 +823,10 @@ fn built_system(r: &mut Runner, out_link: &Path, retries: usize) -> Built {
             r.record(
                 NAME,
                 Outcome::Failed,
-                Some(format!("{} is not a NixOS system in the store", path.display())),
+                Some(format!(
+                    "{} is not a NixOS system in the store",
+                    path.display()
+                )),
             );
             Built::Failed
         }
@@ -971,7 +979,11 @@ fn keep_sources(r: &mut Runner) {
     match kept {
         Ok((n, paths)) => {
             let size = disk::human(sources::size_of(&paths));
-            r.record(NAME, Outcome::Ok, Some(format!("{n} downloads kept ({size})")));
+            r.record(
+                NAME,
+                Outcome::Ok,
+                Some(format!("{n} downloads kept ({size})")),
+            );
         }
         Err(e) => r.record(NAME, Outcome::Failed, Some(e)),
     }
@@ -1208,8 +1220,9 @@ const VENDORED_PATHS: &[&str] = &["pkgs", "modules/packages/browsers.nix"];
 ///   pinned files `git` sees as changed afterwards, against the set changed
 ///   before it ran; per-package failures are in the tool's summary block.
 ///
-/// It gets `gh auth token` as `GITHUB_TOKEN`: a full run makes some twenty
-/// GitHub API calls, a third of the anonymous hourly limit.
+/// It gets `gh auth token` as `GITHUB_TOKEN` (and as a `NIX_CONFIG` access
+/// token): a full run makes some twenty GitHub API calls, a third of the
+/// anonymous hourly limit.
 ///
 /// A failure here is recorded but does not stop the switch. A bump whose
 /// build fails is reverted by the tool itself (its default; `--keep-failed`
@@ -1217,15 +1230,25 @@ const VENDORED_PATHS: &[&str] = &["pkgs", "modules/packages/browsers.nix"];
 fn update_vendored(r: &mut Runner, dry: bool) {
     let before = changed_vendored_files();
     let mut cmd = Command::new("nix");
-    cmd.args(["run", "--option", "warn-dirty", "false", ".#update-vendored", "--"])
-        .current_dir(FLAKE_DIR)
-        .stdout(std::io::stderr());
+    cmd.args([
+        "run",
+        "--option",
+        "warn-dirty",
+        "false",
+        ".#update-vendored",
+        "--",
+    ])
+    .current_dir(FLAKE_DIR)
+    .stdout(std::io::stderr());
     // --dry promises no changes, and --check is exactly the tool's
     // report-only mode.
     if dry {
         cmd.arg("--check");
     }
+    // The tool authenticates its own API calls with GITHUB_TOKEN and hands
+    // it on to the nix it runs; NIX_CONFIG covers this outer `nix run`.
     if let Some(token) = gh_token() {
+        cmd.env("NIX_CONFIG", nix_config_with_token(&token));
         cmd.env("GITHUB_TOKEN", token);
     }
     if !r.run("update-vendored", &mut cmd) {
@@ -1595,13 +1618,17 @@ fn github_token(r: &mut Runner, cmd: &mut Command) {
         );
         return;
     };
+    cmd.env("NIX_CONFIG", nix_config_with_token(&token));
+    r.record("github-token", Outcome::Ok, Some("from gh".into()));
+}
+
+/// `$NIX_CONFIG` with an `extra-access-tokens` line for github.com appended.
+fn nix_config_with_token(token: &str) -> String {
     let line = format!("extra-access-tokens = github.com={token}");
-    let config = match std::env::var("NIX_CONFIG") {
+    match std::env::var("NIX_CONFIG") {
         Ok(prior) if !prior.trim().is_empty() => format!("{prior}\n{line}"),
         _ => line,
-    };
-    cmd.env("NIX_CONFIG", config);
-    r.record("github-token", Outcome::Ok, Some("from gh".into()));
+    }
 }
 
 /// `gh auth token` for github.com, never stored: passed to one command at a
@@ -1700,11 +1727,7 @@ fn restored_bumps(bumps: deps_commit::Bumps, changed: impl Fn(&str) -> bool) -> 
     deps_commit::Bumps {
         lock: bumps.lock && changed(git_sync::LOCK),
         skills: bumps.skills && changed(deps_commit::SKILLS_DIR),
-        vendored: bumps
-            .vendored
-            .into_iter()
-            .filter(|p| changed(p))
-            .collect(),
+        vendored: bumps.vendored.into_iter().filter(|p| changed(p)).collect(),
     }
 }
 
@@ -1745,7 +1768,10 @@ fn load_resume() -> Result<ResumeState, git_sync::Refusal> {
     let state: ResumeState = serde_json::from_str(&text).map_err(|_| git_sync::Refusal {
         code: "NOTHING_TO_RESUME",
         exit: crate::output::Exit::NotFound,
-        message: format!("no stopped run to resume ({} is unparsable)", path.display()),
+        message: format!(
+            "no stopped run to resume ({} is unparsable)",
+            path.display()
+        ),
         hint: "preflight".to_owned(),
     })?;
     let head = git_sync::git(FLAKE_DIR, &["rev-parse", "HEAD"]).filter(|h| !h.is_empty());
@@ -1911,7 +1937,12 @@ mod auth_tests {
         assert_eq!(cmd.get_program(), "sudo");
         assert_eq!(
             cmd.get_args().collect::<Vec<_>>(),
-            ["nixos-rebuild", "switch", "--store-path", "/nix/store/abc-nixos-system"]
+            [
+                "nixos-rebuild",
+                "switch",
+                "--store-path",
+                "/nix/store/abc-nixos-system"
+            ]
         );
     }
 
@@ -1919,7 +1950,9 @@ mod auth_tests {
     fn only_a_system_in_the_store_is_switched_to() {
         assert!(!is_system_closure(Path::new("/tmp/evil")));
         assert!(!is_system_closure(Path::new("/nix/store/abc/../../tmp/x")));
-        assert!(!is_system_closure(Path::new("/nix/store/does-not-exist-system")));
+        assert!(!is_system_closure(Path::new(
+            "/nix/store/does-not-exist-system"
+        )));
     }
 
     #[test]
@@ -1978,10 +2011,7 @@ mod auth_tests {
     fn restored_bumps_keeps_only_paths_still_changed() {
         let bumps = deps_commit::Bumps {
             lock: true,
-            vendored: vec![
-                "pkgs/a/package.nix".into(),
-                "pkgs/b/package.nix".into(),
-            ],
+            vendored: vec!["pkgs/a/package.nix".into(), "pkgs/b/package.nix".into()],
             skills: true,
         };
         let restored = restored_bumps(bumps, |p| p != "pkgs/b/package.nix");

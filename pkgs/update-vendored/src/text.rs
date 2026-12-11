@@ -160,7 +160,12 @@ pub fn newest_tag(releases: &[Release], repo: &str, pattern: &str) -> Result<Str
     releases
         .iter()
         .find(|r| !r.prerelease && !r.draft && re.is_match(&r.tag_name))
-        .map(|r| r.tag_name.strip_prefix('v').unwrap_or(&r.tag_name).to_owned())
+        .map(|r| {
+            r.tag_name
+                .strip_prefix('v')
+                .unwrap_or(&r.tag_name)
+                .to_owned()
+        })
         .ok_or_else(|| {
             anyhow!(
                 "no release of {repo} among its newest {} has a tag matching {pattern}",

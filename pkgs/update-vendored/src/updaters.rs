@@ -94,15 +94,36 @@ pub fn run(package: &str, mode: Mode) -> Result<Row> {
         // block/goose was transferred to aaif-goose/goose; the old URLs still
         // redirect, but query the canonical org so this keeps working when
         // they stop.
-        "goose-desktop" => up_github(mode, "goose-desktop", "aaif-goose/goose", "^v[0-9]", "", |v| {
-            format!("https://github.com/aaif-goose/goose/releases/download/v{v}/goose_{v}_amd64.deb")
-        }),
-        "opencode-desktop" => up_github(mode, "opencode-desktop", "anomalyco/opencode", "^v[0-9]", "", |v| {
-            format!("https://github.com/anomalyco/opencode/releases/download/v{v}/opencode-desktop-linux-amd64.deb")
-        }),
-        "github-copilot-app" => up_github(mode, "github-copilot-app", "github/app", "^v[0-9]", "", |v| {
-            format!("https://github.com/github/app/releases/download/v{v}/GitHub-Copilot-linux-x64.deb")
-        }),
+        "goose-desktop" => up_github(
+            mode,
+            "goose-desktop",
+            "aaif-goose/goose",
+            "^v[0-9]",
+            "",
+            |v| {
+                format!("https://github.com/aaif-goose/goose/releases/download/v{v}/goose_{v}_amd64.deb")
+            },
+        ),
+        "opencode-desktop" => up_github(
+            mode,
+            "opencode-desktop",
+            "anomalyco/opencode",
+            "^v[0-9]",
+            "",
+            |v| {
+                format!("https://github.com/anomalyco/opencode/releases/download/v{v}/opencode-desktop-linux-amd64.deb")
+            },
+        ),
+        "github-copilot-app" => up_github(
+            mode,
+            "github-copilot-app",
+            "github/app",
+            "^v[0-9]",
+            "",
+            |v| {
+                format!("https://github.com/github/app/releases/download/v{v}/GitHub-Copilot-linux-x64.deb")
+            },
+        ),
         // Tags are "v1.7.12-release" but the version string is "1.7.12", so
         // the suffix is stripped for comparison and re-added in the URL.
         "adguardvpn-cli" => up_github(
@@ -131,8 +152,20 @@ fn undo_failed(file: &str, original: &str, mode: Mode) -> (String, bool) {
     if mode.keep_failed {
         ("build failed".to_owned(), true)
     } else {
-        let _ = std::fs::write(file, original);
-        ("build failed (reverted)".to_owned(), false)
+        revert(file, original, "build failed")
+    }
+}
+
+/// Write `original` back over `file`. The action to report and whether the
+/// file is still modified: a revert that fails leaves the broken bump on
+/// disk, so it must be named as changed, never reported as undone.
+fn revert(file: &str, original: &str, what: &str) -> (String, bool) {
+    match std::fs::write(file, original) {
+        Ok(()) => (format!("{what} (reverted)"), false),
+        Err(e) => (
+            format!("{what}; REVERT FAILED ({e}) — see `git diff`"),
+            true,
+        ),
     }
 }
 
@@ -192,8 +225,14 @@ fn update_one(
 /// pins.
 fn version_and_hash(file: &str, current: &str, latest: &str, sri: &str) -> Result<Vec<Swap>> {
     Ok(vec![
-        Swap::new(format!("version = \"{current}\";"), format!("version = \"{latest}\";")),
-        Swap::new(text::extract_file(file, r#"hash = "(?<x>sha256-[^"]+)""#)?, sri),
+        Swap::new(
+            format!("version = \"{current}\";"),
+            format!("version = \"{latest}\";"),
+        ),
+        Swap::new(
+            text::extract_file(file, r#"hash = "(?<x>sha256-[^"]+)""#)?,
+            sri,
+        ),
     ])
 }
 
@@ -238,22 +277,43 @@ fn up_codex(mode: Mode) -> Result<Row> {
     let cur = current_version(file)?;
     let cur_etag = text::extract_file(file, r#"upstreamETag = "(?<x>[^"]+)""#)?;
     let Ok(etag) = io::etag(url) else {
-        return Ok(Row::new(package, file, &cur, "unknown", "error: HEAD failed"));
+        return Ok(Row::new(
+            package,
+            file,
+            &cur,
+            "unknown",
+            "error: HEAD failed",
+        ));
     };
     if etag == cur_etag {
         return Ok(Row::new(package, file, &cur, &cur, "up to date"));
     }
     if mode.check {
-        return Ok(Row::new(package, file, &cur, "new build", "update available"));
+        return Ok(Row::new(
+            package,
+            file,
+            &cur,
+            "new build",
+            "update available",
+        ));
     }
     let (sri, store) = io::prefetch_with_path(url)?;
     let ver = io::deb_version(&store)?;
+    // The ETag moved, so the bytes did: a re-upload under the same control
+    // `Version` still needs its new hash and ETag written, or the pin keeps a
+    // hash the URL no longer serves and every run downloads 400 MB again.
+    // update_one skips equal versions, so name the re-upload as a change.
+    let latest = if ver == cur {
+        format!("{ver} (re-upload)")
+    } else {
+        ver.clone()
+    };
     update_one(
         mode,
         package,
         file,
         &cur,
-        &ver,
+        &latest,
         || {
             let mut swaps = version_and_hash(file, &cur, &ver, &sri)?;
             swaps.push(Swap::new(
@@ -281,8 +341,14 @@ fn up_crd(mode: Mode) -> Result<Row> {
         &latest,
         || {
             Ok(vec![
-                Swap::new(format!("version = \"{cur}\";"), format!("version = \"{latest}\";")),
-                Swap::new(text::extract_file(file, r#"sha256 = "(?<x>[0-9a-f]{64})""#)?, &sha),
+                Swap::new(
+                    format!("version = \"{cur}\";"),
+                    format!("version = \"{latest}\";"),
+                ),
+                Swap::new(
+                    text::extract_file(file, r#"sha256 = "(?<x>[0-9a-f]{64})""#)?,
+                    &sha,
+                ),
             ])
         },
         Some("chrome-remote-desktop"),
@@ -366,14 +432,28 @@ fn up_obscura(mode: Mode) -> Result<Row> {
 
     // Phase two. Poison cargoHash so the next build is guaranteed to report
     // the correct value rather than succeed against a stale one.
+    // The version and source hash are already rewritten, so from here an
+    // error must put the file back too, not just leave the run.
+    let undo = |err: &anyhow::Error| {
+        let what = format!("error: {err:#}");
+        let (action, kept) = if mode.keep_failed {
+            (format!("{what} — see `git diff`"), true)
+        } else {
+            revert(file, &original, &what)
+        };
+        let row = Row::new(package, file, &cur, &latest, &action);
+        if kept {
+            row.changed()
+        } else {
+            row
+        }
+    };
     let fake = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
-    text::rewrite(
-        file,
-        &[Swap::new(
-            text::extract_file(file, r#"cargoHash = "(?<x>sha256-[^"]+)""#)?,
-            fake,
-        )],
-    )?;
+    let poison = text::extract_file(file, r#"cargoHash = "(?<x>sha256-[^"]+)""#)
+        .and_then(|old| text::rewrite(file, &[Swap::new(old, fake)]));
+    if let Err(e) = poison {
+        return Ok(undo(&e));
+    }
     eprintln!("resolving obscura cargoHash …");
     let probe = io::build_captured(package);
     let got = Regex::new(r"got:\s+(sha256-[A-Za-z0-9+/=]+)")?
@@ -390,12 +470,19 @@ fn up_obscura(mode: Mode) -> Result<Row> {
             )
             .changed()
         } else {
-            let _ = std::fs::write(file, &original);
-            Row::new(package, file, &cur, &latest, "error: no cargoHash reported (reverted)")
+            let (action, kept) = revert(file, &original, "error: no cargoHash reported");
+            let row = Row::new(package, file, &cur, &latest, &action);
+            if kept {
+                row.changed()
+            } else {
+                row
+            }
         };
         return Ok(row);
     };
-    text::rewrite(file, &[Swap::new(fake, got)])?;
+    if let Err(e) = text::rewrite(file, &[Swap::new(fake, got)]) {
+        return Ok(undo(&e));
+    }
 
     // Now a real build, on the same terms as every other package.
     eprintln!("building .#obscura …");
@@ -504,7 +591,9 @@ fn up_coderabbit(mode: Mode) -> Result<Row> {
     let file = "pkgs/coderabbit-cli/package.nix";
     let base = "https://cli.coderabbit.ai/releases";
     let cur = current_version(file)?;
-    let latest = io::text(&format!("{base}/latest/VERSION"))?.trim().to_owned();
+    let latest = io::text(&format!("{base}/latest/VERSION"))?
+        .trim()
+        .to_owned();
     update_one(
         mode,
         "coderabbit-cli",
@@ -597,7 +686,13 @@ fn up_artcraft(mode: Mode) -> Result<Row> {
         .collect::<Vec<_>>()
         .join("\n");
     if mode.check {
-        return Ok(Row::new(package, file, &current, &moved, "update available"));
+        return Ok(Row::new(
+            package,
+            file,
+            &current,
+            &moved,
+            "update available",
+        ));
     }
     let mut swaps = Vec::new();
     for (p, v) in &stale {
