@@ -84,11 +84,11 @@ doesn't move anything you look for:
 [emblem] STEELBORE OS  [workspaces]   ·   clock   ·   cpu ram net · tray · layout · radios, audio, light · battery · power
 ```
 
-- **Title:** the OS name, `STEELBORE OS`, beside the emblem on every bar: the eww bars, Plasma's launcher, GNOME's top bar and COSMIC's panel.
+- **Title:** the OS name, `STEELBORE OS`, beside the emblem on every bar, set in Black Ops One (`lib/banner-font.nix`): the eww bars, GNOME's top bar, COSMIC's panel and, on Plasma, a banner widget right after the Kickoff emblem (`pkgs/steelbore-plasma-banner`; Kickoff's own label cannot take a font).
 - **Clock:** `%Y-%m-%d %H:%M:%S`, centred. The eww bars add the UTC offset, and a click opens Calinator, the terminal calendar.
 - **Monitors:** cpu, ram and the network rate (down, up), at the head of the right side. The eww bars count only physical links (`lib/eww-net-rate.nix`); there cpu and ram open `btm`, and the network rate opens `rustnet`.
 - **Layout:** the short code, `us` or `ar`. GNOME shows its own label for the input source (`en`), which has no setting.
-- **Emblem and banner:** one button opening the app menu — rofi on the eww bars, Kickoff on Plasma, the app grid on GNOME, the App Library on COSMIC.
+- **Emblem and banner:** open the app menu — rofi on the eww bars, Kickoff on Plasma, the app grid on GNOME, the App Library on COSMIC. One button everywhere but Plasma, where the emblem is Kickoff's button and the banner a widget beside it that opens Kickoff.
 - **Power:** last on the right. The eww bars' glyph opens `steelbore-power-menu` (lock, log out, suspend, restart, power off, in rofi); Plasma's Lock/Logout applet shows lock and the Leave screen; GNOME's system menu and COSMIC's power applet already sit there.
 
 | Session | Bar | Where it is set |

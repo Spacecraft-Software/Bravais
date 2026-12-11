@@ -573,7 +573,7 @@ nixpkgs blanks the five URLs and `ANSI_COLOR` once `ID ≠ nixos` and hardcodes 
 
 - `modules/core/identity.nix` (always on, no toggle) sets `system.nixos.distroName`, `distroId`, `vendorName`, `vendorId`, `variantName`, `variant_id`, `extraOSReleaseArgs` and `extraLSBReleaseArgs`. The first four are `internal = true` upstream, so evaluating both channels after every bump is the regression check. The same options title the systemd-boot entries ("Steelbore OS"), the getty greeting (`<<< Welcome to Steelbore OS … >>>`) and the initrd's os-release (`PRETTY_NAME` with " (Initrd)" appended). The boot-menu version column is left untagged (no `system.nixos.tags`).
 - The Gantry `greeting` (`modules/login/default.nix`) reads `banner`.
-- Every bar title reads `name` in capitals (`lib.toUpper`, "STEELBORE OS"), beside the `logo` icon: the eww bars (`users/mj/eww.nix` for Niri and Margo, the eww block in `modules/desktops/leftwm.nix`), Plasma's Kickoff button as its text label (`plasmaLauncherBanner` in `users/mj/plasma.nix`, Kickoff's `[General] menuLabel` and `icon`; that icon is the symbolic `logoSymbolic`, also set on the Application Dashboard and Kicker buttons in place of Plasma's own logo), the GNOME top-bar extension (`pkgs/steelbore-gnome-banner`) and the COSMIC panel applet (`pkgs/steelbore-cosmic-banner`).
+- Every bar title reads `name` in capitals (`lib.toUpper`, "STEELBORE OS"), beside the `logo` icon: the eww bars (`users/mj/eww.nix` for Niri and Margo, the eww block in `modules/desktops/leftwm.nix`), Plasma's banner widget right after the Kickoff emblem (`pkgs/steelbore-plasma-banner`, in the banner font; `plasmaLauncherBanner` in `users/mj/plasma.nix` places it, deletes Kickoff's `[General] menuLabel`, and sets the symbolic `logoSymbolic` as the icon of Kickoff, the Application Dashboard and Kicker in place of Plasma's own logo), the GNOME top-bar extension (`pkgs/steelbore-gnome-banner`) and the COSMIC panel applet (`pkgs/steelbore-cosmic-banner`).
 - The Nushell `steelbore` banner (`users/mj/shell.nix`) prints `banner`, `fullName` with the release and codename, and the §15.2 attribution block.
 - `pkgs/steelbore-plymouth` takes the name for its `Description=` from a `steelboreIdentity` argument; the theme keeps `Name=Steelbore`, which is how Plymouth selects it.
 - `pkgs/preflight` and `bravais-mcp` receive the OS name and URL as build-time environment variables set in their `package.nix` (`STEELBORE_OS_NAME` / `STEELBORE_OS_FULL_NAME`, `STEELBORE_OS_URL`); a plain `cargo build` outside Nix falls back to defaults.
@@ -865,8 +865,8 @@ no module.
 
 | # | Zone | Item | What it shows |
 |---|---|---|---|
-| 1 | Left | Emblem | The Steelbore OS logo, recoloured from the palette's `foreground`; with the banner, one button that opens the app menu |
-| 2 | Left | Banner | `STEELBORE OS` (the OS name in capitals), from `lib/identity.nix`. Opens rofi's app menu on the eww bars, Kickoff on Plasma, the app grid on GNOME, the App Library on COSMIC |
+| 1 | Left | Emblem | The Steelbore OS logo, recoloured from the palette's `foreground`; with the banner, opens the app menu (one button, except on Plasma: the Kickoff emblem and a banner widget beside it) |
+| 2 | Left | Banner | `STEELBORE OS` (the OS name in capitals), from `lib/identity.nix`, in the banner font Black Ops One (`lib/banner-font.nix`); on Plasma a widget of its own after the Kickoff emblem (`pkgs/steelbore-plasma-banner`). Opens rofi's app menu on the eww bars, Kickoff on Plasma, the app grid on GNOME, the App Library on COSMIC |
 | 3 | Left | Workspaces | Numbered buttons: focused, holding windows, empty |
 | 4 | Centre | Clock | `%Y-%m-%d %H:%M:%S`; the eww bars add the UTC offset |
 | 5 | Right | CPU | Usage %; warning at 75 %, error at 90 % |

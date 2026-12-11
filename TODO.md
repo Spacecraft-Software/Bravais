@@ -112,6 +112,7 @@ This document tracks the implementation status of the Bravais NixOS distribution
 - [✓] Shared keys from `docs/keybindings.md` beside GNOME's own (terminal, close, fullscreen, workspaces 1–9, lock, Caffeine, window capture)
 - [✓] Super alone opens the app grid (start-overlay-in-application-view, enabled by appending to `enabled-extensions`); `Super+D` opens search (`users/mj/gnome.nix`)
 - [✓] Identity banner in the top bar: in-tree extension `pkgs/steelbore-gnome-banner` (logo + `STEELBORE OS :: BRAVAIS` right of Activities), enabled the same way
+- [✓] Every bar's `STEELBORE OS` banner in Black Ops One (`lib/banner-font.nix`, `pkgs/black-ops-one`); Plasma's banner is a widget after the Kickoff emblem (`pkgs/steelbore-plasma-banner`)
 - [✓] Exclude bloatware (Tour, Music, Epiphany, Geary, Totem)
 - [✓] Gantry screensaver at 4 min idle — `steelbore-idle-saver` reads Mutter's `org.gnome.Mutter.IdleMonitor` (Mutter has no ext-idle-notify); GNOME still locks at 5 min
 

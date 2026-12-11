@@ -16,6 +16,9 @@
 let
   kwriteconfig = lib.getExe' pkgs.kdePackages.kconfig "kwriteconfig6";
   kreadconfig = lib.getExe' pkgs.kdePackages.kconfig "kreadconfig6";
+  # The banner widget (pkgs/steelbore-plasma-banner); modules/desktops/plasma.nix
+  # installs it, this places it.
+  bannerWidget = (import ../../pkgs { inherit pkgs; }).steelbore-plasma-banner;
 
   # Takes SHORTCUT off one kglobalshortcutsrc action and leaves the action's
   # other keys alone, where pinning the whole entry would also wipe a key
@@ -893,11 +896,15 @@ in
   # Every bar opens with the logo and the OS name in capitals
   # (`steelboreIdentity.name`, "STEELBORE OS"), as on GNOME, COSMIC and the
   # Niri, Margo and LeftWM eww bars. Plasma's equivalent spot is
-  # the Kickoff button at the panel's start: Kickoff has its own text label
-  # (`[General] menuLabel`, the "Type here to add a text label" field in its
-  # settings) and icon, so the button becomes the OS logo plus the banner.
-  # Both are read from lib/identity.nix, never typed here. Kickoff hides the
-  # label on a vertical panel by itself.
+  # the Kickoff button at the panel's start, which shows the emblem, and the
+  # banner widget right after it (pkgs/steelbore-plasma-banner), which draws
+  # the name in the banner font (lib/banner-font.nix). Kickoff's own label
+  # (`[General] menuLabel`) is drawn in the panel font with no font setting,
+  # so it is removed; the widget is added after Kickoff on any panel that
+  # has a Kickoff but no banner yet, taking the next free applet id as the
+  # power button below does, and a click on it opens Kickoff. Names come from
+  # lib/identity.nix, never typed here. The widget hides itself on a vertical
+  # panel, as Kickoff's label did.
   #
   # The icon is the symbolic emblem (`logoSymbolic`), which Plasma draws in
   # the colour scheme's text colour: the palette-coloured `logo` is pale and
@@ -933,12 +940,47 @@ in
           # shellcheck disable=SC2086
           $DRY_RUN_CMD ${kwriteconfig} --file "$rc" $groupArgs \
             --group Configuration --group General \
-            --key menuLabel ${lib.escapeShellArg (lib.toUpper steelboreIdentity.name)}
+            --key menuLabel --delete
         fi
         # shellcheck disable=SC2086
         $DRY_RUN_CMD ${kwriteconfig} --file "$rc" $groupArgs \
           --group Configuration --group General \
           --key icon ${lib.escapeShellArg steelboreIdentity.logoSymbolic}
+      done
+
+      # The banner widget, right after each Kickoff that has none beside it.
+      ${pkgs.gawk}/bin/awk '
+        /^\[Containments\]\[[0-9]+\]\[Applets\]\[[0-9]+\]$/ {
+          split($0, p, /\]\[/); c = p[2]; a = p[4]; gsub(/[^0-9]/, "", a); next
+        }
+        /^\[/ { c = ""; a = "" }
+        /^plugin=org\.kde\.plasma\.kickoff$/ && c != "" { print c, a }
+      ' "$rc" | while read -r cont kickoff; do
+        order=$(${kreadconfig} --file "$rc" --group Containments --group "$cont" \
+          --group General --key AppletOrder)
+        [ -n "$order" ] || continue
+        IFS=";" read -r -a ids <<< "$order"
+        have=0
+        for id in "''${ids[@]}"; do
+          plugin=$(${kreadconfig} --file "$rc" --group Containments --group "$cont" \
+            --group Applets --group "$id" --key plugin)
+          [ "$plugin" = ${bannerWidget.pluginId} ] && have=1
+        done
+        [ "$have" = 0 ] || continue
+        banner=$(( $(${lib.getExe pkgs.gnugrep} -oE '\[Applets\]\[[0-9]+\]' "$rc" \
+          | ${lib.getExe pkgs.gnugrep} -oE '[0-9]+' | sort -n | tail -n 1) + 1 ))
+        $DRY_RUN_CMD ${kwriteconfig} --file "$rc" --group Containments --group "$cont" \
+          --group Applets --group "$banner" --key plugin ${bannerWidget.pluginId}
+        $DRY_RUN_CMD ${kwriteconfig} --file "$rc" --group Containments --group "$cont" \
+          --group Applets --group "$banner" --key immutability 1
+        newIds=()
+        for id in "''${ids[@]}"; do
+          newIds+=("$id")
+          [ "$id" = "$kickoff" ] && newIds+=("$banner")
+        done
+        newOrder=$(IFS=";"; printf '%s' "''${newIds[*]}")
+        $DRY_RUN_CMD ${kwriteconfig} --file "$rc" --group Containments --group "$cont" \
+          --group General --key AppletOrder "$newOrder"
       done
     fi
   '';

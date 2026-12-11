@@ -27,6 +27,8 @@ let
   # LeftWM bar's binding in modules/desktops/leftwm.nix (constraint #26: both
   # bars in step).
   titleYuck = builtins.toJSON (lib.toUpper steelboreIdentity.name);
+  # The title's typeface, as on every bar (lib/banner-font.nix).
+  bannerFont = (import ../../lib/banner-font.nix).family;
   # The network-rate expression, shared with the LeftWM bar.
   netRate = import ../../lib/eww-net-rate.nix;
   # The monitor glyphs, shared with the other bars (lib/bar-glyphs.nix).
@@ -336,7 +338,9 @@ in
       // margin, not window padding: GTK ignores padding on the toplevel,
       // which left the title flush against (and clipped by) the screen edge.
       .logo   { margin-left: 12px; }
-      .title  { color: $foreground; }
+      // The banner font (lib/banner-font.nix), at its one weight: bold here
+      // would only smear it.
+      .title  { color: $foreground; font-family: "${bannerFont}"; font-weight: normal; }
       .power  { color: $foreground; font-size: 16px; min-width: 18px; }
       .clock  { color: $info; }
       .metrics { padding-right: 12px; }

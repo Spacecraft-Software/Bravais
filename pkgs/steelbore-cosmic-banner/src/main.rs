@@ -9,7 +9,10 @@
 // panel only the logo is shown, since the banner would not fit. A click opens
 // the App Library, as the banner opens the app menu on every other bar.
 //
-// The three strings come from lib/identity.nix through the build environment
+// The banner is set in the banner font, as on every bar.
+//
+// The strings come from lib/identity.nix and lib/banner-font.nix through the
+// build environment
 // (pkgs/steelbore-cosmic-banner/package.nix), never typed here, so a rename
 // is one edit there. Building outside Nix needs them set by hand.
 
@@ -20,6 +23,10 @@ use cosmic::{Element, widget};
 const APP_ID: &str = env!("STEELBORE_APPLET_ID");
 const BANNER: &str = env!("STEELBORE_BANNER");
 const LOGO: &str = env!("STEELBORE_LOGO");
+/// The banner font's family name (lib/banner-font.nix), installed system
+/// wide by modules/theme/fonts.nix; cosmic-text finds it among the system
+/// fonts and falls back to the default face if it is ever missing.
+const BANNER_FONT: &str = env!("STEELBORE_BANNER_FONT");
 
 /// COSMIC's app menu. A second run toggles the instance already open, which is
 /// how the stock App Library panel button drives it.
@@ -73,7 +80,10 @@ impl cosmic::Application for Banner {
         let content: Element<'_, Message> = if applet.is_horizontal() {
             widget::row()
                 .push(logo)
-                .push(applet.text(BANNER))
+                .push(applet.text(BANNER).font(cosmic::iced::Font {
+                    family: cosmic::iced::font::Family::Name(BANNER_FONT),
+                    ..cosmic::iced::Font::DEFAULT
+                }))
                 .spacing(pad)
                 .align_y(Alignment::Center)
                 .into()

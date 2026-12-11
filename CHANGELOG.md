@@ -237,6 +237,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The "STEELBORE OS" banner is set in Black Ops One on every bar.** The
+  stencil typeface now draws the banner on Plasma, GNOME, COSMIC and the
+  Niri, Margo and LeftWM bars; every other font is unchanged. On Plasma the
+  banner is a small widget right after the app-menu emblem, since the menu
+  button's own label cannot change font; it follows a light or dark colour
+  scheme, and a click opens the app menu as before.
+
 - **Plasma's cpu, ram and network monitors use the eww bars' icons.**
   KVitals now shows the same chip, memory-stick and download/upload icons
   as the Niri, Margo and LeftWM bars, in the same order, and drops the
