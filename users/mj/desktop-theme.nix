@@ -292,6 +292,13 @@ in
     # KWALLET — Pre-enable GPG backend
     # The wallet itself must be created manually via KWallet Manager:
     #   File → New Wallet → choose GPG encryption → select your GPG key.
+    #
+    # KWallet stays for KDE's own clients, but never serves the Secret
+    # Service (constraint #61): with apiEnabled on, ksecretd claims
+    # org.freedesktop.secrets ahead of gnome-keyring at every Plasma login,
+    # and every browser and Electron app then reads its Safe Storage key from
+    # KWallet instead of the login keyring every other session uses: signed
+    # out on Plasma, and signed out again elsewhere after a Plasma login.
     # ═══════════════════════════════════════════════════════════════════════════
     "kwalletrc".text = ''
       [Wallet]
@@ -301,6 +308,9 @@ in
 
       [gpg]
       use=true
+
+      [org.freedesktop.secrets]
+      apiEnabled=false
     '';
   };
 

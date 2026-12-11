@@ -433,6 +433,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Plasma no longer signs you out of browsers and apps.** KWallet was
+  answering for the system's password store on Plasma, so browsers and
+  Electron apps looked for their saved keys in the wrong place and showed
+  you signed out, even after the wallet was unlocked; signing in on Plasma
+  then signed you out on the other desktops. The login keyring now serves
+  every session, KWallet keeps serving KDE's own apps, and anything you
+  signed into on Plasma needs one more sign-in.
+
 - **Super+` works again on COSMIC and Plasma after a Niri session.**
   Niri leaves `NIRI_SOCKET` in the systemd user environment after it
   exits, so the drop-down terminal (and the bar's layout and workspace
