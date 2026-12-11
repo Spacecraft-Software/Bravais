@@ -36,6 +36,8 @@
       # escaped, which is also how yuck reads a string. Kept identical to the
       # Niri bar's binding in users/mj/eww.nix (constraint #26: both bars in step).
       titleYuck = builtins.toJSON (lib.toUpper steelboreIdentity.name);
+      # The title's typeface, as on every bar (lib/banner-font.nix).
+      bannerFont = (import ../../lib/banner-font.nix).family;
       # The network-rate expression, shared with the Niri bar.
       netRate = import ../../lib/eww-net-rate.nix;
 
@@ -1022,7 +1024,9 @@
 
           // margin, not window padding: GTK ignores padding on the toplevel.
           .logo   { margin-left: 12px; }
-          .title  { color: $foreground; }
+          // The banner font (lib/banner-font.nix), at its one weight: bold here
+          // would only smear it.
+          .title  { color: $foreground; font-family: "${bannerFont}"; font-weight: normal; }
           .power  { color: $foreground; font-size: 16px; min-width: 18px; }
           // Space after the monitors, before the tray, marking the group: with
           // the box's 10 px spacing it makes 18 px, as before the beacon group.

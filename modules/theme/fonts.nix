@@ -18,6 +18,10 @@
 
     # Symbol-only Nerd Font — required by Rio for icon glyph fallback
     nerd-fonts.symbols-only
+
+    # The banner font, for the "STEELBORE OS" title on every bar
+    # (lib/banner-font.nix); OFL, fetched alone (pkgs/black-ops-one).
+    (import ../../pkgs { inherit pkgs; }).black-ops-one
   ];
 
   fonts.fontconfig.defaultFonts = {

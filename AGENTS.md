@@ -123,7 +123,7 @@ After adding, update `PRD.md` (package inventory section) and `TODO.md` (relevan
 
 **These fonts are a deliberate, pinned choice — leave them as configured.** Do **not** swap them out because a skill (e.g. `spacecraft-brand-guidelines`, `spacecraft-theme-factory`) prescribes a different typeface, because the Standard names a brand font, or because some default seems "more on-brand." Only change a font when the **user explicitly asks for that specific font change** — never as a side effect of applying a skill, theme, or brand guideline.
 
-Current values: **UI = Hack Nerd Font**, **terminal = JetBrainsMono Nerd Font**. Both are defined in `modules/theme/fonts.nix`; the terminal font is a one-line edit to `theme.font` in `lib/terminal-theme.nix`. The text consoles (TTYs) use **Terminus 24** (`ter-v24n`, a PSF font, `modules/core/console-font.nix`, constraint #52), a separate setting chosen by the user on 2026-10-21.
+Current values: **UI = Hack Nerd Font**, **terminal = JetBrainsMono Nerd Font**. Both are defined in `modules/theme/fonts.nix`; the terminal font is a one-line edit to `theme.font` in `lib/terminal-theme.nix`. The text consoles (TTYs) use **Terminus 24** (`ter-v24n`, a PSF font, `modules/core/console-font.nix`, constraint #52), a separate setting chosen by the user on 2026-10-21. The `STEELBORE OS` banner on every bar is set in **Black Ops One** (`lib/banner-font.nix`, `pkgs/black-ops-one`), chosen by the user on 2026-12-11 for the banners only.
 
 The full procedure — getting the real fontconfig family with `fc-scan` (the build does NOT catch a wrong family name), the non-generated spots that still need editing by hand, and the verification steps — is in the `changing-fonts` skill (`.claude/skills/changing-fonts/`).
 

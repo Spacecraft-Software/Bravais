@@ -866,7 +866,7 @@ no module.
 | # | Zone | Item | What it shows |
 |---|---|---|---|
 | 1 | Left | Emblem | The Steelbore OS logo, recoloured from the palette's `foreground`; with the banner, one button that opens the app menu |
-| 2 | Left | Banner | `STEELBORE OS` (the OS name in capitals), from `lib/identity.nix`. Opens rofi's app menu on the eww bars, Kickoff on Plasma, the app grid on GNOME, the App Library on COSMIC |
+| 2 | Left | Banner | `STEELBORE OS` (the OS name in capitals), from `lib/identity.nix`, in the banner font Black Ops One (`lib/banner-font.nix`); on Plasma a widget of its own after the Kickoff emblem (`pkgs/steelbore-plasma-banner`). Opens rofi's app menu on the eww bars, Kickoff on Plasma, the app grid on GNOME, the App Library on COSMIC |
 | 3 | Left | Workspaces | Numbered buttons: focused, holding windows, empty |
 | 4 | Centre | Clock | `%Y-%m-%d %H:%M:%S`; the eww bars add the UTC offset |
 | 5 | Right | CPU | Usage %; warning at 75 %, error at 90 % |

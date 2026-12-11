@@ -66,6 +66,7 @@ rustPlatform.buildRustPackage {
     STEELBORE_APPLET_ID = appletId;
     STEELBORE_BANNER = lib.toUpper steelboreIdentity.name;
     STEELBORE_LOGO = steelboreIdentity.logo;
+    STEELBORE_BANNER_FONT = (import ../../lib/banner-font.nix).family;
   };
 
   inherit desktop;

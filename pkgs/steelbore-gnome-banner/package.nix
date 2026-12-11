@@ -38,6 +38,8 @@
 let
   # Package files get no specialArgs; read the identity directly.
   steelboreIdentity = import ../../lib/identity.nix;
+  # The banner font (lib/banner-font.nix), installed by modules/theme/fonts.nix.
+  bannerFont = (import ../../lib/banner-font.nix).family;
   uuid = "${steelboreIdentity.id}-banner@${steelboreIdentity.vendorId}";
 
   metadata = builtins.toJSON {
@@ -77,6 +79,7 @@ let
 
     const BANNER = ${builtins.toJSON (lib.toUpper steelboreIdentity.name)};
     const LOGO = ${builtins.toJSON steelboreIdentity.logo};
+    const BANNER_STYLE = ${builtins.toJSON "font-family: \"${bannerFont}\";"};
 
     export default class SteelboreBanner extends Extension {
         enable() {
@@ -112,8 +115,11 @@ let
                 icon_name: LOGO,
                 style_class: 'system-status-icon',
             }));
+            // The banner in the banner font, as on every bar; inline, so it
+            // holds whether or not the palette stylesheet is written.
             box.add_child(new St.Label({
                 text: BANNER,
+                style: BANNER_STYLE,
                 y_align: Clutter.ActorAlign.CENTER,
             }));
             this._button.add_child(box);

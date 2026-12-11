@@ -46,6 +46,9 @@
       # kdePackages.plasma-browser-integration — already installed by the Plasma 6
       # module; per-browser hosts live in users/mj/browser-integration.nix
       kdePackages.kdeconnect-kde
+      # The "STEELBORE OS" banner widget in the banner font, placed after
+      # Kickoff by users/mj/plasma.nix (pkgs/steelbore-plasma-banner).
+      (import ../../pkgs { inherit pkgs; }).steelbore-plasma-banner
       kdePackages.plasma-systemmonitor
       kdePackages.filelight
       kdePackages.kcalc
