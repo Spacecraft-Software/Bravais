@@ -466,6 +466,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- **`preflight --update-ai-tools` no longer updates cursor-agent**, which
+  is no longer installed. Grok Build (the former Cursor editor) and Grok's
+  own tools are unchanged.
+
 - **Plasma X11.** Plasma 6.8, in NixOS 26.11, ships only the Wayland
   session and nixpkgs dropped KWin's X11 build, so the greeter entry
   could no longer start. The `start-plasma-x11` launcher and its session

@@ -69,7 +69,6 @@ pub const TOOLS: &[Tool] = &[
     updater("ai-codex", "codex", &["update"]),
     updater("ai-opencode", "opencode", &["upgrade"]),
     updater("ai-grok", "grok", &["update"]),
-    updater("ai-cursor-agent", "cursor-agent", &["update"]),
     updater("ai-copilot", "copilot", &["update"]),
     updater("ai-kiro", "kiro-cli", &["update", "--non-interactive"]),
     updater("ai-goose", "goose", &["update"]),
