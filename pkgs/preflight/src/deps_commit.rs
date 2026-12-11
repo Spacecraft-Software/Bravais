@@ -42,7 +42,7 @@ pub const SKILLS_DIR: &str = ".github/skills";
 
 /// What this run bumped. Paths that were already modified before the run are
 /// not in here: they are somebody else's change, and stay uncommitted.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Bumps {
     /// `flake.lock` differs from HEAD after a successful flake update.
     pub lock: bool,

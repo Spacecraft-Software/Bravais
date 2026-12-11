@@ -20,11 +20,12 @@
 
 use std::fmt::Write as _;
 use std::fs::File;
+use std::io::IsTerminal as _;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::ai_tools;
 use crate::appimages;
@@ -67,6 +68,17 @@ pub enum Outcome {
     Ok,
     Skipped,
     Failed,
+}
+
+/// What became of the switch. The caller maps each to a distinct exit code:
+/// `Done` is success, `Failed` is `REBUILD_FAILED`, and `NotAuthorized` —
+/// the build finished but the switch's password prompt went unanswered — is
+/// `AUTHORIZATION_NEEDED`, finished by `preflight --resume`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Switch {
+    Done,
+    Failed,
+    NotAuthorized,
 }
 
 #[derive(Debug, Serialize)]
@@ -124,6 +136,10 @@ pub struct Options<'a> {
     pub no_gc: bool,
     pub trace: bool,
     pub skills_only: bool,
+    /// Finish a run stopped at the switch's password prompt: behave as
+    /// `--no-sync --no-update`, restore the recorded bumps, then authorize and
+    /// switch the already-built system.
+    pub resume: bool,
     /// Start a Flatpak update after a successful switch.  Routine rebuilds do
     /// not query or update Flatpaks; this is selected by
     /// `--update-flatpaks`, `--detach-flatpak`, or `--full-update`.
@@ -159,12 +175,13 @@ struct Runner {
     flatpak: Option<(Child, PathBuf)>,
     /// What this run bumped, for the deps commit.
     bumps: deps_commit::Bumps,
+    /// Under `--resume`, the system the stopped run built.
+    resume_system: Option<String>,
 }
 
 impl Runner {
     /// Authenticate while the real terminal is available, before costly work.
     fn authenticate(&mut self) -> Result<(), git_sync::Refusal> {
-        use std::io::IsTerminal as _;
         if let Some(helper) = self.privilege {
             let mut cmd = helper.authenticate(std::io::stdin().is_terminal());
             cmd.stdout(std::io::stderr());
@@ -198,6 +215,20 @@ impl Runner {
             .current_dir(FLAKE_DIR);
         if trace {
             cmd.args(["--show-trace", "--verbose"]);
+        }
+        cmd
+    }
+
+    /// The privileged switch, bound to the system this run built: with
+    /// `--store-path`, nixos-rebuild neither evaluates nor builds, so the
+    /// password buys a switch of exactly the closure `nixos-build` produced,
+    /// not whatever the user-writable checkout evaluates to by then.
+    fn switch_command(&self, system: &str, trace: bool) -> Command {
+        let mut cmd = self.privileged("nixos-rebuild");
+        cmd.args(["switch", "--store-path", system])
+            .current_dir(FLAKE_DIR);
+        if trace {
+            cmd.arg("--verbose");
         }
         cmd
     }
@@ -339,12 +370,19 @@ const fn fmt_outcome(o: Outcome) -> &'static str {
     }
 }
 
-/// Execute the sequence. Returns the report and whether the switch itself
-/// succeeded -- a failed probe is worth reporting but is not a failed rebuild.
-/// `Err` means authorization failed or the checkout could not be updated; nothing was
-/// built: building a tree other than the one asked for is the failure the
-/// sync step exists to prevent, so it stops the run rather than warning.
-pub fn run(out: Out, opts: Options) -> Result<(RunReport, bool), git_sync::Refusal> {
+/// Execute the sequence. Returns the report and what became of the switch:
+/// [`Switch::Done`] (switched), [`Switch::Failed`] (the build or the switch
+/// failed), or [`Switch::NotAuthorized`] (the build finished but the switch's
+/// password prompt went unanswered; `preflight --resume` finishes it). A failed
+/// probe is worth reporting but is not a failed rebuild. `Err` means
+/// authorization failed, the checkout could not be updated, or a `--resume` had
+/// nothing to finish; nothing was built: building a tree other than the one
+/// asked for is the failure the sync step exists to prevent, so it stops the
+/// run rather than warning.
+pub fn run(out: Out, opts: Options) -> Result<(RunReport, Switch), git_sync::Refusal> {
+    // A resumed run reads the stopped run's state before any password prompt,
+    // so a missing or stale file is reported without authentication.
+    let (resume_bumps, opts) = resume_prologue(opts)?;
     let privilege = if opts.dry {
         None
     } else {
@@ -357,7 +395,8 @@ pub fn run(out: Out, opts: Options) -> Result<(RunReport, bool), git_sync::Refus
             && (out.attended || std::env::var_os("DBUS_SESSION_BUS_ADDRESS").is_some()),
         steps: Vec::new(),
         flatpak: None,
-        bumps: deps_commit::Bumps::default(),
+        bumps: resume_bumps.as_ref().map(|(b, _)| b.clone()).unwrap_or_default(),
+        resume_system: resume_bumps.map(|(_, sys)| sys),
     };
 
     // Authenticate before the TUI takes over the terminal, and before git,
@@ -375,7 +414,12 @@ pub fn run(out: Out, opts: Options) -> Result<(RunReport, bool), git_sync::Refus
 
     // --- update ---------------------------------------------------------
     if opts.no_update {
-        r.record("flake-update", Outcome::Skipped, Some("--no-update".into()));
+        let why = if opts.resume {
+            "--resume"
+        } else {
+            "--no-update"
+        };
+        r.record("flake-update", Outcome::Skipped, Some(why.into()));
     } else {
         let mut cmd = Command::new("nix");
         cmd.args(["flake", "update"]).current_dir(FLAKE_DIR);
@@ -442,18 +486,9 @@ pub fn run(out: Out, opts: Options) -> Result<(RunReport, bool), git_sync::Refus
     let reclaimed = maybe_reclaim(&mut r, &before, opts);
 
     // --- the switch ------------------------------------------------------
-    let switched = if let Some(before) = build_scratch(&mut r, opts) {
-        rebuild(&mut r, opts, &before)
-    } else {
-        r.record(
-            "nixos-rebuild",
-            Outcome::Skipped,
-            Some("build scratch unusable".into()),
-        );
-        false
-    };
+    let switch = switch_system(&mut r, opts);
 
-    postflight(&mut r, opts, switched);
+    postflight(&mut r, opts, switch);
 
     let after = if opts.dry {
         None
@@ -478,8 +513,34 @@ pub fn run(out: Out, opts: Options) -> Result<(RunReport, bool), git_sync::Refus
             disk_after: after,
             reclaimed,
         },
-        switched,
+        switch,
     ))
+}
+
+/// The `--resume` prologue: load the stopped run's state (before any password
+/// prompt), restore its bumps keeping only the paths still modified, and
+/// return the effective options — behave as `--no-sync --no-update`, skipping
+/// the out-of-band updates. A non-resume run passes through unchanged.
+fn resume_prologue(
+    opts: Options,
+) -> Result<(Option<(deps_commit::Bumps, String)>, Options), git_sync::Refusal> {
+    if !opts.resume {
+        return Ok((None, opts));
+    }
+    let state = load_resume()?;
+    let bumps = restored_bumps(state.bumps, |p| deps_commit::changed(FLAKE_DIR, p));
+    let opts = Options {
+        sync: false,
+        no_update: true,
+        update_vendored: false,
+        update_ai_tools: false,
+        check_appimages: false,
+        update_appimages: false,
+        update_flatpaks: (opts.update_flatpaks || state.update_flatpaks) && !opts.no_flatpak,
+        detach_flatpak: opts.detach_flatpak || state.detach_flatpak,
+        ..opts
+    };
+    Ok((Some((bumps, state.system)), opts))
 }
 
 /// Can a build use `/mnt/nix-tmp`? `Some(health)` to go ahead, `None` to
@@ -534,12 +595,167 @@ fn build_scratch(r: &mut Runner, opts: Options) -> Option<scratch::Health> {
     Some(after)
 }
 
+/// Build (unprivileged), authorize, and switch — or, under `--dry`, run the
+/// single dry-build that never writes a generation. Returns what became of the
+/// switch so the caller reports the right exit code.
+fn switch_system(r: &mut Runner, opts: Options) -> Switch {
+    let Some(before) = build_scratch(r, opts) else {
+        r.record(
+            "nixos-rebuild",
+            Outcome::Skipped,
+            Some("build scratch unusable".into()),
+        );
+        return Switch::Failed;
+    };
+
+    if opts.dry {
+        // The dry path keeps today's single `nixos-rebuild dry-build`: nothing
+        // is written, so there is nothing to authorize or root against a GC.
+        let cmd = r.rebuild_command(true, opts.trace);
+        return if rebuild(r, cmd, &before) {
+            Switch::Done
+        } else {
+            Switch::Failed
+        };
+    }
+
+    // Build the system closure as the user, rooted at the out-link so a GC (a
+    // resumed run collects before switching) cannot delete it.
+    let Some(system) = nixos_build(r, opts, &before) else {
+        r.record(
+            "nixos-rebuild",
+            Outcome::Skipped,
+            Some("the build failed".into()),
+        );
+        return Switch::Failed;
+    };
+
+    // A resumed run rebuilt from the tree as it is now; say so when that is
+    // not the system the stopped run built, before the password is asked.
+    if let Some(old) = r.resume_system.as_deref() {
+        if old != system {
+            r.out.say(
+                Level::Warn,
+                &format!(
+                    "the checkout now builds {system}, not {old} as the stopped run did; switching the new build"
+                ),
+            );
+        }
+    }
+    // Authorize the switch right before it runs, so the password prompt, if
+    // any, comes with the build already finished — not after an hour of
+    // updates while the sudo cache silently expired.
+    if let Some(helper) = r.privilege {
+        r.out
+            .say(Level::Info, "the build is done; authorize the switch");
+        let mut cmd = helper.authenticate(std::io::stdin().is_terminal());
+        if !r.run("authorize", &mut cmd) {
+            write_resume(&r.bumps, &system, opts);
+            r.record(
+                "nixos-rebuild",
+                Outcome::Skipped,
+                Some(format!(
+                    "not authorized: no answer to the {} prompt; resume with: preflight --resume",
+                    helper.name()
+                )),
+            );
+            return Switch::NotAuthorized;
+        }
+    }
+
+    let cmd = r.switch_command(&system, opts.trace);
+    if rebuild(r, cmd, &before) {
+        // The switch landed: a stopped run's state is no longer needed (the
+        // out-link, a GC root, still keeps the built closure for rollback).
+        let _ = std::fs::remove_file(resume_file());
+        Switch::Done
+    } else {
+        Switch::Failed
+    }
+}
+
+/// Build the system closure as the user (no privilege helper), under the same
+/// scratch watchdog as the switch, and root it at the out-link so a GC cannot
+/// collect it before the switch (or across a resume). Returns the store path,
+/// read back from the out-link rather than the child's stdout, which the UI
+/// may pipe.
+fn nixos_build(r: &mut Runner, opts: Options, before: &scratch::Health) -> Option<String> {
+    const NAME: &str = "nixos-build";
+    crate::ui::begin_step(r.out, NAME, None);
+    let out_link = home().join(".local/state/preflight-system");
+    if let Some(parent) = out_link.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    let mut cmd = Command::new("nix");
+    cmd.arg("build")
+        .arg("--out-link")
+        .arg(&out_link)
+        .args(["--option", "warn-dirty", "false"])
+        .args(["--option", "max-silent-time", MAX_SILENT_TIME])
+        .arg(format!(".#nixosConfigurations.{HOST}.config.system.build.toplevel"))
+        .current_dir(FLAKE_DIR)
+        // stdout carries the one JSON envelope; the store path is read back
+        // from the out-link instead.
+        .stdout(std::io::stderr());
+    if opts.trace {
+        cmd.args(["--show-trace", "--verbose"]);
+    }
+    let watch = || scratch::lost(before, &scratch::check());
+    let guard = crate::ui::Guard {
+        limit: None,
+        watch: Some(&watch),
+    };
+    match crate::ui::run_guarded(&mut cmd, None, r.notify, guard) {
+        Ok((_, Some(why))) => {
+            r.record(NAME, Outcome::Failed, Some(format!("stopped: {why}")));
+            None
+        }
+        Ok((s, None)) if s.success() => match std::fs::read_link(&out_link) {
+            Ok(path) if is_system_closure(&path) => {
+                let path = path.display().to_string();
+                r.record(NAME, Outcome::Ok, Some(path.clone()));
+                Some(path)
+            }
+            Ok(path) => {
+                r.record(
+                    NAME,
+                    Outcome::Failed,
+                    Some(format!("{} is not a NixOS system in the store", path.display())),
+                );
+                None
+            }
+            Err(e) => {
+                r.record(
+                    NAME,
+                    Outcome::Failed,
+                    Some(format!("out-link unreadable: {e}")),
+                );
+                None
+            }
+        },
+        Ok((s, None)) => {
+            r.record(NAME, Outcome::Failed, Some(s.to_string()));
+            None
+        }
+        Err(e) => {
+            r.record(NAME, Outcome::Failed, Some(e.to_string()));
+            None
+        }
+    }
+}
+
+/// A store path that is a NixOS system: what `--store-path` switches to.
+fn is_system_closure(path: &Path) -> bool {
+    path.starts_with("/nix/store")
+        && path.components().count() == 4
+        && path.join("bin/switch-to-configuration").is_file()
+}
+
 /// The switch, watched: when the scratch it started on stops being usable,
 /// the build is stopped at once instead of hanging on a vanished drive.
-fn rebuild(r: &mut Runner, opts: Options, before: &scratch::Health) -> bool {
+fn rebuild(r: &mut Runner, mut cmd: Command, before: &scratch::Health) -> bool {
     const NAME: &str = "nixos-rebuild";
     crate::ui::begin_step(r.out, NAME, None);
-    let mut cmd = r.rebuild_command(opts.dry, opts.trace);
     let auth = auth_label_for(NAME, &cmd);
     let auth_ref = auth.as_ref().map(|(s, d)| (*s, d.as_str()));
     let watch = || scratch::lost(before, &scratch::check());
@@ -590,7 +806,8 @@ fn sync_checkout(r: &mut Runner, opts: Options) -> Result<(), git_sync::Refusal>
         );
     }
     if !opts.sync {
-        r.record("git-sync", Outcome::Skipped, Some("--no-sync".into()));
+        let why = if opts.resume { "--resume" } else { "--no-sync" };
+        r.record("git-sync", Outcome::Skipped, Some(why.into()));
         return Ok(());
     }
     crate::ui::begin_step(r.out, "git-sync", opts.branch);
@@ -628,24 +845,24 @@ fn sync_checkout(r: &mut Runner, opts: Options) -> Result<(), git_sync::Refusal>
 }
 
 /// Everything after the switch except the closing disk report.
-fn postflight(r: &mut Runner, opts: Options, switched: bool) {
-    if switched && !opts.dry && !opts.skills_only {
+fn postflight(r: &mut Runner, opts: Options, switch: Switch) {
+    if switch == Switch::Done && !opts.dry && !opts.skills_only {
         mirror_etc(r);
         mcpctl(r, opts.mcp_deploy);
     }
 
     // After the mirror, which has to copy the tree that was built: the
     // commit switches the checkout back to a tree without the bumps.
-    commit_bumps(r, opts, switched);
+    commit_bumps(r, opts, switch);
 
-    // Not gated on `switched`: AppImages live outside the system closure, so
+    // Not gated on the switch: AppImages live outside the system closure, so
     // an explicitly requested update may still be useful after a failed
     // switch.  Routine rebuilds do not contact Gear Lever at all.
     if opts.check_appimages && !opts.skills_only {
         appimages(r, opts);
     }
 
-    if opts.update_flatpaks && switched && !opts.dry && !opts.skills_only {
+    if opts.update_flatpaks && switch == Switch::Done && !opts.dry && !opts.skills_only {
         flatpak_start(r);
     } else if opts.no_flatpak {
         r.record(
@@ -655,7 +872,7 @@ fn postflight(r: &mut Runner, opts: Options, switched: bool) {
         );
     }
 
-    // Not gated on `switched`: these tools live outside the system closure,
+    // Not gated on the switch: these tools live outside the system closure,
     // so a failed switch is no reason to leave them stale.
     if opts.update_ai_tools {
         update_ai_tools(r, opts.dry);
@@ -666,7 +883,7 @@ fn postflight(r: &mut Runner, opts: Options, switched: bool) {
 ///
 /// `deps_commit` has the policy; this decides whether it applies. Every way
 /// out names the paths, so a bump left uncommitted is never silent.
-fn commit_bumps(r: &mut Runner, opts: Options, switched: bool) {
+fn commit_bumps(r: &mut Runner, opts: Options, switch: Switch) {
     if r.bumps.is_empty() {
         r.record(
             "deps-commit",
@@ -680,8 +897,10 @@ fn commit_bumps(r: &mut Runner, opts: Options, switched: bool) {
         Err("--no-commit".to_owned())
     } else if opts.dry {
         Err("dry run".to_owned())
-    } else if switched {
+    } else if switch == Switch::Done {
         deps_commit::base(FLAKE_DIR)
+    } else if switch == Switch::NotAuthorized {
+        Err("the switch was not authorized; preflight --resume finishes it".to_owned())
     } else {
         Err("the switch failed".to_owned())
     };
@@ -719,6 +938,26 @@ fn commit_bumps(r: &mut Runner, opts: Options, switched: bool) {
             r.record("deps-commit", Outcome::Skipped, Some(detail));
             return;
         }
+    }
+
+    // The switch can restart `gitway-agent.service`, which empties the agent,
+    // so the signed commit would fail. Reload the signing key when `ssh-add
+    // -l` reports none (or no agent); if that fails, let the commit attempt
+    // proceed — its error already says to load the key.
+    if !Command::new("ssh-add")
+        .arg("-l")
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .is_ok_and(|s| s.success())
+    {
+        r.run(
+            "gitway-add",
+            Command::new("gitway-add")
+                .arg(home().join(".ssh/id_ed25519"))
+                .current_dir(FLAKE_DIR),
+        );
     }
 
     let date = jiff::Zoned::now().strftime("%Y-%m-%d").to_string();
@@ -1266,6 +1505,96 @@ pub fn run_log() -> PathBuf {
     home().join(".local/state/preflight-last-run.log")
 }
 
+/// The stopped run's state: written when the switch's password prompt goes
+/// unanswered, read by `--resume` to finish the switch and commit the bumps.
+pub fn resume_file() -> PathBuf {
+    home().join(".local/state/preflight-resume.json")
+}
+
+/// A run stopped at the switch's authorization, saved so `--resume` can
+/// finish it. `bumps` is flattened, so the file is one flat object.
+#[derive(Serialize, Deserialize)]
+struct ResumeState {
+    created: String,
+    head: String,
+    system: String,
+    #[serde(flatten)]
+    bumps: deps_commit::Bumps,
+    /// The stopped run asked for the Flatpak update, which waits on the
+    /// switch; the resume starts it.
+    #[serde(default)]
+    update_flatpaks: bool,
+    #[serde(default)]
+    detach_flatpak: bool,
+}
+
+/// Restore a stopped run's bumps, keeping only the paths still modified in
+/// the checkout: the lock, the re-synced skills, and each vendored pin. Pure
+/// so it is testable without git.
+fn restored_bumps(bumps: deps_commit::Bumps, changed: impl Fn(&str) -> bool) -> deps_commit::Bumps {
+    deps_commit::Bumps {
+        lock: bumps.lock && changed(git_sync::LOCK),
+        skills: bumps.skills && changed(deps_commit::SKILLS_DIR),
+        vendored: bumps
+            .vendored
+            .into_iter()
+            .filter(|p| changed(p))
+            .collect(),
+    }
+}
+
+/// Save a run stopped at the switch's authorization. Best effort: a run is
+/// never stopped because its resume file could not be written.
+fn write_resume(bumps: &deps_commit::Bumps, system: &str, opts: Options) {
+    // Without a HEAD to check it against later, a resume could not be told
+    // from a stale one, so none is offered.
+    let Some(head) = git_sync::git(FLAKE_DIR, &["rev-parse", "HEAD"]).filter(|h| !h.is_empty())
+    else {
+        return;
+    };
+    let state = ResumeState {
+        created: crate::output::now_utc(),
+        head,
+        system: system.to_owned(),
+        bumps: bumps.clone(),
+        update_flatpaks: opts.update_flatpaks,
+        detach_flatpak: opts.detach_flatpak,
+    };
+    let path = resume_file();
+    if let Some(parent) = path.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    let _ = std::fs::write(&path, serde_json::to_string(&state).unwrap_or_default());
+}
+
+/// Read the stopped run's state. Refused when the file is missing or
+/// unparsable, or when the checkout has moved since it was written.
+fn load_resume() -> Result<ResumeState, git_sync::Refusal> {
+    let path = resume_file();
+    let text = std::fs::read_to_string(&path).map_err(|_| git_sync::Refusal {
+        code: "NOTHING_TO_RESUME",
+        exit: crate::output::Exit::NotFound,
+        message: format!("no stopped run to resume ({} not found)", path.display()),
+        hint: "preflight".to_owned(),
+    })?;
+    let state: ResumeState = serde_json::from_str(&text).map_err(|_| git_sync::Refusal {
+        code: "NOTHING_TO_RESUME",
+        exit: crate::output::Exit::NotFound,
+        message: format!("no stopped run to resume ({} is unparsable)", path.display()),
+        hint: "preflight".to_owned(),
+    })?;
+    let head = git_sync::git(FLAKE_DIR, &["rev-parse", "HEAD"]).filter(|h| !h.is_empty());
+    if head.as_deref() != Some(state.head.as_str()) {
+        return Err(git_sync::Refusal {
+            code: "RESUME_STALE",
+            exit: crate::output::Exit::Conflict,
+            message: "the checkout moved since the stopped run; run a fresh preflight".to_owned(),
+            hint: "preflight".to_owned(),
+        });
+    }
+    Ok(state)
+}
+
 /// Start the Flatpak update, detached, and keep its handle.
 ///
 /// DETACHED, not inline, and not `services.flatpak.update.onActivation`. The
@@ -1381,6 +1710,7 @@ mod auth_tests {
             steps: Vec::new(),
             flatpak: None,
             bumps: deps_commit::Bumps::default(),
+            resume_system: None,
         }
     }
 
@@ -1408,6 +1738,24 @@ mod auth_tests {
     }
 
     #[test]
+    fn the_switch_is_bound_to_the_built_system() {
+        let r = runner(Some(Privilege::Sudo));
+        let cmd = r.switch_command("/nix/store/abc-nixos-system", false);
+        assert_eq!(cmd.get_program(), "sudo");
+        assert_eq!(
+            cmd.get_args().collect::<Vec<_>>(),
+            ["nixos-rebuild", "switch", "--store-path", "/nix/store/abc-nixos-system"]
+        );
+    }
+
+    #[test]
+    fn only_a_system_in_the_store_is_switched_to() {
+        assert!(!is_system_closure(Path::new("/tmp/evil")));
+        assert!(!is_system_closure(Path::new("/nix/store/abc/../../tmp/x")));
+        assert!(!is_system_closure(Path::new("/nix/store/does-not-exist-system")));
+    }
+
+    #[test]
     fn dry_build_arguments_are_unprivileged_without_requiring_a_checkout() {
         let cmd = runner(None).rebuild_command(true, true);
         assert_eq!(cmd.get_program(), "nixos-rebuild");
@@ -1428,5 +1776,50 @@ mod auth_tests {
             ]
         );
         assert_eq!(cmd.get_current_dir(), Some(Path::new(FLAKE_DIR)));
+    }
+
+    #[test]
+    fn resume_state_round_trips_through_serde() {
+        let state = ResumeState {
+            created: "2026-12-10T00:00:00Z".to_owned(),
+            head: "deadbeef".to_owned(),
+            system: "/nix/store/xyz-system".to_owned(),
+            bumps: deps_commit::Bumps {
+                lock: true,
+                vendored: vec!["pkgs/ollama/package.nix".into()],
+                skills: false,
+            },
+            update_flatpaks: true,
+            detach_flatpak: false,
+        };
+        let json = serde_json::to_string(&state).unwrap();
+        let back: ResumeState = serde_json::from_str(&json).unwrap();
+        assert_eq!(back.created, state.created);
+        assert_eq!(back.head, state.head);
+        assert_eq!(back.system, state.system);
+        assert_eq!(back.bumps, state.bumps);
+        assert!(back.update_flatpaks && !back.detach_flatpak);
+        // A file from before the Flatpak fields still loads.
+        let old: ResumeState = serde_json::from_str(
+            r#"{"created":"x","head":"h","system":"/nix/store/s","lock":false,"vendored":[],"skills":false}"#,
+        )
+        .unwrap();
+        assert!(!old.update_flatpaks);
+    }
+
+    #[test]
+    fn restored_bumps_keeps_only_paths_still_changed() {
+        let bumps = deps_commit::Bumps {
+            lock: true,
+            vendored: vec![
+                "pkgs/a/package.nix".into(),
+                "pkgs/b/package.nix".into(),
+            ],
+            skills: true,
+        };
+        let restored = restored_bumps(bumps, |p| p != "pkgs/b/package.nix");
+        assert!(restored.lock);
+        assert!(restored.skills);
+        assert_eq!(restored.vendored, ["pkgs/a/package.nix"]);
     }
 }

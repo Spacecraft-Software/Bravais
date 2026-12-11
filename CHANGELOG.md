@@ -11,6 +11,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **`preflight --resume`, and a rebuild that waits for you only at the
+  end.** Preflight now builds the system as you, then asks for the
+  password once more right before the switch, which takes minutes. A
+  prompt nobody answers no longer prompts twice and ends as a failed
+  rebuild: the run stops with exit 4, keeps the built system safe from
+  garbage collection, and `preflight --resume` switches it and commits the
+  bumps the stopped run made. Before committing, Preflight also reloads the
+  signing key when a switch has emptied the agent.
+
 - **clipse, a clipboard history TUI.** `clipse` opens the history in the
   terminal on any Wayland session. It records only while `clipse -listen`
   runs, which nothing starts yet. wl-clipboard-rs was already installed.
