@@ -35,6 +35,28 @@ let
     }}";
     sha256 = pin.hash;
   }) (import ../../pkgs/artcraft/sources.nix);
+
+  # ── Bitwarden in the Flatpak browsers ────────────────────────────────────
+  # The browser extension reaches the desktop client (for unlock with
+  # biometrics) through `desktop_proxy`, a native-messaging host the client
+  # copies into each browser's NativeMessagingHosts folder and the browser
+  # runs INSIDE its sandbox. Built by Nix, that binary loads its libraries
+  # from these two store paths, which a sandbox does not have: it failed with
+  # `execvp … No such file or directory` and the extension never connected.
+  # Exposing them read-only is enough (verified 2026-12-11: the proxy then
+  # connects and the client answers). The check below fails the build if
+  # the proxy ever needs another path.
+  bitwardenProxy = "${pkgs.bitwarden-desktop}/libexec/desktop_proxy";
+  bitwardenProxyLibs = [
+    pkgs.stdenv.cc.libc # glibc: the loader, libc, libm
+    pkgs.stdenv.cc.cc.lib # libgcc_s
+  ];
+  bitwardenBrowsers = [
+    "com.google.Chrome"
+    "com.microsoft.Edge"
+    "com.brave.Browser"
+    "com.opera.Opera"
+  ];
 in
 {
   options.steelbore.packages.flatpak = {
@@ -435,8 +457,8 @@ in
     # all Chromium apps that draw their own chrome, so claiming GNOME inside the
     # sandbox costs nothing. Each already carries `org.freedesktop.secrets=talk`
     # in its Flathub manifest, so no extra bus permission is needed.
-    services.flatpak.overrides.settings =
-      lib.recursiveUpdate
+    services.flatpak.overrides.settings = lib.mkMerge [
+      (lib.recursiveUpdate
         (lib.genAttrs
           [
             "com.google.Chrome"
@@ -478,6 +500,42 @@ in
                   "Session Bus Policy"."org.gnome.BrowserConnector.FlatpakIntegrator" = "talk";
                 })
             )
-        );
+        )
+      )
+      # ── Bitwarden desktop_proxy (see the let block) ─────────────────────
+      # Every browser gets the proxy's libraries. Brave and Opera also get
+      # the client's socket folder: Bitwarden serves a socket inside the
+      # Chrome, Chromium, Edge and Firefox Flatpaks only, so for these two
+      # users/mj/browser-integration.nix links the proxy's first socket
+      # path ($XDG_CACHE_HOME/com.bitwarden.desktop) to this folder.
+      (lib.recursiveUpdate
+        (lib.genAttrs bitwardenBrowsers (_: {
+          Context.filesystems = map (p: "${p}:ro") bitwardenProxyLibs;
+        }))
+        (
+          lib.genAttrs [ "com.brave.Browser" "com.opera.Opera" ] (_: {
+            Context.filesystems = map (p: "${p}:ro") bitwardenProxyLibs ++ [
+              "~/.cache/com.bitwarden.desktop"
+            ];
+          })
+        )
+      )
+    ];
+
+    # The proxy must load only from the paths exposed above.
+    system.checks = [
+      (pkgs.runCommand "bitwarden-proxy-sandbox-libs" { nativeBuildInputs = [ pkgs.patchelf ]; } ''
+        for p in $(patchelf --print-interpreter ${bitwardenProxy}) \
+                 $(patchelf --print-rpath ${bitwardenProxy} | tr : ' '); do
+          case "$p" in
+            ${lib.concatMapStringsSep "|" (l: "${l}/*") bitwardenProxyLibs}) ;;
+            *) echo "desktop_proxy loads from $p, which the Flatpak browsers cannot see;"
+               echo "add it to bitwardenProxyLibs in modules/packages/flatpak.nix"
+               exit 1 ;;
+          esac
+        done
+        touch $out
+      '')
+    ];
   };
 }
