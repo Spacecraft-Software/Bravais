@@ -22,6 +22,31 @@ doas/polkit policy does not retain authorization. Without terminal input,
 authentication uses `sudo -n -v`, `doas -n true` or
 `run0 --no-ask-password true`, failing promptly if authorization is needed.
 Preflight reports an authentication refusal with exit 4 before maintenance.
+
+**Build, then authorize the switch (`preflight` only, 2026-12-11).** The
+startup password covers the early privileged steps (garbage collection,
+journal vacuum), but the updates after them can outlast any credential cache:
+`--update-all` measured over an hour. So `preflight` no longer builds as root.
+`nixos-build` runs `nix build` of the system toplevel as the user, rooted at
+`~/.local/state/preflight-system` so a garbage collection cannot delete it;
+then `authorize` asks once (`sudo -v`, or the helper's privileged `true`, with
+the desktop notification, bell and title alert) and only then does
+`nixos-rebuild switch` run. That re-evaluates but builds nothing, so the
+privileged part takes minutes. When the prompt is refused or goes unanswered —
+or is needed with no terminal attached — nothing privileged runs: the switch is
+skipped, the run ends with exit 4 `AUTHORIZATION_NEEDED` (not
+`REBUILD_FAILED`), and `~/.local/state/preflight-resume.json` records the
+checkout's `HEAD`, the built system and what the run bumped. `preflight
+--resume` then behaves as `--no-sync --no-update` (no vendored, AI-tool or
+AppImage updates), switches, mirrors, and commits exactly those bumps that are
+still modified, under the usual deps-commit policy (constraint #53). It refuses
+with exit 3 `NOTHING_TO_RESUME` without the file and exit 5 `RESUME_STALE`
+when `HEAD` moved. A successful switch deletes the file. The same rule holds
+for every other privileged step: when the re-prompt is not answered, the
+command is not run (it used to run anyway, prompt a second time and fail).
+Before the deps commit, `preflight` reloads the signing key with `gitway-add`
+when `ssh-add -l` finds none: a switch that restarts `gitway-agent.service`
+empties the agent. The two deprecated shells keep the single root build.
 `--dry` builds run `nixos-rebuild dry-build` without escalation; read-only
 subcommands and help also skip authentication. Both deprecated rebuild scripts
 follow the same selection, startup timing and dry-build behavior. With doas or

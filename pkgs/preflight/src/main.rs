@@ -181,6 +181,10 @@ struct Cli {
     #[arg(long)]
     no_commit: bool,
 
+    /// Finish a run stopped at the switch's password prompt: switch the system it built and commit the bumps it recorded
+    #[arg(long, conflicts_with_all = ["dry", "branch", "update_all", "update_vendored", "skills_only", "update_appimages"])]
+    resume: bool,
+
     /// Skip garbage collection and journal vacuum
     #[arg(long)]
     no_gc: bool,
@@ -408,6 +412,7 @@ fn options(cli: &Cli) -> steps::Options<'_> {
         no_gc: cli.no_gc,
         trace: cli.trace,
         skills_only: cli.skills_only,
+        resume: cli.resume,
         no_flatpak: cli.no_flatpak,
         update_flatpaks: (cli.update_flatpaks || cli.update_all || cli.detach_flatpak)
             && !cli.no_flatpak,
@@ -422,7 +427,7 @@ fn options(cli: &Cli) -> steps::Options<'_> {
 }
 
 fn cmd_run(out: Out, cli: &Cli) -> i32 {
-    let (report, switched) = match steps::run(out, options(cli)) {
+    let (report, switch) = match steps::run(out, options(cli)) {
         Ok(done) => done,
         Err(refused) => {
             return out.fail(
@@ -435,18 +440,36 @@ fn cmd_run(out: Out, cli: &Cli) -> i32 {
     let human = String::new(); // the sequence narrates on stderr as it goes
     out.emit("preflight", &report, cli.dry, &human);
 
-    if switched {
-        Exit::Success as i32
-    } else {
-        out.fail(
-            &AppError::new(
+    match switch_failure(switch) {
+        None => Exit::Success as i32,
+        Some(err) => out.fail(&err),
+    }
+}
+
+/// The structured error a switch outcome maps to, `None` for success. A
+/// failed build is the switch's failure; a build that finished but was never
+/// authorized is `AUTHORIZATION_NEEDED`, finished by `preflight --resume`.
+fn switch_failure(switch: steps::Switch) -> Option<AppError> {
+    match switch {
+        steps::Switch::Done => None,
+        steps::Switch::Failed => Some(
+            AppError::new(
                 "REBUILD_FAILED",
                 Exit::Failure,
                 "nixos-rebuild did not complete",
                 "preflight",
             )
             .with_hint("preflight --trace   # re-run with --show-trace --verbose"),
-        )
+        ),
+        steps::Switch::NotAuthorized => Some(
+            AppError::new(
+                "AUTHORIZATION_NEEDED",
+                Exit::Permission,
+                "the build finished but the switch was not authorized",
+                "preflight",
+            )
+            .with_hint("preflight --resume"),
+        ),
     }
 }
 
@@ -637,6 +660,7 @@ fn cmd_schema(out: Out) -> i32 {
                     "--no-appimages": "skip AppImage work implied by --update-all",
                     "--update-ai-tools": "after the switch, run each installed out-of-band AI tool's own updater (`preflight describe` lists them); skipped if not installed or Nix-managed, listed only under --dry, killed after 1800 s; conflicts with --skills-only; alias --upgrade-ai-tools",
                     "--no-commit": "leave the bumps uncommitted; by default, after a successful switch on origin's default branch, the paths this run bumped (flake.lock, the vendored pins, and .github/skills/ re-synced by pkgs/sync-skills.nu when construct moved) are committed with a plain `git commit` (the user's signing config) on a new local chore/deps-bump-<date> branch, never pushed, and the checkout switches back; on another branch, under --dry or after a failed switch they are left uncommitted",
+                    "--resume": "finish a run stopped at the switch's password prompt: switch the already-built system and commit the bumps the stopped run recorded; behaves as --no-sync --no-update, keeping GC/journal unless --no-gc, and skips the out-of-band AI-tool and AppImage updates; conflicts with --dry, --branch, --update-all, --update-vendored, --skills-only and --update-appimages",
                     "--no-gc": "skip garbage collection and journal vacuum",
                     "--trace": "pass --show-trace --verbose to nixos-rebuild",
                     "--skills-only": "bump construct only; skip GC, mirror, mcpctl probe",
@@ -668,9 +692,9 @@ fn cmd_schema(out: Out) -> i32 {
             "0": "success",
             "1": "general failure (the switch did not complete; or the git sync could not run: FETCH_FAILED, SWITCH_FAILED, NOT_A_CHECKOUT)",
             "2": "usage error",
-            "3": "resource not found (no watched mount exists; NO_SUCH_BRANCH for --branch; NO_PRIVILEGE_TOOL when no selected helper is installed)",
-            "4": "permission denied (AUTHENTICATION_FAILED at startup)",
-            "5": "conflict: the git sync refused to move the checkout (DIRTY_TREE, BRANCH_IN_WORKTREE, NO_UPSTREAM, LOCK_CONFLICT, NOT_FAST_FORWARD); nothing was built"
+            "3": "resource not found (no watched mount exists; NO_SUCH_BRANCH for --branch; NO_PRIVILEGE_TOOL when no selected helper is installed; NOTHING_TO_RESUME when --resume has no stopped run)",
+            "4": "permission denied (AUTHENTICATION_FAILED at startup; AUTHORIZATION_NEEDED when the build finished but the switch was not authorized)",
+            "5": "conflict: the git sync refused to move the checkout (DIRTY_TREE, BRANCH_IN_WORKTREE, NO_UPSTREAM, LOCK_CONFLICT, NOT_FAST_FORWARD; RESUME_STALE when --resume finds the checkout moved); nothing was built"
         },
         "safe_categories": disk::SAFE_CATEGORIES,
         "privilege_authentication": {
@@ -912,6 +936,29 @@ mod tests {
         assert!(
             Cli::try_parse_from(["preflight", "--no-commit"]).is_ok_and(|c| options(&c).no_commit)
         );
+    }
+
+    #[test]
+    fn resume_parses_and_rejects_what_it_cannot_combine() {
+        assert!(Cli::try_parse_from(["preflight", "--resume"]).is_ok_and(|c| options(&c).resume));
+        assert!(Cli::try_parse_from(["preflight", "--resume", "--dry"]).is_err());
+        assert!(Cli::try_parse_from(["preflight", "--resume", "--branch", "x"]).is_err());
+        assert!(Cli::try_parse_from(["preflight", "--resume", "--update-vendored"]).is_err());
+        assert!(Cli::try_parse_from(["preflight", "--resume", "--update-appimages"]).is_err());
+        assert!(Cli::try_parse_from(["preflight", "--resume", "--skills-only"]).is_err());
+        assert!(Cli::try_parse_from(["preflight", "--resume", "--update-all"]).is_err());
+    }
+
+    #[test]
+    fn switch_outcome_maps_to_the_documented_exit_codes() {
+        assert!(switch_failure(steps::Switch::Done).is_none());
+        let failed = switch_failure(steps::Switch::Failed).unwrap();
+        assert_eq!(failed.code, "REBUILD_FAILED");
+        assert_eq!(failed.exit_code, Exit::Failure as i32);
+        let not_authorized = switch_failure(steps::Switch::NotAuthorized).unwrap();
+        assert_eq!(not_authorized.code, "AUTHORIZATION_NEEDED");
+        assert_eq!(not_authorized.exit_code, Exit::Permission as i32);
+        assert_eq!(not_authorized.hint.as_deref(), Some("preflight --resume"));
     }
 
     #[test]

@@ -295,6 +295,12 @@ pub(crate) fn planned_tasks(opts: Options<'_>) -> Vec<TaskEntry> {
         }
     }
     names.push("build-scratch");
+    if !opts.dry {
+        // Non-dry runs build the closure unprivileged, authorize the switch,
+        // then switch: three steps where a dry run has one.
+        names.push("nixos-build");
+        names.push("authorize");
+    }
     names.push("nixos-rebuild");
     if !opts.dry && !opts.skills_only {
         names.push("mirror-etc-nixos");
@@ -766,16 +772,32 @@ pub fn run_guarded(
     // ensure any terminal prompt has direct access to `/dev/tty`.
     if let Some((step, detail)) = auth_label {
         if step == "sudo" {
-            if !sudo_cached() && std::io::stdin().is_terminal() {
-                let auth_ok = suspend_for(|| {
-                    let _watch = crate::notify::AuthWatch::start(step, detail, notify_enabled);
-                    Command::new("sudo")
-                        .arg("-v")
-                        .status()
-                        .is_ok_and(|s| s.success())
-                });
-                if !auth_ok {
-                    // Fall through to let the command itself fail with its own status.
+            if !sudo_cached() {
+                if std::io::stdin().is_terminal() {
+                    let auth_ok = suspend_for(|| {
+                        let _watch =
+                            crate::notify::AuthWatch::start(step, detail, notify_enabled);
+                        Command::new("sudo")
+                            .arg("-v")
+                            .status()
+                            .is_ok_and(|s| s.success())
+                    });
+                    if !auth_ok {
+                        // Never fall through to the command: it would prompt
+                        // a second time and, unanswered, fail the switch even
+                        // though nothing was wrong with the tree.
+                        return Err(std::io::Error::new(
+                            std::io::ErrorKind::PermissionDenied,
+                            "no answer to the password prompt",
+                        ));
+                    }
+                } else {
+                    // A `sudo` that is not cached and cannot prompt would
+                    // block on an invisible prompt; refuse instead of hanging.
+                    return Err(std::io::Error::new(
+                        std::io::ErrorKind::PermissionDenied,
+                        "sudo needs a password and no terminal is attached",
+                    ));
                 }
             }
         } else {
