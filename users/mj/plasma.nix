@@ -777,6 +777,48 @@ in
     fi
   '';
 
+  # KVitals draws the eww bars' monitor glyphs (lib/bar-glyphs.nix): the
+  # Nerd Font cpu, ram, download and upload icons, as SVGs drawn from the
+  # same font (pkgs/steelbore-bar-icons), copied over the KVitals icons they
+  # stand in for. The order already matches the eww bars (cpu, ram, down, up:
+  # `pinnedMetrics` above).
+  #
+  # The download and upload icons are fixed in KVitals' metric definitions,
+  # not settings, so the files themselves are replaced; that changes the CPU
+  # and Memory rows of its popup too, as it should. KVitals also puts a
+  # generic network icon in front of the merged down/up pair, which the eww
+  # bars do not have and no setting removes, so one line of its
+  # ViewHelpers.js leaves the network group without that icon. Both are
+  # re-applied on every activation: KVitals is installed from the KDE store,
+  # not by Nix, and an update from there puts its own icons back until the
+  # next rebuild. A KVitals whose line has changed is left alone, with a
+  # warning. plasmashell picks the change up at its next start.
+  home.activation.plasmaKvitalsGlyphs =
+    let
+      icons = "${(import ../../pkgs { inherit pkgs; }).steelbore-bar-icons}/share/steelbore/bar-icons";
+      glyphs = import ../../lib/bar-glyphs.nix;
+      names = lib.concatMapStringsSep " " (g: g.kvitals) (lib.attrValues glyphs);
+      stock = "var itemIcon = metric.groupIcon || metric.icon;";
+      patched = ''var itemIcon = metric.group === "net" ? "" : (metric.groupIcon || metric.icon); // steelbore: no network icon before the down/up pair, as on the eww bars'';
+    in
+    lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+      kv="${config.xdg.dataHome}/plasma/plasmoids/org.kde.plasma.kvitals/contents"
+      if [ -d "$kv/icons" ]; then
+        for stbIcon in ${names}; do
+          if ! ${pkgs.diffutils}/bin/cmp -s "${icons}/$stbIcon.svg" "$kv/icons/$stbIcon.svg"; then
+            $DRY_RUN_CMD install -m 644 "${icons}/$stbIcon.svg" "$kv/icons/$stbIcon.svg"
+          fi
+        done
+        js="$kv/ui/models/ViewHelpers.js"
+        if ${lib.getExe pkgs.gnugrep} -qF ${lib.escapeShellArg stock} "$js"; then
+          $DRY_RUN_CMD ${lib.getExe pkgs.gnused} -i \
+            ${lib.escapeShellArg "s#${stock}#${patched}#"} "$js"
+        elif ! ${lib.getExe pkgs.gnugrep} -qF 'steelbore: no network icon' "$js"; then
+          echo "plasmaKvitalsGlyphs: KVitals' ViewHelpers.js changed; the network icon stays" >&2
+        fi
+      fi
+    '';
+
   # ═══════════════════════════════════════════════════════════════════════════
   # Power button — last on the bar, as on every other session
   # ═══════════════════════════════════════════════════════════════════════════

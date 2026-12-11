@@ -237,6 +237,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Plasma's cpu, ram and network monitors use the eww bars' icons.**
+  KVitals now shows the same chip, memory-stick and download/upload icons
+  as the Niri, Margo and LeftWM bars, in the same order, and drops the
+  extra network icon it put before the download and upload rates. The
+  glyphs are defined once and shared by all the bars. KVitals is installed
+  from the KDE store, so an update from there brings its own icons back
+  until the next rebuild.
+
 - **Focus follows the pointer on Plasma and COSMIC too.** A window takes
   focus as soon as the pointer enters it, without being raised, and keeps
   it while the pointer is over the desktop, as GNOME, Margo and LeftWM
