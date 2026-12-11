@@ -491,6 +491,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Windows no longer open maximized on Plasma and GNOME.** Browsers and
+  Electron apps remember being maximized and ask for it again on every new
+  window; under Plasma's tiling that window covered the screen instead of
+  taking its place in the layout. A small KWin script now restores a window
+  that maximizes itself in its first three seconds, as Niri and COSMIC
+  already did; maximizing it yourself later still works. GNOME's
+  `auto-maximize`, which maximizes any window that opens nearly
+  screen-sized, is off.
+
 - **The Steelbore emblem shows on a light Plasma panel.** The emblem on
   the app-menu button was drawn in the theme's pale text colour, so it all
   but disappeared when Plasma was switched to a light colour scheme. It now
