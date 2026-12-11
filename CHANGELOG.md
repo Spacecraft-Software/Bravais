@@ -237,6 +237,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **A rebuild survives a flaky download.** Preflight's system build keeps
+  going past a failure, and when the only failures are downloads it retries
+  them, up to three times. Garbage collection now runs after a successful
+  switch, not before the build, and the sources the system was built from
+  (about 1 GB) are kept, so nothing already downloaded is fetched again. A
+  pinned-download update whose test build fails is undone instead of being
+  left to fail the rebuild.
+
 - **The "STEELBORE OS" banner is set in Black Ops One on every bar.** The
   stencil typeface now draws the banner on Plasma, GNOME, COSMIC and the
   Niri, Margo and LeftWM bars; every other font is unchanged. On Plasma the

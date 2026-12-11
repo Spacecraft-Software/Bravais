@@ -283,10 +283,6 @@ pub(crate) fn planned_tasks(opts: Options<'_>) -> Vec<TaskEntry> {
     if !opts.no_update && !opts.skills_only {
         names.push("antigravity");
     }
-    names.push("garbage-collect");
-    if !opts.no_gc && !opts.dry && !opts.skills_only {
-        names.push("journal-vacuum");
-    }
     if opts.update_vendored {
         names.push("update-vendored");
         if !opts.dry {
@@ -302,6 +298,16 @@ pub(crate) fn planned_tasks(opts: Options<'_>) -> Vec<TaskEntry> {
         names.push("authorize");
     }
     names.push("nixos-rebuild");
+    if !opts.dry && !opts.skills_only {
+        // After the switch: the sources are kept first, then garbage is
+        // collected (before the build instead when /nix is low; the task is
+        // the same either way).
+        names.push("keep-sources");
+    }
+    names.push("garbage-collect");
+    if !opts.no_gc && !opts.dry && !opts.skills_only {
+        names.push("journal-vacuum");
+    }
     if !opts.dry && !opts.skills_only {
         names.push("mirror-etc-nixos");
         names.push("mcpctl");
