@@ -19,6 +19,7 @@ let
   wallpaperBin = if pkgs ? awww then "awww" else "swww";
   # The drop-down terminal's class and height (lib/dropdown-terminal.nix).
   dropdown = import ../../lib/dropdown-terminal.nix;
+  clip = import ../../lib/clipboard-history.nix;
   wallpaper = import ../../lib/wallpaper.nix;
   dropdownHeight = toString (dropdown.heightPercent / 100.0);
 in
@@ -161,6 +162,12 @@ in
           open-maximized-to-edges false
       }
 
+      // Ringboard's history window floats over the layout.
+      window-rule {
+          match app-id="^${clip.appId}$"
+          open-floating true
+      }
+
       // The drop-down terminal: floating, the full width and top part of
       // the screen, held to the top edge (lib/dropdown-terminal.nix).
       // steelbore-dropdown (Mod+Grave) hides and shows it.
@@ -180,6 +187,9 @@ in
       spawn-at-startup "sh" "-c" "sleep 1 && ${wallpaperPkg}/bin/${wallpaperBin} img ${config.home.homeDirectory}/${wallpaper.file} || ${wallpaperPkg}/bin/${wallpaperBin} clear ${steelborePalette.convert.bareHex steelborePalette.background}"
       spawn-at-startup "eww" "open" "bar"
       spawn-at-startup "dunst"
+      // Clipboard history (lib/clipboard-history.nix): the watcher feeds the
+      // Ringboard server; Mod+Ctrl+V opens the history.
+      spawn-at-startup "${clip.waylandWatcher}"
       // OSD daemon for the dedicated brightness/volume keys (binds below).
       // Auto-reads ~/.config/swayosd/{config.toml,style.css}.
       spawn-at-startup "swayosd-server"
@@ -267,6 +277,7 @@ in
           // applet). The XF86Audio* keys above only adjust volume/mute via
           // swayosd — these switch the output device and per-app routing.
           Mod+Ctrl+A hotkey-overlay-title="Audio Mixer (TUI): wiremix" { spawn "wezterm" "start" "--" "wiremix"; }
+          Mod+Ctrl+V hotkey-overlay-title="Clipboard History: Ringboard" { spawn "${clip.waylandGui}" "toggle"; }
           Mod+Shift+A hotkey-overlay-title="Audio Mixer (GUI): pavucontrol" { spawn "pavucontrol"; }
 
           // Window management

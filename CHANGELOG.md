@@ -11,6 +11,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Clipboard history on Niri, Margo and LeftWM: Ringboard.** Super+Ctrl+V
+  opens a searchable history of everything copied, floating over the
+  windows, as it opens Clipboard Indicator on GNOME and Klipper on Plasma;
+  `ringboard-tui` shows the same history in a terminal. The history is kept
+  across sessions and reboots, and only these three sessions record into
+  it: GNOME, Plasma and COSMIC keep their own clipboard managers.
+
 - **`preflight --resume`, and a rebuild that waits for you only at the
   end.** Preflight now builds the system as you, then asks for the
   password once more right before the switch, which takes minutes. A

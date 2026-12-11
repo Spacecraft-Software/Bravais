@@ -167,6 +167,7 @@ This document tracks the implementation status of the Bravais NixOS distribution
 - [✓] Define `steelbore.desktops.niri` option
 - [✓] Enable Niri compositor
 - [✓] Install companion packages (xwayland-satellite, eww, anyrun, dunst, gtklock, swayidle, wl-clipboard, grim, slurp, swayosd, etc. — list in `modules/desktops/niri.nix`)
+- [✓] Clipboard history: Ringboard on Niri, Margo and LeftWM (server as a user unit, watcher started by each session, Super+Ctrl+V opens the floating history; `modules/desktops/clipboard-history.nix`)
 - [✓] Write Niri config with Steelbore palette (single source: `~/.config/niri/config.kdl` via `users/mj/home.nix`; niri prefers the user config over `/etc/niri`)
 - [✓] eww bar (`users/mj/eww.nix`, shared with LeftWM) — replaced Ironbar; dunst replaced wired
 - [✓] Configure keybindings (Vim-style + CUA arrows); `Mod+Return` → WezTerm (default terminal)
