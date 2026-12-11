@@ -45,17 +45,21 @@ let
   # writes it: `Some(([` on the first line, one quoted id per line, `], [`
   # between the left and right wings and `]))` (or `], []))`) to close. This
   # awk rewrites one such file. On the top panel ("panel") it moves the
-  # minimon system monitor to the head of the right wing, and the Connected
-  # applet and the keyboard layout (InputSources) to just after the tray
-  # (StatusArea), in that order; on the dock ("dock") it drops minimon and
-  # Connected
-  # both, since the panel already shows them. Every other applet keeps its
-  # place, and a file of any other shape is printed unchanged.
+  # minimon system monitor to the head of the right wing, and the clipboard
+  # history applet, the Connected applet and the keyboard layout
+  # (InputSources) to just after the tray (StatusArea), in that order. The
+  # clipboard applet is added there when the panel lacks it and has a tray:
+  # GNOME's Clipboard Indicator and Plasma's Klipper sit beside the tray too.
+  # On the dock ("dock") it drops minimon and Connected, since the panel
+  # already shows them, and the clipboard applet only when the panel has it
+  # (`panelClip`), so a dock's only copy is never lost. Every other applet keeps its place,
+  # and a file of any other shape is printed unchanged.
   wingsAwk = pkgs.writeText "steelbore-cosmic-wings.awk" ''
     BEGIN { mon = "\"io.github.cosmic_utils.minimon-applet\""
             con = "\"io.github.nwxnw.cosmic-ext-connected\""
             tray = "\"com.system76.CosmicAppletStatusArea\""
-            kbd = "\"com.system76.CosmicAppletInputSources\"" }
+            kbd = "\"com.system76.CosmicAppletInputSources\""
+            clip = "\"io.github.cosmic_utils.cosmic-ext-applet-clipboard-manager\"" }
     { raw[NR] = $0 }
     NR == 1 { ok = ($0 == "Some(([") ; side = "L"; next }
     /^    "[^"]+",$/ { id = $0; sub(/^    /, "", id); sub(/,$/, "", id)
@@ -74,15 +78,21 @@ let
       # Without a tray in the right wing the layout applet stays where it is.
       moveKbd = (mode == "panel" && hasKbd && hasTray)
       print "Some((["
-      for (i = 1; i <= nl; i++) if (L[i] != mon && L[i] != con) print "    " L[i] ","
+      # Without a tray the clipboard applet stays where it is, or absent.
+      moveClip = ((mode == "panel" && hasTray) || (mode == "dock" && panelClip == 1))
+      for (i = 1; i <= nl; i++) {
+        if (L[i] == mon || L[i] == con || (L[i] == clip && moveClip)) continue
+        print "    " L[i] ","
+      }
       n = 0
       if (mode == "panel" && hasMon) out[++n] = mon
       placed = 0
       for (i = 1; i <= nr; i++) {
-        if (R[i] == mon || R[i] == con) continue
+        if (R[i] == mon || R[i] == con || (R[i] == clip && moveClip)) continue
         if (R[i] == kbd && moveKbd) continue
         out[++n] = R[i]
         if (mode == "panel" && R[i] == tray) {
+          out[++n] = clip
           if (hasCon) { out[++n] = con; placed = 1 }
           if (moveKbd) out[++n] = kbd
         }
@@ -104,11 +114,18 @@ let
     ];
     before = [ ];
     data = ''
+      # The panel goes first: whether its rewrite holds the clipboard applet
+      # decides whether the dock may drop its own.
+      stbPanelClip=0
       for stbWings in panel:Panel dock:Dock; do
         stbMode=''${stbWings%%:*}
         stbFile="${cosmicConfig}/com.system76.CosmicPanel.''${stbWings#*:}/v1/plugins_wings"
         [ -f "$stbFile" ] || continue
-        stbNew=$(${lib.getExe pkgs.gawk} -v mode="$stbMode" -f ${wingsAwk} "$stbFile")
+        stbNew=$(${lib.getExe pkgs.gawk} -v mode="$stbMode" -v panelClip="$stbPanelClip" -f ${wingsAwk} "$stbFile")
+        if [ "$stbMode" = panel ] && printf '%s\n' "$stbNew" \
+          | ${lib.getExe pkgs.gnugrep} -qF '"io.github.cosmic_utils.cosmic-ext-applet-clipboard-manager"'; then
+          stbPanelClip=1
+        fi
         if [ "$stbNew" != "$(${pkgs.coreutils}/bin/cat "$stbFile")" ]; then
           $DRY_RUN_CMD ${pkgs.coreutils}/bin/printf '%s\n' "$stbNew" > "$stbFile"
         fi
@@ -290,6 +307,29 @@ in
     home-manager.users.${primaryUser} = {
       home.activation.cosmicPanelBanner = panelBannerActivation;
       home.activation.cosmicPanelLayout = panelLayoutActivation;
+      # Focus follows the pointer, as on GNOME (`sloppy`), Plasma, Margo and
+      # LeftWM: a window takes focus as soon as the pointer enters it, with no
+      # delay (cosmic-comp waits 250 ms by default; Plasma's is 0 too). A tiled
+      # window is not raised; cosmic-comp 1.11 does bring a floating one to
+      # the front. cosmic-comp watches its config and applies it at once.
+      # Plain files, rewritten only when they differ, so the settings in
+      # COSMIC Settings still work until the next activation (as is_dark
+      # below); `install`, so a dry run writes nothing.
+      home.activation.cosmicFocusFollowsCursor = {
+        after = [ "writeBoundary" ];
+        before = [ ];
+        data = ''
+          stbComp="${cosmicConfig}/com.system76.CosmicComp/v1"
+          if [ "$(${pkgs.coreutils}/bin/cat "$stbComp/focus_follows_cursor" 2>/dev/null)" != true ]; then
+            $DRY_RUN_CMD ${pkgs.coreutils}/bin/install -D -m 644 \
+              ${pkgs.writeText "cosmic-focus-follows-cursor" "true"} "$stbComp/focus_follows_cursor"
+          fi
+          if [ "$(${pkgs.coreutils}/bin/cat "$stbComp/focus_follows_cursor_delay" 2>/dev/null)" != 0 ]; then
+            $DRY_RUN_CMD ${pkgs.coreutils}/bin/install -D -m 644 \
+              ${pkgs.writeText "cosmic-focus-follows-cursor-delay" "0"} "$stbComp/focus_follows_cursor_delay"
+          fi
+        '';
+      };
       home.activation.cosmicTheme = {
         # Spelled as a DAG entry: a NixOS module has no lib.hm.
         after = [ "linkGeneration" ];

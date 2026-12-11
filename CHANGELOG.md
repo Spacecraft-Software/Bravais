@@ -20,6 +20,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   bumps the stopped run made. Before committing, Preflight also reloads the
   signing key when a switch has emptied the agent.
 
+- **clipse, a clipboard history TUI.** `clipse` opens the history in the
+  terminal on any Wayland session. It records only while `clipse -listen`
+  runs, which nothing starts yet. wl-clipboard-rs was already installed.
+
 - **The eww bars' clock opens Calinator, and the network rate opens
   rustnet.** On Niri, Margo and LeftWM, clicking the date and time opens
   Calinator, a terminal calendar that syncs with Google, Outlook, iCloud
@@ -225,6 +229,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The seven files that still failed it are formatted.
 
 ### Changed
+
+- **Focus follows the pointer on Plasma and COSMIC too.** A window takes
+  focus as soon as the pointer enters it, without being raised, and keeps
+  it while the pointer is over the desktop, as GNOME, Margo and LeftWM
+  already did. A click still raises the window. On COSMIC a floating
+  window also comes to the front when it takes focus.
+
+- **COSMIC's clipboard history sits beside the tray.** The clipboard
+  manager applet moves from the left of the top panel to just after the
+  tray, where GNOME's Clipboard Indicator and Plasma's Klipper are, and it
+  is added there if the panel has a tray but no clipboard applet.
 
 - **Dependencies bumped (2026-12-10).** Flake inputs: both nixpkgs
   channels, both Home Manager channels, `construct` (with the
@@ -449,6 +464,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   then signed you out on the other desktops. The login keyring now serves
   every session, KWallet keeps serving KDE's own apps, and anything you
   signed into on Plasma needs one more sign-in.
+
+- **Plasma's drop-down terminal drops down again.** Super+` opened it as
+  an ordinary tiled window, half the screen wide: the Krohnkite tiling
+  script stopped reading the setting that kept its hands off it. It now
+  uses Krohnkite's current one, so the terminal again covers the top half
+  of the screen, above other windows.
 
 - **Super+` works again on COSMIC and Plasma after a Niri session.**
   Niri leaves `NIRI_SOCKET` in the systemd user environment after it

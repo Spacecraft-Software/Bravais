@@ -66,7 +66,7 @@ so each session supplies one:
 | Margo | Its named scratchpad (`users/mj/margo.nix`); Super+Ctrl+Return toggles it too. `pkgs/margo/dropdown-scratchpad.patch` keeps it at the top edge, which margo 4.1.0 re-centred on every show |
 | GNOME | The Quake Terminal extension (`users/mj/gnome.nix`), above other windows and kept out of PaperWM's strip. GNOME's switch-windows-of-an-app keeps only Alt+`. The extension declares GNOME 45–51 |
 | Niri | `steelbore-dropdown` (`modules/desktops/dropdown-terminal.nix`) over `niri msg`. A window rule floats it at the top. Niri cannot hide a window, so the script parks it on the empty workspace at the bottom of its output; Super+1…9 are unaffected |
-| Plasma | `steelbore-dropdown` over kdotool: on top, borderless, off the task bar, on the current desktop. Krohnkite floats it |
+| Plasma | `steelbore-dropdown` over kdotool: on top, borderless, off the task bar, on the current desktop. Krohnkite ignores it (`ignoreClass`) |
 | COSMIC | `steelbore-dropdown` over `steelbore-cosmic-dropdown` (`pkgs/steelbore-cosmic-unmax`), a `zcosmic_toplevel_manager_v1` client: it minimizes the window to hide it, and to show it unminimizes it, pins it to every workspace (which floats it) and focuses it. The protocol cannot move or resize a window, so it opens where COSMIC puts a floating window, at WezTerm's own size; the key is in the custom-shortcut RON (`users/mj/desktop-theme.nix`) |
 
 Pressed while the drop-down has focus, the key hides it; otherwise the key
@@ -96,7 +96,7 @@ doesn't move anything you look for:
 | Niri, Margo | eww | `users/mj/eww.nix`; workspaces from `steelbore-bar-workspaces` (`modules/desktops/shared.nix`) |
 | Plasma | Panel | `users/mj/plasma.nix`: Breeze style drawn from the colour scheme, re-applied at login if COSMIC replaced it; spacers either side of the clock; KVitals pinned to cpu, ram and net down/up |
 | GNOME | Top bar | `users/mj/gnome.nix`: Panel Date Format for the clock; Resource Monitor with cpu, ram and network; the bar painted from the palette (canvas, foreground, accent line) by the banner extension's stylesheet (`pkgs/steelbore-gnome-banner`) |
-| COSMIC | Panel | `modules/desktops/cosmic.nix`: clock `format_strftime`; minimon first on the right, then the tray, Connected and the layout; minimon shows cpu, ram and network; neither applet repeated on the dock |
+| COSMIC | Panel | `modules/desktops/cosmic.nix`: clock `format_strftime`; minimon first on the right, then the tray, the clipboard history applet (beside the tray, where GNOME's Clipboard Indicator and Plasma's Klipper sit; added only to a panel with a tray), Connected and the layout; minimon shows cpu, ram and network; none of the three repeated on the dock (the dock keeps its clipboard applet if the panel has none) |
 
 Two things don't follow the layout:
 - **Plasma's hour has no leading zero before 10:00** (`3:16:05`). The clock takes the hour from the locale's short time format, and `en_US` gives `h:mm`. Constraint #31 explains why the locale stays.

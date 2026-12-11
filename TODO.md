@@ -123,6 +123,8 @@ This document tracks the implementation status of the Bravais NixOS distribution
 - [✓] Caffeine on `Super+Shift+C` — `steelbore-caffeine` holds a ScreenSaver inhibit via `kde-inhibit`; independent of the applet below
 - [✓] Caffeine applet (`cosmic-ext-applet-caffeine`, nixpkgs) — `steelbore-caffeine` cannot reach cosmic-idle, which honours only `org.freedesktop.ScreenSaver` inhibits; the applet takes exactly that. Added to the panel by hand (Settings → Desktop → Panel)
 - [✓] Identity banner applet (`pkgs/steelbore-cosmic-banner`, Rust/libcosmic) — logo + `STEELBORE OS :: BRAVAIS`, put first in the top panel's left wing on activation
+- [✓] Clipboard history applet beside the tray on the top panel (moved, or added, on activation), where GNOME's Clipboard Indicator and Plasma's Klipper sit
+- [✓] Focus follows the pointer (`focus_follows_cursor`, written on activation), as on GNOME, Plasma, Margo and LeftWM
 - [✓] Theme from the palette (`pkgs/steelbore-cosmic-theme`, Rust/libcosmic) — builds `CosmicTheme.Dark`/`.Light` from the Builder on every activation, so `theme set` recolours COSMIC
 - [✓] Gantry screensaver at 4 min idle — `steelbore-idle-saver` through cosmic-comp's `ext-idle-notify-v1`
 
@@ -140,6 +142,7 @@ This document tracks the implementation status of the Bravais NixOS distribution
 - [✓] Register Plasma Browser Integration hosts for Brave, Edge, Opera (Flatpak relay + `talk` permission) and BrowserOS (`users/mj/browser-integration.nix`); Tor Browser deliberately excluded
 - [ ] Verify the extension connects in Brave, Edge, Opera and BrowserOS
 - [✓] Enable KWallet and Krohnkite tiling
+- [✓] Focus follows the pointer (`FocusFollowsMouse`, no auto-raise, no delay, in `kwinrc`), as on GNOME, COSMIC, Margo and LeftWM
 - [✓] Enable GPG agent with pinentry-qt
 - [✓] Exclude bloatware (oxygen, elisa, khelpcenter)
 - [✓] Gantry screensaver at 4 min idle (Wayland) — `steelbore-idle-saver` through KWin's `ext-idle-notify-v1`; Plasma X11 has no idle source for it
@@ -314,7 +317,7 @@ This document tracks the implementation status of the Bravais NixOS distribution
 - [✓] Install GUI tools (sniffnet, mullvad-vpn, rqbit)
 - [✓] rqbit desktop app, built from source from the `rqbit` flake input (`pkgs/rqbit-desktop`)
 - [✓] Install download managers (aria2, uget)
-- [✓] Install clipboard tools (wl-clipboard, wl-clipboard-rs)
+- [✓] Install clipboard tools (wl-clipboard, wl-clipboard-rs, clipse)
 - [✓] Install DNS & services (dnsmasq, atftp, adguardhome)
 - [✓] Install AdGuard CLI (the ad blocker as a local filtering proxy — a third AdGuard product) and AdGuard UI, its GTK 4 front end. Neither is in nixpkgs; both come from flake inputs, so no hash is kept in Nix. AdGuard CLI is closed source and its input is the static release tarball (`pkgs/adguard-cli/`, version read from the input URL in `flake.lock`); AdGuard UI is built from source from a release tag (`pkgs/adguard-ui/`), its wrapper pointing `ADGUARD_CLI` at the packaged CLI.
 - [✓] Install AdGuard VPN CLI — a different product from `adguardhome` (DNS blocker) and absent from nixpkgs on both channels, so the official release tarball is vendored (`pkgs/adguardvpn-cli/`). Upstream ships a **fully static** ELF, so unlike the other vendored binaries it needs no `autoPatchelfHook` and no `buildInputs` — just `install -Dm755` plus the bash completion. Unfree (AdGuard EULA). TUN mode wants `/dev/net/tun` + `/etc/resolv.conf`, which collides with the systemd-resolved DoT/DNSSEC setup in `modules/core/dns.nix`; SOCKS mode is unprivileged and leaves resolved alone. Bump via `nu pkgs/update-vendored.nu adguardvpn-cli` (upstream tags are `vX.Y.Z-release`, so the updater strips the suffix).
