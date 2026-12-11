@@ -503,7 +503,7 @@ fi
 # claude-desktop, chrome-remote-desktop, ollama, obscura and BrowserOS pin
 # upstream binaries that `nix flake update` cannot bump.
 if [ ! -e "$STAMP" ] || [ -n "$(find "$STAMP" -mtime +30 2>/dev/null)" ]; then
-    warn "vendored binaries unchecked for 30+ days — run: nu pkgs/update-vendored.nu --check"
+    warn "vendored binaries unchecked for 30+ days — run: nix run .#update-vendored -- --check"
     mkdir -p "$(dirname "$STAMP")"; : > "$STAMP"
 fi
 

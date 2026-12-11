@@ -56,6 +56,7 @@ in
   steelbore-cosmic-unmax = pkgs.callPackage ./steelbore-cosmic-unmax/package.nix { };
   steelbore-idle-saver = pkgs.callPackage ./steelbore-idle-saver/package.nix { };
   black-ops-one = pkgs.callPackage ./black-ops-one/package.nix { };
+  update-vendored = pkgs.callPackage ./update-vendored/package.nix { };
   steelbore-plasma-banner = pkgs.callPackage ./steelbore-plasma-banner/package.nix { };
   steelbore-bar-icons = pkgs.callPackage ./steelbore-bar-icons/package.nix { };
   steelbore-ksplash = pkgs.callPackage ./steelbore-ksplash/package.nix { brandingSrc = branding; };

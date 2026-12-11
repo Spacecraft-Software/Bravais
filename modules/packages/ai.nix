@@ -109,13 +109,13 @@ in
       # "SpaceXAI <hi@cursor.com>", Homepage: cursor.com). Not in nixpkgs on
       # either channel — the only `grok` attribute is the unrelated `grok-cli`.
       # Unfree; same allowUnfree gate as claude-desktop.
-      # NOTE: deliberately OUTSIDE update-vendored.nu — its URL carries an
+      # NOTE: deliberately OUTSIDE update-vendored — its URL carries an
       # opaque build hash and upstream publishes no release feed, so a bump is
       # manual. See the header of pkgs/grok-bot/package.nix.
       ++ [ (withKeyringFlag (import ../../pkgs { inherit pkgs; }).grok-bot) ]
       # CodeRabbit CLI — local AI code review before a PR, the gate after the
       # GLM review in docs/ai-delegation.md. Pinned release archive instead of
-      # upstream's curl installer; bumped by update-vendored.nu. Unfree.
+      # upstream's curl installer; bumped by update-vendored. Unfree.
       ++ [ (import ../../pkgs { inherit pkgs; }).coderabbit-cli ]
       # Obscura — headless browser for AI agents: fetch, run JS on a real V8
       # isolate, screenshot, scrape, and serve CDP — no Chromium, no Node.
@@ -133,7 +133,7 @@ in
     # be refetched. Without this root the weekly GC deletes the source, the
     # next nixpkgs bump forces a rebuild, the refetch gets the new upload and
     # the switch dies on a hash mismatch. Rooted, a rebuild reuses the store
-    # copy and only `update-vendored.nu codex-desktop` moves the pin.
+    # copy and only `update-vendored codex-desktop` moves the pin.
     system.extraDependencies = [ codexDesktop.src ];
   };
 }

@@ -19,7 +19,7 @@
 #              download at run time (language servers, debuggers) find a
 #              normal /usr/lib.
 #
-# Vendored pin: `nu pkgs/update-vendored.nu grok-build` rewrites `version`,
+# Vendored pin: `nix run .#update-vendored -- grok-build` rewrites `version`,
 # `commit` and `hash` from Cursor's download API. Never bump it by hand.
 {
   lib,

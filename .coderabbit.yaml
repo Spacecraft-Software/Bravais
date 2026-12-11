@@ -39,7 +39,7 @@ reviews:
     - path: "pkgs/**/package.nix"
       instructions: |
         Vendored binaries pin version + hash and are bumped only by
-        pkgs/update-vendored.nu; flag hand-edited pins and versions restated in
+        pkgs/update-vendored; flag hand-edited pins and versions restated in
         prose. Prefer globs over hardcoded filenames in installPhase.
     - path: "pkgs/preflight/**"
       instructions: |

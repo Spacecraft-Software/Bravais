@@ -96,7 +96,9 @@ pub fn frontier(missing: &[(String, Vec<String>)]) -> Vec<String> {
 pub fn short_name(drv: &str) -> String {
     let base = drv.rsplit('/').next().unwrap_or(drv);
     let base = base.strip_suffix(".drv").unwrap_or(base);
-    base.split_once('-').map_or(base, |(_, name)| name).to_owned()
+    base.split_once('-')
+        .map_or(base, |(_, name)| name)
+        .to_owned()
 }
 
 /// What a failed system build left behind.
@@ -113,7 +115,14 @@ pub enum Failure {
 /// what failed was only downloads.
 pub fn classify(flake_dir: &str, attr: &str) -> Failure {
     let Ok(out) = Command::new("nix")
-        .args(["build", "--dry-run", "--option", "warn-dirty", "false", attr])
+        .args([
+            "build",
+            "--dry-run",
+            "--option",
+            "warn-dirty",
+            "false",
+            attr,
+        ])
         .current_dir(flake_dir)
         .stdin(Stdio::null())
         .output()
@@ -150,7 +159,13 @@ pub fn classify(flake_dir: &str, attr: &str) -> Failure {
 /// as can be told.
 pub fn refetch(drv: &str, max_silent_time: &str) -> Result<bool, String> {
     let out = Command::new("nix")
-        .args(["build", "--no-link", "--option", "max-silent-time", max_silent_time])
+        .args([
+            "build",
+            "--no-link",
+            "--option",
+            "max-silent-time",
+            max_silent_time,
+        ])
         .arg(format!("{drv}^*"))
         .stdin(Stdio::null())
         .output()
@@ -248,7 +263,11 @@ fn query(args: &[&str]) -> Result<String, String> {
     if out.status.success() {
         Ok(String::from_utf8_lossy(&out.stdout).into_owned())
     } else {
-        Err(format!("nix-store {} failed ({})", args.join(" "), out.status))
+        Err(format!(
+            "nix-store {} failed ({})",
+            args.join(" "),
+            out.status
+        ))
     }
 }
 
@@ -261,7 +280,10 @@ mod tests {
 
     #[test]
     fn a_fixed_output_derivation_names_its_output() {
-        assert_eq!(fixed_output_path(FOD).as_deref(), Some("/nix/store/q9q-patch-2.5.9.tar.gz"));
+        assert_eq!(
+            fixed_output_path(FOD).as_deref(),
+            Some("/nix/store/q9q-patch-2.5.9.tar.gz")
+        );
         assert_eq!(fixed_output_path(PLAIN), None);
         assert_eq!(fixed_output_path("not a derivation"), None);
     }
@@ -278,7 +300,10 @@ mod tests {
     #[test]
     fn dry_run_lists_only_what_will_be_built() {
         let text = "these 2 derivations will be built:\n  /nix/store/a-x.drv\n  /nix/store/b-y.drv\nthese 3 paths will be fetched (1 MiB download):\n  /nix/store/c-z\n  /nix/store/d-w.drv\n";
-        assert_eq!(parse_dry_run(text), ["/nix/store/a-x.drv", "/nix/store/b-y.drv"]);
+        assert_eq!(
+            parse_dry_run(text),
+            ["/nix/store/a-x.drv", "/nix/store/b-y.drv"]
+        );
         let single = "this derivation will be built:\n  /nix/store/p-probe.drv\n";
         assert_eq!(parse_dry_run(single), ["/nix/store/p-probe.drv"]);
         assert_eq!(parse_dry_run(""), Vec::<String>::new());
@@ -287,9 +312,18 @@ mod tests {
     #[test]
     fn the_frontier_is_what_failed_not_what_waited() {
         let missing = vec![
-            ("/nix/store/s-system.drv".to_owned(), vec!["/nix/store/p-pkg.drv".to_owned()]),
-            ("/nix/store/p-pkg.drv".to_owned(), vec!["/nix/store/v-vendor.drv".to_owned()]),
-            ("/nix/store/v-vendor.drv".to_owned(), vec!["/nix/store/present.drv".to_owned()]),
+            (
+                "/nix/store/s-system.drv".to_owned(),
+                vec!["/nix/store/p-pkg.drv".to_owned()],
+            ),
+            (
+                "/nix/store/p-pkg.drv".to_owned(),
+                vec!["/nix/store/v-vendor.drv".to_owned()],
+            ),
+            (
+                "/nix/store/v-vendor.drv".to_owned(),
+                vec!["/nix/store/present.drv".to_owned()],
+            ),
         ];
         assert_eq!(frontier(&missing), ["/nix/store/v-vendor.drv"]);
     }

@@ -19,7 +19,7 @@ let
   # Two consequences of bundle delivery:
   #   - The weekly `flatpak update` timer below cannot update these. A bundle
   #     has no remote to update from, so a new release lands only via
-  #     `nu pkgs/update-vendored.nu artcraft` plus a rebuild.
+  #     `nix run .#update-vendored -- artcraft` plus a rebuild.
   #   - Each bundle is held twice, once as the fetched file in the store
   #     (rooted by the system generation) and once installed (~0.65 GB each).
   #

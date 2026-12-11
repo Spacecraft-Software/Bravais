@@ -6,7 +6,7 @@
 # `autoPatchelfHook` to fix the ELF interpreter/rpaths against nixpkgs libraries,
 # then wrap the launcher for Wayland + MCP.
 #
-# Update on new releases: run `nu pkgs/update-vendored.nu claude-desktop` (plan
+# Update on new releases: run `nix run .#update-vendored -- claude-desktop` (plan
 # 5.1), or by hand: bump `version` and `src.hash`. Get the current version,
 # pool path and SHA256 from the apt index:
 #   https://downloads.claude.ai/claude-desktop/apt/stable/dists/stable/main/binary-amd64/Packages

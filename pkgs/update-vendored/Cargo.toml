@@ -1,0 +1,53 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+[package]
+name = "update-vendored"
+version = "0.1.0"
+edition = "2021"
+description = "Bump the version+hash-pinned upstream packages of Steelbore OS that nix flake update cannot move."
+license = "GPL-3.0-or-later"
+authors = ["Mohamed Hammad <Mohamed.Hammad@SpacecraftSoftware.org>"]
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+jiff = "0.2"
+regex = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# Blocking HTTP with rustls on ring: no OpenSSL, no system TLS store to find.
+# ureq's own `rustls` feature hard-wires aws-lc-rs, whose C build (aws-lc-sys)
+# fails in the Nix sandbox, so ureq gets no provider and ring is installed as
+# the process default at startup (src/main.rs).
+ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots", "gzip", "json"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+
+# Release tuning (Standard §3.2.1). LTO plus one codegen unit shrink a binary
+# that is mostly HTTP and `posix_spawn`. `-C target-cpu=native` is deliberately
+# NOT set: it breaks Nix build reproducibility and binary-cache reuse, for no
+# measurable gain in a process that waits on the network and on `nix build`.
+# Overflow checks stay ON (§3.2.2): buildRustPackage runs the tests in this
+# profile, so the canary in src/main.rs would otherwise report them off, and
+# their cost is nil here.
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+overflow-checks = true
+
+[lints.rust]
+ambiguous_negative_literals = "warn"
+missing_debug_implementations = "warn"
+redundant_imports = "warn"
+redundant_lifetimes = "warn"
+trivial_numeric_casts = "warn"
+unsafe_op_in_unsafe_fn = "warn"
+unused_lifetimes = "warn"
+
+[lints.clippy]
+complexity = { level = "warn", priority = -1 }
+correctness = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+perf = { level = "warn", priority = -1 }
+style = { level = "warn", priority = -1 }
+suspicious = { level = "warn", priority = -1 }

@@ -330,7 +330,7 @@ def bravais-git-sync [repo: string, branch: any, dry: bool, lock_regenerated: bo
 #
 # `nix flake update antigravity-nix` bumps the INPUT, but the Antigravity
 # version is a `version` + `hash` pair inside that input's
-# artifacts/versions.json — the same class of pin `update-vendored.nu`
+# artifacts/versions.json — the same class of pin `update-vendored`
 # exists for here, and equally untouchable by a flake update. So a
 # rebuild can report "antigravity-nix: unchanged" while being four IDE
 # releases behind, which is exactly what happened between 2026-07-21 and
@@ -504,7 +504,7 @@ def rebuild-classic [topic?: string, --dry, --no-sync, --branch (-b): string, --
   let stamp = ($nu.home-dir | path join ".cache" "bravais-vendored-check")
   let stale = (not ($stamp | path exists)) or ((date now) - (ls $stamp | get 0.modified) > 30day)
   if $stale {
-    print $"(ansi yellow)vendored binaries unchecked for 30+ days — run: nu pkgs/update-vendored.nu --check(ansi reset)"
+    print $"(ansi yellow)vendored binaries unchecked for 30+ days — run: nix run .#update-vendored -- --check(ansi reset)"
     mkdir ($stamp | path dirname); touch $stamp
   }
   # --skills-only is the fast path for a prose-only skill change: skills
