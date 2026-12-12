@@ -115,11 +115,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796718729,
-        "narHash": "sha256-sExIxE7cadKO7T7fU4S1gUximpvuIIJyza0EEXN2qww=",
+        "lastModified": 1797095776,
+        "narHash": "sha256-e4lQeUsrtUXOGrqmecTum5HH5HTAAHPgXrbys4k4bgU=",
         "owner": "Spacecraft-Software",
         "repo": "Engram",
-        "rev": "d3f2f4410ac04188b9eaf4abc6b8fb9c08d1b6fd",
+        "rev": "5e6eddc351adaf846009dcbca4a3a4f96cb508da",
         "type": "github"
       },
       "original": {
