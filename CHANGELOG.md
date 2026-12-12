@@ -253,6 +253,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Engram bumped again; its package now brings its own SQLite.** The
+  workaround that added SQLite to Engram's build in Bravais is gone, since
+  Engram's own package supplies it.
+
 - **Engram bumped: it now captures Antigravity sessions run inside Orca.**
   `engram ingest --harness antigravity` also reads the per-session roots
   Orca keeps under `~/.config/orca/agy-sessions/`, so a session started
