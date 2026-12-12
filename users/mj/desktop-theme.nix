@@ -289,6 +289,13 @@ in
     # without being raised; a click still raises. DelayFocusInterval 0 moves
     # focus at once instead of after KWin's 300 ms, as GNOME's
     # focus-change-on-pointer-rest = false does.
+    #
+    # A window alone on its desktop is centred at 80% x 90% of the work area
+    # (soleWindowWidth/Height), not stretched over all of it. At Krohnkite's
+    # 100% default a lone window looked maximized while KWin reported it as
+    # not maximized (maximizeMode 0), so steelbore-unmax (plasma.nix) had
+    # nothing to undo; Chrome and BrowserOS, one window per desktop, showed
+    # it most (2026-12-12).
     "kwinrc".text = ''
       [Windows]
       FocusPolicy=FocusFollowsMouse
@@ -302,6 +309,8 @@ in
 
       [Script-krohnkite]
       ignoreClass=${(import ../../lib/dropdown-terminal.nix).appId}
+      soleWindowWidth=80
+      soleWindowHeight=90
     '';
 
     # ═══════════════════════════════════════════════════════════════════════════
