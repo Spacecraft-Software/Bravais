@@ -26,7 +26,7 @@
 # Do NOT align the `=` signs — the anchor must match the text exactly.
 {
   editor = "cosmic-edit";
-  browser = "chrome";
+  browser = "browseros";
   fileManager = "cosmic-files";
   imageViewer = "oculante";
   termEditor = "msedit";
