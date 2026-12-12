@@ -15,7 +15,7 @@ use serde::Serialize;
 use crate::desktops::{self, Desktop};
 
 /// How long to wait for awww-daemon at login. The compositor starts the
-/// daemon and Wall-Y side by side, and the daemon needs a moment to bind its
+/// daemon and Cyclorama side by side, and the daemon needs a moment to bind its
 /// socket; five seconds is far beyond what it takes on a cold boot.
 const DAEMON_WAIT: Duration = Duration::from_secs(5);
 const DAEMON_POLL: Duration = Duration::from_millis(100);
@@ -202,7 +202,7 @@ pub fn apply(
     };
     // The same refusal a real run gives, so `--dry-run` predicts it.
     if matches!(session, Session::Desktop(_)) && image.is_none() {
-        bail!("this desktop has no solid-colour mode in Wall-Y; give an image");
+        bail!("this desktop has no solid-colour mode in Cyclorama; give an image");
     }
     if dry_run {
         return Ok(Applied {
@@ -214,8 +214,8 @@ pub fn apply(
         Session::Awww => awww(image, fill_hex, awww_bin)?,
         Session::X11Root => x11(image, fill)?,
         Session::Desktop(d) => {
-            let img =
-                image.context("this desktop has no solid-colour mode in Wall-Y; give an image")?;
+            let img = image
+                .context("this desktop has no solid-colour mode in Cyclorama; give an image")?;
             let change = desktops::write(d, img, false);
             if change.outcome != "written" {
                 bail!("{}: {}", change.target, change.detail);

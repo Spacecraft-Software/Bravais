@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Wall-Y (`wall-y`): set the wallpaper on every Bravais desktop from one
+// Cyclorama (`cyc`): set the wallpaper on every Bravais desktop from one
 // command, or pick it in a full-screen picker.
 //
 // `set` makes an image the wallpaper everywhere: it copies it into the
@@ -41,18 +41,18 @@ const LONG_VERSION: &str = concat!(
 
 const AFTER_HELP: &str = concat!(
     "Examples:\n",
-    "  wall-y                                  open the picker (at a terminal)\n",
-    "  wall-y list --json                      the library, as JSON\n",
-    "  wall-y set ~/Downloads/nebula.png       make an image the wallpaper everywhere\n",
-    "  wall-y set nebula.png --desktop gnome   only GNOME (plus lib/wallpaper.nix)\n",
-    "  wall-y apply --fill '#000027' x.jpeg    show an image in this session only\n",
+    "  cyc                                     open Deco-R, the picker (at a terminal)\n",
+    "  cyc list --json                         the library, as JSON\n",
+    "  cyc set ~/Downloads/nebula.png          make an image the wallpaper everywhere\n",
+    "  cyc set nebula.png --desktop gnome      only GNOME (plus lib/wallpaper.nix)\n",
+    "  cyc apply --fill '#000027' x.jpeg       show an image in this session only\n",
     "\nMaintained by Mohamed Hammad <Mohamed.Hammad@SpacecraftSoftware.org>\n",
     env!("STEELBORE_OS_URL"),
 );
 
-/// Wall-Y: set the wallpaper on every Bravais desktop.
+/// Cyclorama: set the wallpaper on every Bravais desktop.
 #[derive(Debug, Parser)]
-#[command(name = "wall-y", version, long_version = LONG_VERSION, after_help = AFTER_HELP)]
+#[command(name = "cyc", version, long_version = LONG_VERSION, after_help = AFTER_HELP)]
 struct Cli {
     #[command(flatten)]
     global: Global,
@@ -90,7 +90,7 @@ struct Global {
     /// When to colour output.
     #[arg(long, global = true, value_enum, default_value = "auto")]
     color: ColorWhen,
-    /// Accepted for CLI Standard parity; Wall-Y never prompts.
+    /// Accepted for CLI Standard parity; Cyclorama never prompts.
     #[arg(long, global = true, alias = "force")]
     yes: bool,
     /// Linear accessible output, no full-screen redraw (also `SPACECRAFT_A11Y=1`).
@@ -98,7 +98,7 @@ struct Global {
     accessible: bool,
     #[arg(long, global = true, hide = true)]
     no_accessible: bool,
-    /// Palette slug for Wall-Y's own colours (default: the system theme).
+    /// Palette slug for Cyclorama's own colours (default: the system theme).
     #[arg(long, global = true, value_name = "SLUG")]
     theme: Option<String>,
     /// The Bravais checkout holding lib/wallpaper.nix (also `BRAVAIS_CHECKOUT`).
@@ -109,33 +109,32 @@ struct Global {
 #[derive(Debug, Subcommand)]
 enum Cmd {
     /// List the images in the library.
-    #[command(
-        after_help = "Examples:\n  wall-y list\n  wall-y list --json --fields name,configured"
-    )]
+    #[command(after_help = "Examples:\n  cyc list\n  cyc list --json --fields name,configured")]
     List,
     /// Show what every desktop is set to.
-    #[command(after_help = "Examples:\n  wall-y get\n  wall-y get --json")]
+    #[command(after_help = "Examples:\n  cyc get\n  cyc get --json")]
     Get,
     /// Make an image the wallpaper on every desktop.
     #[command(
-        after_help = "Examples:\n  wall-y set ~/Downloads/nebula.png\n  wall-y set nebula.png --desktop plasma --desktop cosmic --json\n  wall-y set nebula.png --dry-run"
+        after_help = "Examples:\n  cyc set ~/Downloads/nebula.png\n  cyc set nebula.png --desktop plasma --desktop cosmic --json\n  cyc set nebula.png --dry-run"
     )]
     Set(SetArgs),
     /// Show an image in the running session only (used at login).
     #[command(
-        after_help = "Examples:\n  wall-y apply\n  wall-y apply --fill '#000027' ~/Pictures/Wallpapers/Steelbore/x.jpeg --json"
+        after_help = "Examples:\n  cyc apply\n  cyc apply --fill '#000027' ~/Pictures/Wallpapers/Steelbore/x.jpeg --json"
     )]
     Apply(ApplyArgs),
-    /// Open the full-screen picker.
-    #[command(after_help = "Examples:\n  wall-y tui\n  wall-y tui --accessible")]
-    Tui,
-    /// Print the JSON Schema of every command (draft 2020-12).
+    /// Open Deco-R, the full-screen picker.
     #[command(
-        after_help = "Examples:\n  wall-y schema\n  wall-y schema | jaq '.data.commands.set'"
+        alias = "tui",
+        after_help = "Examples:\n  cyc deco\n  cyc deco --accessible"
     )]
+    Deco,
+    /// Print the JSON Schema of every command (draft 2020-12).
+    #[command(after_help = "Examples:\n  cyc schema\n  cyc schema | jaq '.data.commands.set'")]
     Schema,
     /// Describe this tool and how it resolved its environment.
-    #[command(after_help = "Examples:\n  wall-y describe\n  wall-y describe --json")]
+    #[command(after_help = "Examples:\n  cyc describe\n  cyc describe --json")]
     Describe,
 }
 
@@ -215,25 +214,25 @@ fn run() -> i32 {
     if format == Some(Format::Explore) && out.format != Format::Explore {
         out.say_hint(
             Level::Warn,
-            "the picker is not opened for an agent or a pipe; printing JSON instead",
-            Some("wall-y list --json"),
+            "Deco-R is not opened for an agent or a pipe; printing JSON instead",
+            Some("cyc list --json"),
         );
     }
 
     let repo = config::checkout(g.repo.as_deref());
     let result = match &cli.command {
         None if out.format == Format::Explore || (out.format == Format::Human && !out.agent) => {
-            cmd_tui(&out, &repo, g.dry_run)
+            cmd_deco(&out, &repo, g.dry_run)
         }
         None | Some(Cmd::List) => cmd_list(&out, &repo),
         Some(Cmd::Get) => cmd_get(&out, &repo),
         Some(Cmd::Set(a)) => cmd_set(&out, &repo, a, g.dry_run),
         Some(Cmd::Apply(a)) => cmd_apply(&out, &repo, a, g.dry_run),
-        Some(Cmd::Tui) => cmd_tui(&out, &repo, g.dry_run),
+        Some(Cmd::Deco) => cmd_deco(&out, &repo, g.dry_run),
         Some(Cmd::Schema) => {
             let s = schema();
             let pretty = serde_json::to_string_pretty(&s).unwrap_or_default() + "\n";
-            out.emit("wall-y schema", &s, false, &pretty);
+            out.emit("cyc schema", &s, false, &pretty);
             Ok(())
         }
         Some(Cmd::Describe) => {
@@ -269,7 +268,7 @@ fn usage_error(e: &clap::Error) -> i32 {
             .next()
             .unwrap_or("invalid arguments")
             .trim_start_matches("error: ");
-        let err = AppError::new("USAGE", Exit::Usage, first, "wall-y").with_hint("wall-y --help");
+        let err = AppError::new("USAGE", Exit::Usage, first, "cyc").with_hint("cyc --help");
         eprintln!("{}", serde_json::json!({ "error": err }));
         return Exit::Usage as i32;
     }
@@ -289,10 +288,10 @@ fn library_or_err(repo: &Path, command: &str) -> Result<PathBuf, AppError> {
 }
 
 fn cmd_list(out: &Out, repo: &Path) -> Result<(), AppError> {
-    let dir = library_or_err(repo, "wall-y list")?;
+    let dir = library_or_err(repo, "cyc list")?;
     let images = library::list(&dir, configured_path(repo).as_deref()).map_err(|e| {
-        AppError::new("NOT_FOUND", Exit::NotFound, format!("{e:#}"), "wall-y list")
-            .with_hint(format!("mkdir -p {} && wall-y set <image>", dir.display()))
+        AppError::new("NOT_FOUND", Exit::NotFound, format!("{e:#}"), "cyc list")
+            .with_hint(format!("mkdir -p {} && cyc set <image>", dir.display()))
     })?;
     let mut human = String::new();
     for i in &images {
@@ -307,10 +306,10 @@ fn cmd_list(out: &Out, repo: &Path) -> Result<(), AppError> {
         out.say_hint(
             Level::Info,
             "the library is empty",
-            Some("wall-y set <path-to-image>"),
+            Some("cyc set <path-to-image>"),
         );
     }
-    out.emit("wall-y list", &images, false, &human);
+    out.emit("cyc list", &images, false, &human);
     Ok(())
 }
 
@@ -327,7 +326,7 @@ struct GetReport {
 }
 
 fn cmd_get(out: &Out, repo: &Path) -> Result<(), AppError> {
-    let library = library_or_err(repo, "wall-y get")?;
+    let library = library_or_err(repo, "cyc get")?;
     let (login, login_error) = match config::configured(repo) {
         Ok(c) => (Some(c), None),
         Err(e) => (None, Some(format!("{e:#}"))),
@@ -365,7 +364,7 @@ fn cmd_get(out: &Out, repo: &Path) -> Result<(), AppError> {
             .map_or_else(String::new, |n| format!("  ({n})"));
         let _ = writeln!(human, "{}\t{shown}{note}", s.desktop.name());
     }
-    out.emit("wall-y get", &report, false, &human);
+    out.emit("cyc get", &report, false, &human);
     Ok(())
 }
 
@@ -410,11 +409,11 @@ fn resolve_image(arg: &Path, repo: &Path, command: &str) -> Result<PathBuf, AppE
         format!("no image at {}", arg.display()),
         command,
     )
-    .with_hint("wall-y list"))
+    .with_hint("cyc list"))
 }
 
 fn cmd_set(out: &Out, repo: &Path, a: &SetArgs, dry_run: bool) -> Result<(), AppError> {
-    const CMD: &str = "wall-y set";
+    const CMD: &str = "cyc set";
     let src = resolve_image(&a.image, repo, CMD)?;
     if !library::is_image(&src) {
         return Err(AppError::new(
@@ -423,7 +422,7 @@ fn cmd_set(out: &Out, repo: &Path, a: &SetArgs, dry_run: bool) -> Result<(), App
             format!("{} is not a JPEG, PNG or WebP file", src.display()),
             CMD,
         )
-        .with_hint("wall-y list"));
+        .with_hint("cyc list"));
     }
     apply::decode(&src)
         .map_err(|e| AppError::new("BAD_IMAGE", Exit::Failure, format!("{e:#}"), CMD))?;
@@ -508,17 +507,17 @@ fn cmd_set(out: &Out, repo: &Path, a: &SetArgs, dry_run: bool) -> Result<(), App
             "the wallpaper could not be set everywhere",
             CMD,
         )
-        .with_hint("wall-y get"));
+        .with_hint("cyc get"));
     }
     Ok(())
 }
 
 /// Put `src` in the library (under `--dry-run`, run the same checks only).
 fn place_image(src: &Path, lib: &Path, dry_run: bool) -> Result<(PathBuf, Placed), AppError> {
-    const CMD: &str = "wall-y set";
+    const CMD: &str = "cyc set";
     library::place(src, lib, dry_run).map_err(|e| match e {
         PlaceError::Conflict(_) => AppError::new("CONFLICT", Exit::Conflict, e.to_string(), CMD)
-            .with_hint("rename the new image, then run wall-y set again"),
+            .with_hint("rename the new image, then run cyc set again"),
         PlaceError::BadName(_) | PlaceError::NoName => {
             AppError::new("USAGE", Exit::Usage, e.to_string(), CMD)
         }
@@ -611,7 +610,7 @@ fn default_fill(out: &Out) -> String {
 // --- apply -----------------------------------------------------------------
 
 fn cmd_apply(out: &Out, repo: &Path, a: &ApplyArgs, dry_run: bool) -> Result<(), AppError> {
-    const CMD: &str = "wall-y apply";
+    const CMD: &str = "cyc apply";
     let session = apply::detect().ok_or_else(|| {
         AppError::new(
             "NO_SESSION",
@@ -640,7 +639,7 @@ fn cmd_apply(out: &Out, repo: &Path, a: &ApplyArgs, dry_run: bool) -> Result<(),
     } else {
         let c = config::configured(repo).map_err(|e| {
             AppError::new("NOT_FOUND", Exit::NotFound, format!("{e:#}"), CMD)
-                .with_hint("wall-y apply <image>")
+                .with_hint("cyc apply <image>")
         })?;
         if c.exists {
             Some(c.path)
@@ -656,7 +655,7 @@ fn cmd_apply(out: &Out, repo: &Path, a: &ApplyArgs, dry_run: bool) -> Result<(),
     let applied = apply::apply(session, image.as_deref(), &fill, a.awww.as_deref(), dry_run)
         .map_err(|e| {
             AppError::new("APPLY_FAILED", Exit::Failure, format!("{e:#}"), CMD)
-                .with_hint("wall-y describe")
+                .with_hint("cyc describe")
         })?;
     if applied.shown == "fill" && image.is_some() {
         out.say(Level::Warn, &applied.detail);
@@ -666,10 +665,10 @@ fn cmd_apply(out: &Out, repo: &Path, a: &ApplyArgs, dry_run: bool) -> Result<(),
     Ok(())
 }
 
-// --- tui -------------------------------------------------------------------
+// --- deco ------------------------------------------------------------------
 
-fn cmd_tui(out: &Out, repo: &Path, dry_run: bool) -> Result<(), AppError> {
-    const CMD: &str = "wall-y tui";
+fn cmd_deco(out: &Out, repo: &Path, dry_run: bool) -> Result<(), AppError> {
+    const CMD: &str = "cyc deco";
     if out.agent
         || out.machine()
         || !std::io::stdout().is_terminal()
@@ -677,15 +676,15 @@ fn cmd_tui(out: &Out, repo: &Path, dry_run: bool) -> Result<(), AppError> {
     {
         out.say_hint(
             Level::Warn,
-            "the picker needs an interactive terminal; listing instead",
-            Some("wall-y list --json"),
+            "Deco-R needs an interactive terminal; listing instead",
+            Some("cyc list --json"),
         );
         return cmd_list(out, repo);
     }
     let dir = library_or_err(repo, CMD)?;
     let images = library::list(&dir, configured_path(repo).as_deref()).map_err(|e| {
         AppError::new("NOT_FOUND", Exit::NotFound, format!("{e:#}"), CMD)
-            .with_hint("wall-y set <path-to-image>")
+            .with_hint("cyc set <path-to-image>")
     })?;
     if images.is_empty() {
         return Err(AppError::new(
@@ -694,7 +693,7 @@ fn cmd_tui(out: &Out, repo: &Path, dry_run: bool) -> Result<(), AppError> {
             format!("no images in {}", dir.display()),
             CMD,
         )
-        .with_hint("wall-y set <path-to-image>"));
+        .with_hint("cyc set <path-to-image>"));
     }
     let picked = if out.accessible {
         tui::linear(&images)
@@ -730,8 +729,8 @@ fn cmd_tui(out: &Out, repo: &Path, dry_run: bool) -> Result<(), AppError> {
 
 fn cmd_describe(out: &Out, repo: &Path) {
     let data = serde_json::json!({
-        "tool": "wall-y",
-        "display_name": "Wall-Y",
+        "tool": "cyclorama",
+        "display_name": "Cyclorama",
         "version": env!("CARGO_PKG_VERSION"),
         "description": "Set the wallpaper on every desktop of ".to_owned() + env!("STEELBORE_OS_NAME"),
         "maintainer": MAINTAINER,
@@ -747,11 +746,11 @@ fn cmd_describe(out: &Out, repo: &Path) {
         "session": apply::detect(),
         "library": config::library_dir(repo).ok(),
         "checkout": repo,
-        "commands": ["list", "get", "set", "apply", "tui", "schema", "describe"],
+        "commands": ["list", "get", "set", "apply", "deco", "schema", "describe"],
         "exit_codes": exit_codes(),
     });
     let human = format!(
-        "Wall-Y {} — {}\nprofile {}, theme {} (from {})\nlibrary {}\ncheckout {}\n",
+        "Cyclorama {} — {}\nprofile {}, theme {} (from {})\nlibrary {}\ncheckout {}\n",
         env!("CARGO_PKG_VERSION"),
         WEBSITE,
         data["profile"].as_str().unwrap_or_default(),
@@ -760,7 +759,7 @@ fn cmd_describe(out: &Out, repo: &Path) {
         data["library"].as_str().unwrap_or("-"),
         repo.display(),
     );
-    out.emit("wall-y describe", &data, false, &human);
+    out.emit("cyc describe", &data, false, &human);
 }
 
 fn exit_codes() -> serde_json::Value {
@@ -829,17 +828,17 @@ fn schema() -> serde_json::Value {
         );
     }
     serde_json::json!({
-        "tool": "wall-y",
+        "tool": "cyclorama",
         "global_flags": ["--json", "--format", "--fields", "--dry-run", "--verbose", "--quiet",
             "--no-color", "--color", "--yes", "--accessible", "--theme", "--repo"],
         "commands": commands,
         "exit_codes": exit_codes(),
         "examples": [
-            "wall-y list --json",
-            "wall-y get --json",
-            "wall-y set ~/Downloads/nebula.png --json",
-            "wall-y set nebula.png --desktop gnome --dry-run --json",
-            "wall-y apply --fill '#000027' --json",
+            "cyc list --json",
+            "cyc get --json",
+            "cyc set ~/Downloads/nebula.png --json",
+            "cyc set nebula.png --desktop gnome --dry-run --json",
+            "cyc apply --fill '#000027' --json",
         ],
     })
 }
@@ -866,7 +865,7 @@ mod tests {
     #[test]
     fn schema_covers_every_command() {
         let s = schema();
-        for c in ["list", "get", "set", "apply", "tui", "schema", "describe"] {
+        for c in ["list", "get", "set", "apply", "deco", "schema", "describe"] {
             assert!(s["commands"][c].is_object(), "{c}");
         }
         assert_eq!(s["commands"]["set"]["input_schema"]["required"][0], "image");

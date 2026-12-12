@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// End-to-end checks of the `wall-y` binary: the CLI Standard surfaces (exit
+// End-to-end checks of the `cyc` binary: the CLI Standard surfaces (exit
 // codes, envelope, structured errors, agent detection) and `set` against a
 // throwaway HOME, checkout and XDG config, so no test touches the real
 // desktop. GNOME (dconf) and the live session are never exercised here: every
@@ -9,7 +9,7 @@
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
-const BIN: &str = env!("CARGO_BIN_EXE_wall-y");
+const BIN: &str = env!("CARGO_BIN_EXE_cyc");
 
 /// A scratch HOME with a library holding one image and a checkout with a
 /// lib/wallpaper.nix naming it.
@@ -19,7 +19,7 @@ struct Sandbox {
 
 impl Sandbox {
     fn new(name: &str) -> Self {
-        let root = std::env::temp_dir().join(format!("wall-y-test-{}-{name}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("cyc-test-{}-{name}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         let lib = root.join("home/Pictures/Wallpapers/Steelbore");
         std::fs::create_dir_all(&lib).expect("create library");
@@ -46,9 +46,9 @@ impl Sandbox {
             .env("HOME", self.path("home"))
             .env("XDG_CONFIG_HOME", self.path("config"))
             .env("BRAVAIS_CHECKOUT", self.path("repo"))
-            .env("AI_AGENT", "wall-y-integration-test")
+            .env("AI_AGENT", "cyc-integration-test")
             .output()
-            .expect("run wall-y")
+            .expect("run cyc")
     }
 }
 
@@ -125,7 +125,7 @@ fn a_missing_image_is_not_found_with_a_hint() {
     let sb = Sandbox::new("missing");
     let out = sb.run(&["set", "nope.png", "--desktop", "cosmic", "--no-apply"]);
     assert_eq!(out.status.code(), Some(3));
-    assert_eq!(json(&out.stderr)["error"]["hint"], "wall-y list");
+    assert_eq!(json(&out.stderr)["error"]["hint"], "cyc list");
 }
 
 #[test]
