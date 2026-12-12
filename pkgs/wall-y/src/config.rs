@@ -26,8 +26,15 @@ pub fn home() -> Result<PathBuf> {
         .context("HOME is not set")
 }
 
-pub fn library_dir() -> Result<PathBuf> {
-    Ok(home()?.join(LIBRARY))
+/// The image library: `dir` from the checkout's lib/wallpaper.nix when it is
+/// readable (so `set` and the login lines agree), else the built-in one.
+pub fn library_dir(repo: &Path) -> Result<PathBuf> {
+    let dir = std::fs::read_to_string(wallpaper_nix(repo))
+        .ok()
+        .and_then(|t| nix_string(&t, "dir"))
+        .filter(|d| !d.is_empty() && !d.starts_with('/') && !d.split('/').any(|c| c == ".."))
+        .unwrap_or_else(|| LIBRARY.to_owned());
+    Ok(home()?.join(dir))
 }
 
 /// `--repo`, then `BRAVAIS_CHECKOUT`, then the built-in default.
@@ -95,8 +102,7 @@ pub fn configured(repo: &Path) -> Result<Configured> {
     let Some(name) = nix_string(&text, "name") else {
         bail!("{} has no `name = \"...\";` line", file.display());
     };
-    let dir = nix_string(&text, "dir").unwrap_or_else(|| LIBRARY.to_owned());
-    let path = home()?.join(dir).join(&name);
+    let path = library_dir(repo)?.join(&name);
     let exists = path.is_file();
     Ok(Configured { name, path, exists })
 }
@@ -122,18 +128,42 @@ pub fn check_name(name: &str) -> Result<()> {
 /// Write `contents` to `path` through a temporary file in the same
 /// directory, so a reader never sees half a file.
 pub fn atomic_write(path: &Path, contents: &str) -> Result<()> {
+    use std::io::Write as _;
+    use std::os::unix::fs::{OpenOptionsExt as _, PermissionsExt as _};
+
+    static SEQ: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
     let dir = path.parent().context("path has no parent directory")?;
     std::fs::create_dir_all(dir).with_context(|| format!("cannot create {}", dir.display()))?;
     let name = path.file_name().context("path has no file name")?;
-    let tmp = dir.join(format!(".{}.wall-y-tmp", name.to_string_lossy()));
-    std::fs::write(&tmp, contents).with_context(|| format!("cannot write {}", tmp.display()))?;
-    // Keep the original's mode: Plasma's appletsrc is 0600, and a fresh file
-    // would get the umask's 0644.
-    if let Ok(meta) = std::fs::metadata(path) {
-        std::fs::set_permissions(&tmp, meta.permissions())
-            .with_context(|| format!("cannot set the mode of {}", tmp.display()))?;
+    // The original's mode (Plasma's appletsrc is 0600), set at creation so
+    // the content is never readable under a looser mode, even briefly.
+    let mode = std::fs::metadata(path).map_or(0o644, |m| m.permissions().mode() & 0o7777);
+    // A name unique to this process and call; `create_new` refuses an
+    // existing file or symlink, so two runs never share a staging file.
+    let seq = SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let tmp = dir.join(format!(
+        ".{}.wall-y-{}-{seq}.tmp",
+        name.to_string_lossy(),
+        std::process::id()
+    ));
+    let written = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(mode)
+        .open(&tmp)
+        .and_then(|mut f| {
+            f.write_all(contents.as_bytes())?;
+            f.sync_all()
+        })
+        .with_context(|| format!("cannot write {}", tmp.display()))
+        .and_then(|()| {
+            std::fs::rename(&tmp, path)
+                .with_context(|| format!("cannot replace {}", path.display()))
+        });
+    if written.is_err() {
+        let _ = std::fs::remove_file(&tmp);
     }
-    std::fs::rename(&tmp, path).with_context(|| format!("cannot replace {}", path.display()))
+    written
 }
 
 #[cfg(test)]

@@ -130,7 +130,9 @@ enum Cmd {
     #[command(after_help = "Examples:\n  wall-y tui\n  wall-y tui --accessible")]
     Tui,
     /// Print the JSON Schema of every command (draft 2020-12).
-    #[command(after_help = "Examples:\n  wall-y schema\n  wall-y schema | jaq '.commands.set'")]
+    #[command(
+        after_help = "Examples:\n  wall-y schema\n  wall-y schema | jaq '.data.commands.set'"
+    )]
     Schema,
     /// Describe this tool and how it resolved its environment.
     #[command(after_help = "Examples:\n  wall-y describe\n  wall-y describe --json")]
@@ -166,6 +168,9 @@ struct ApplyArgs {
     /// Paint only the fill colour.
     #[arg(long, conflicts_with = "image")]
     fill_only: bool,
+    /// The awww (or swww) binary to drive on Wayland (default: from PATH).
+    #[arg(long, value_name = "PATH")]
+    awww: Option<PathBuf>,
 }
 
 fn main() {
@@ -186,13 +191,13 @@ fn run() -> i32 {
         None
     };
     let accessible = output::resolve_a11y(a11y_flag);
-    let theme = theme::resolve_live(g.theme.clone(), accessible);
     let format = if g.json { Some(Format::Json) } else { g.format };
     let color = if g.no_color {
         ColorWhen::Never
     } else {
         g.color
     };
+    let theme = theme::resolve_live(g.theme.clone(), accessible, color == ColorWhen::Never);
     let out = Out::resolve(
         format,
         color,
@@ -206,6 +211,14 @@ fn run() -> i32 {
         Level::Info,
         &format!("theme {} (from {})", out.theme.slug, out.theme.source),
     );
+    // CLI Standard §5: an explore request that cannot open says so.
+    if format == Some(Format::Explore) && out.format != Format::Explore {
+        out.say_hint(
+            Level::Warn,
+            "the picker is not opened for an agent or a pipe; printing JSON instead",
+            Some("wall-y list --json"),
+        );
+    }
 
     let repo = config::checkout(g.repo.as_deref());
     let result = match &cli.command {
@@ -242,7 +255,14 @@ fn usage_error(e: &clap::Error) -> i32 {
         let _ = e.print();
         return 0;
     }
-    if output::is_agent_env() || !std::io::stderr().is_terminal() {
+    let args: Vec<String> = std::env::args().collect();
+    let wants_json = args.iter().enumerate().any(|(i, a)| {
+        a == "--json"
+            || a == "--format=json"
+            || a == "--format=jsonl"
+            || (a == "--format" && args.get(i + 1).is_some_and(|v| v == "json" || v == "jsonl"))
+    });
+    if wants_json || output::is_agent_env() || !std::io::stderr().is_terminal() {
         let msg = e.to_string();
         let first = msg
             .lines()
@@ -263,13 +283,13 @@ fn configured_path(repo: &Path) -> Option<PathBuf> {
     config::configured(repo).ok().map(|c| c.path)
 }
 
-fn library_or_err(command: &str) -> Result<PathBuf, AppError> {
-    config::library_dir()
+fn library_or_err(repo: &Path, command: &str) -> Result<PathBuf, AppError> {
+    config::library_dir(repo)
         .map_err(|e| AppError::new("ENVIRONMENT", Exit::Failure, e.to_string(), command))
 }
 
 fn cmd_list(out: &Out, repo: &Path) -> Result<(), AppError> {
-    let dir = library_or_err("wall-y list")?;
+    let dir = library_or_err(repo, "wall-y list")?;
     let images = library::list(&dir, configured_path(repo).as_deref()).map_err(|e| {
         AppError::new("NOT_FOUND", Exit::NotFound, format!("{e:#}"), "wall-y list")
             .with_hint(format!("mkdir -p {} && wall-y set <image>", dir.display()))
@@ -307,7 +327,7 @@ struct GetReport {
 }
 
 fn cmd_get(out: &Out, repo: &Path) -> Result<(), AppError> {
-    let library = library_or_err("wall-y get")?;
+    let library = library_or_err(repo, "wall-y get")?;
     let (login, login_error) = match config::configured(repo) {
         Ok(c) => (Some(c), None),
         Err(e) => (None, Some(format!("{e:#}"))),
@@ -359,13 +379,16 @@ struct SetReport {
     changes: Vec<desktops::Change>,
     #[serde(skip_serializing_if = "Option::is_none")]
     applied: Option<apply::Applied>,
+    /// Why the running session could not show it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    apply_error: Option<String>,
     /// lib/wallpaper.nix changed: Niri, Margo and LeftWM show the image at
     /// login only after a rebuild.
     rebuild_needed: bool,
 }
 
 /// An argument naming a library image or a file on disk.
-fn resolve_image(arg: &Path, command: &str) -> Result<PathBuf, AppError> {
+fn resolve_image(arg: &Path, repo: &Path, command: &str) -> Result<PathBuf, AppError> {
     if arg.is_file() {
         return std::fs::canonicalize(arg).map_err(|e| {
             AppError::new(
@@ -376,7 +399,7 @@ fn resolve_image(arg: &Path, command: &str) -> Result<PathBuf, AppError> {
             )
         });
     }
-    let lib = library_or_err(command)?;
+    let lib = library_or_err(repo, command)?;
     let in_lib = lib.join(arg);
     if arg.components().count() == 1 && in_lib.is_file() {
         return Ok(in_lib);
@@ -392,7 +415,7 @@ fn resolve_image(arg: &Path, command: &str) -> Result<PathBuf, AppError> {
 
 fn cmd_set(out: &Out, repo: &Path, a: &SetArgs, dry_run: bool) -> Result<(), AppError> {
     const CMD: &str = "wall-y set";
-    let src = resolve_image(&a.image, CMD)?;
+    let src = resolve_image(&a.image, repo, CMD)?;
     if !library::is_image(&src) {
         return Err(AppError::new(
             "USAGE",
@@ -404,11 +427,13 @@ fn cmd_set(out: &Out, repo: &Path, a: &SetArgs, dry_run: bool) -> Result<(), App
     }
     apply::decode(&src)
         .map_err(|e| AppError::new("BAD_IMAGE", Exit::Failure, format!("{e:#}"), CMD))?;
-    let lib = library_or_err(CMD)?;
-
+    let lib = library_or_err(repo, CMD)?;
+    // Refuse a path no desktop config can hold before anything is copied.
+    if let Some(n) = src.file_name() {
+        desktops::check_path(&lib.join(n))
+            .map_err(|e| AppError::new("USAGE", Exit::Usage, e.to_string(), CMD))?;
+    }
     let (image, placed) = place_image(&src, &lib, dry_run)?;
-    desktops::check_path(&image)
-        .map_err(|e| AppError::new("USAGE", Exit::Usage, e.to_string(), CMD))?;
     let name = image
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())
@@ -421,27 +446,32 @@ fn cmd_set(out: &Out, repo: &Path, a: &SetArgs, dry_run: bool) -> Result<(), App
         rebuild_needed = repo_changed;
         changes.push(change);
     }
-    if !a.no_desktops {
-        let which: Vec<Desktop> = if a.desktop.is_empty() {
-            Desktop::ALL.to_vec()
-        } else {
-            a.desktop.clone()
-        };
-        changes.extend(
-            which
-                .into_iter()
-                .map(|d| desktops::write(d, &image, dry_run)),
-        );
-    }
-    let applied = if a.no_apply {
-        None
+    let written: Vec<Desktop> = if a.no_desktops {
+        Vec::new()
+    } else if a.desktop.is_empty() {
+        Desktop::ALL.to_vec()
     } else {
-        apply_live(out, Some(&image), dry_run)
+        a.desktop.clone()
+    };
+    changes.extend(written.iter().map(|&d| desktops::write(d, &image, dry_run)));
+    let (applied, apply_error) = if a.no_apply {
+        (None, None)
+    } else {
+        match apply_live(out, &image, &written, dry_run) {
+            Ok(a) => (a, None),
+            Err(e) => {
+                out.say(
+                    Level::Warn,
+                    &format!("could not show it in this session: {e}"),
+                );
+                (None, Some(e))
+            }
+        }
     };
 
     for c in &changes {
         let level = match c.outcome {
-            "failed" => Level::Warn,
+            "failed" => Level::Error,
             "skipped" => Level::Info,
             _ => Level::Ok,
         };
@@ -466,15 +496,16 @@ fn cmd_set(out: &Out, repo: &Path, a: &SetArgs, dry_run: bool) -> Result<(), App
         image,
         changes,
         applied,
+        apply_error,
         rebuild_needed,
     };
     let human = format!("{}\n", report.image.display());
     out.emit(CMD, &report, dry_run, &human);
-    if report.changes.iter().any(|c| c.outcome == "failed") {
+    if report.apply_error.is_some() || report.changes.iter().any(|c| c.outcome == "failed") {
         return Err(AppError::new(
             "PARTIAL",
             Exit::Failure,
-            "some desktops could not be set",
+            "the wallpaper could not be set everywhere",
             CMD,
         )
         .with_hint("wall-y get"));
@@ -482,31 +513,17 @@ fn cmd_set(out: &Out, repo: &Path, a: &SetArgs, dry_run: bool) -> Result<(), App
     Ok(())
 }
 
-/// Put `src` in the library (or, under `--dry-run`, say where it would go).
+/// Put `src` in the library (under `--dry-run`, run the same checks only).
 fn place_image(src: &Path, lib: &Path, dry_run: bool) -> Result<(PathBuf, Placed), AppError> {
     const CMD: &str = "wall-y set";
-    if dry_run {
-        let name = src
-            .file_name()
-            .map_or_else(|| src.to_path_buf(), |n| lib.join(n));
-        let placed = if name == src {
-            Placed::AlreadyThere
-        } else {
-            Placed::Copied
-        };
-        Ok((name, placed))
-    } else {
-        library::place(src, lib).map_err(|e| match e {
-            PlaceError::Conflict(_) => {
-                AppError::new("CONFLICT", Exit::Conflict, e.to_string(), CMD)
-                    .with_hint("rename the new image, then run wall-y set again")
-            }
-            PlaceError::BadName(_) | PlaceError::NoName => {
-                AppError::new("USAGE", Exit::Usage, e.to_string(), CMD)
-            }
-            PlaceError::Io(_) => AppError::new("IO", Exit::Failure, e.to_string(), CMD),
-        })
-    }
+    library::place(src, lib, dry_run).map_err(|e| match e {
+        PlaceError::Conflict(_) => AppError::new("CONFLICT", Exit::Conflict, e.to_string(), CMD)
+            .with_hint("rename the new image, then run wall-y set again"),
+        PlaceError::BadName(_) | PlaceError::NoName => {
+            AppError::new("USAGE", Exit::Usage, e.to_string(), CMD)
+        }
+        PlaceError::Io(_) => AppError::new("IO", Exit::Failure, e.to_string(), CMD),
+    })
 }
 
 /// Name `name` in lib/wallpaper.nix. Returns the change record and whether
@@ -522,7 +539,13 @@ fn write_repo(repo: &Path, name: &str, dry_run: bool) -> (desktops::Change, bool
         Ok(t) => t,
         Err(e) => {
             return (
-                change("skipped", format!("{}: {e} (use --repo)", file.display())),
+                change(
+                    "failed",
+                    format!(
+                        "{}: {e} (point --repo at the checkout, or pass --no-repo)",
+                        file.display()
+                    ),
+                ),
                 false,
             );
         }
@@ -554,28 +577,35 @@ fn write_repo(repo: &Path, name: &str, dry_run: bool) -> (desktops::Change, bool
     }
 }
 
-/// Show the image in the running session, if there is one Wall-Y drives
-/// directly (GNOME, Plasma and COSMIC were already written above).
-fn apply_live(out: &Out, image: Option<&Path>, dry_run: bool) -> Option<apply::Applied> {
-    let session = apply::detect()?;
-    if matches!(session, apply::Session::Desktop(_)) {
-        return None;
+/// Show the image in the running session. A desktop session whose settings
+/// were already written above (`written`) needs nothing more; one left out
+/// by `--desktop` or `--no-desktops` is written now, since it is on screen.
+fn apply_live(
+    out: &Out,
+    image: &Path,
+    written: &[Desktop],
+    dry_run: bool,
+) -> Result<Option<apply::Applied>, String> {
+    let Some(session) = apply::detect() else {
+        return Ok(None);
+    };
+    if let apply::Session::Desktop(d) = session
+        && written.contains(&d)
+    {
+        return Ok(None);
     }
-    let fill = out
-        .theme
+    apply::apply(session, Some(image), &default_fill(out), None, dry_run)
+        .map(Some)
+        .map_err(|e| format!("{e:#}"))
+}
+
+/// The theme's `background` role, or black for `steelbore-mono`, which
+/// binds no hex at all.
+fn default_fill(out: &Out) -> String {
+    out.theme
         .background_hex
         .clone()
-        .unwrap_or_else(|| "#000000".into());
-    match apply::apply(session, image, &fill, dry_run) {
-        Ok(a) => Some(a),
-        Err(e) => {
-            out.say(
-                Level::Warn,
-                &format!("could not show it in this session: {e:#}"),
-            );
-            None
-        }
-    }
+        .unwrap_or_else(|| "#000000".into())
 }
 
 // --- apply -----------------------------------------------------------------
@@ -591,29 +621,43 @@ fn cmd_apply(out: &Out, repo: &Path, a: &ApplyArgs, dry_run: bool) -> Result<(),
         )
         .with_hint("run it from a terminal inside Niri, Margo, LeftWM, GNOME, Plasma or COSMIC")
     })?;
+    // A missing image is not an error here: the login lines rely on `apply`
+    // painting the fill colour then, so warn and fall back to it.
     let image = if a.fill_only {
         None
     } else if let Some(p) = &a.image {
-        Some(resolve_image(p, CMD)?)
+        match resolve_image(p, repo, CMD) {
+            Ok(path) => Some(path),
+            Err(e) if e.exit_code == Exit::NotFound as i32 => {
+                out.say(
+                    Level::Warn,
+                    &format!("{}; showing the fill colour", e.message),
+                );
+                None
+            }
+            Err(e) => return Err(e),
+        }
     } else {
         let c = config::configured(repo).map_err(|e| {
             AppError::new("NOT_FOUND", Exit::NotFound, format!("{e:#}"), CMD)
                 .with_hint("wall-y apply <image>")
         })?;
-        Some(c.path)
+        if c.exists {
+            Some(c.path)
+        } else {
+            out.say(
+                Level::Warn,
+                &format!("{} is missing; showing the fill colour", c.path.display()),
+            );
+            None
+        }
     };
-    let fill = match &a.fill {
-        Some(f) => f.clone(),
-        None => out
-            .theme
-            .background_hex
-            .clone()
-            .unwrap_or_else(|| "#000000".into()),
-    };
-    let applied = apply::apply(session, image.as_deref(), &fill, dry_run).map_err(|e| {
-        AppError::new("APPLY_FAILED", Exit::Failure, format!("{e:#}"), CMD)
-            .with_hint("wall-y describe")
-    })?;
+    let fill = a.fill.clone().unwrap_or_else(|| default_fill(out));
+    let applied = apply::apply(session, image.as_deref(), &fill, a.awww.as_deref(), dry_run)
+        .map_err(|e| {
+            AppError::new("APPLY_FAILED", Exit::Failure, format!("{e:#}"), CMD)
+                .with_hint("wall-y describe")
+        })?;
     if applied.shown == "fill" && image.is_some() {
         out.say(Level::Warn, &applied.detail);
     }
@@ -626,7 +670,11 @@ fn cmd_apply(out: &Out, repo: &Path, a: &ApplyArgs, dry_run: bool) -> Result<(),
 
 fn cmd_tui(out: &Out, repo: &Path, dry_run: bool) -> Result<(), AppError> {
     const CMD: &str = "wall-y tui";
-    if out.agent || !std::io::stdout().is_terminal() || !std::io::stdin().is_terminal() {
+    if out.agent
+        || out.machine()
+        || !std::io::stdout().is_terminal()
+        || !std::io::stdin().is_terminal()
+    {
         out.say_hint(
             Level::Warn,
             "the picker needs an interactive terminal; listing instead",
@@ -634,7 +682,7 @@ fn cmd_tui(out: &Out, repo: &Path, dry_run: bool) -> Result<(), AppError> {
         );
         return cmd_list(out, repo);
     }
-    let dir = library_or_err(CMD)?;
+    let dir = library_or_err(repo, CMD)?;
     let images = library::list(&dir, configured_path(repo).as_deref()).map_err(|e| {
         AppError::new("NOT_FOUND", Exit::NotFound, format!("{e:#}"), CMD)
             .with_hint("wall-y set <path-to-image>")
@@ -671,6 +719,7 @@ fn cmd_tui(out: &Out, repo: &Path, dry_run: bool) -> Result<(), AppError> {
                 image: Some(path),
                 fill: None,
                 fill_only: false,
+                awww: None,
             };
             cmd_apply(out, repo, &args, dry_run)
         }
@@ -690,11 +739,13 @@ fn cmd_describe(out: &Out, repo: &Path) {
         "profile": if out.agent { "agent" } else { "human" },
         "format": format!("{:?}", out.format).to_ascii_lowercase(),
         "color": out.color,
-        "interactive": !out.agent && std::io::stdin().is_terminal(),
+        "interactive": !out.agent
+            && std::io::stdin().is_terminal()
+            && std::io::stdout().is_terminal(),
         "accessible": out.accessible,
         "theme": { "slug": out.theme.slug, "source": out.theme.source },
         "session": apply::detect(),
-        "library": config::library_dir().ok(),
+        "library": config::library_dir(repo).ok(),
         "checkout": repo,
         "commands": ["list", "get", "set", "apply", "tui", "schema", "describe"],
         "exit_codes": exit_codes(),
@@ -725,7 +776,10 @@ fn exit_codes() -> serde_json::Value {
 /// The schema payload. Commands' arguments are taken from clap itself, so
 /// the schema cannot drift from the parser.
 fn schema() -> serde_json::Value {
-    let cmd = Cli::command();
+    // `build()` resolves each argument's value parser and arity; without it
+    // every positional reads as a flag.
+    let mut cmd = Cli::command();
+    cmd.build();
     let mut commands = serde_json::Map::new();
     for sub in cmd.get_subcommands() {
         let mut props = serde_json::Map::new();
@@ -816,6 +870,15 @@ mod tests {
             assert!(s["commands"][c].is_object(), "{c}");
         }
         assert_eq!(s["commands"]["set"]["input_schema"]["required"][0], "image");
+        let set = &s["commands"]["set"]["input_schema"]["properties"];
+        assert_eq!(set["image"]["type"], "string");
+        assert_eq!(set["no_repo"]["type"], "boolean");
+        assert_eq!(set["desktop"]["type"], "array");
+        assert_eq!(set["desktop"]["items"]["enum"][0], "gnome");
+        let apply = &s["commands"]["apply"]["input_schema"]["properties"];
+        assert_eq!(apply["image"]["type"], "string");
+        assert_eq!(apply["fill"]["type"], "string");
+        assert_eq!(apply["fill_only"]["type"], "boolean");
     }
 }
 

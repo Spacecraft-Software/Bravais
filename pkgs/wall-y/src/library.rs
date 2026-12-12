@@ -68,8 +68,9 @@ pub enum Placed {
 }
 
 /// Ensure `src` is in the library; returns its path there. A different file
-/// already holding the name is a conflict, never overwritten.
-pub fn place(src: &Path, library: &Path) -> Result<(PathBuf, Placed), PlaceError> {
+/// already holding the name is a conflict, never overwritten. Under
+/// `dry_run` every check runs and nothing is copied.
+pub fn place(src: &Path, library: &Path, dry_run: bool) -> Result<(PathBuf, Placed), PlaceError> {
     let name = src
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())
@@ -87,9 +88,38 @@ pub fn place(src: &Path, library: &Path) -> Result<(PathBuf, Placed), PlaceError
             Err(PlaceError::Conflict(dest))
         };
     }
+    if dry_run {
+        return Ok((dest, Placed::Copied));
+    }
     std::fs::create_dir_all(library).map_err(|e| PlaceError::Io(e.to_string()))?;
-    std::fs::copy(src, &dest).map_err(|e| PlaceError::Io(e.to_string()))?;
-    Ok((dest, Placed::Copied))
+    // `create_new`: if another run created the name since the check above,
+    // this fails instead of overwriting it.
+    let copied = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&dest)
+        .and_then(|mut out| {
+            let mut input = std::fs::File::open(src)?;
+            std::io::copy(&mut input, &mut out)?;
+            out.sync_all()
+        });
+    match copied {
+        Ok(()) => Ok((dest, Placed::Copied)),
+        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+            if same_content(src, &dest) {
+                Ok((dest, Placed::AlreadyThere))
+            } else {
+                Err(PlaceError::Conflict(dest))
+            }
+        }
+        Err(e) => {
+            let _ = std::fs::remove_file(&dest);
+            Err(PlaceError::Io(format!(
+                "cannot copy into {}: {e}",
+                dest.display()
+            )))
+        }
+    }
 }
 
 fn same_content(a: &Path, b: &Path) -> bool {

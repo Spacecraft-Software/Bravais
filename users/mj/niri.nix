@@ -29,6 +29,16 @@ let
       inherit pkgs;
       steelboreToml = steelborePalette.tomlFile;
     }).wall-y;
+  # The login wallpaper as one store script, so the image path is quoted once
+  # by escapeShellArg and never passes through a compositor's own quoting
+  # (Niri's KDL strings, Margo's `sh -c`). The channel's own awww is passed
+  # explicitly, and the fill is bare hex (Margo reads `#` as a comment).
+  wallpaperLogin = pkgs.writeShellScript "wall-y-login" ''
+    exec ${lib.getExe wallY} apply \
+      --awww ${wallpaperPkg}/bin/${wallpaperBin} \
+      --fill ${steelborePalette.convert.bareHex steelborePalette.background} \
+      ${lib.escapeShellArg "${config.home.homeDirectory}/${wallpaper.file}"}
+  '';
   dropdownHeight = toString (dropdown.heightPercent / 100.0);
 in
 {
@@ -187,12 +197,12 @@ in
           default-floating-position x=0 y=0 relative-to="top"
       }
 
-      // Startup. The wallpaper daemon needs to bind its IPC socket before
-      // any client command; the inline sleep gives it a moment before the
-      // image is set. The wallpaper is a loose file in ~ (not Nix-managed), so
-      // fall back to the solid background-role fill if it's ever missing.
+      // Startup. Wall-Y waits for the wallpaper daemon to bind its socket,
+      // then shows the image; the wallpaper is a loose file in ~ (not
+      // Nix-managed), so it paints the solid background-role fill if the file
+      // is ever missing.
       spawn-at-startup "${wallpaperPkg}/bin/${wallpaperBin}-daemon"
-      spawn-at-startup "sh" "-c" "PATH=${wallpaperPkg}/bin:$PATH exec ${lib.getExe wallY} apply --fill ${steelborePalette.convert.bareHex steelborePalette.background} ${config.home.homeDirectory}/${wallpaper.file}"
+      spawn-at-startup "${wallpaperLogin}"
       spawn-at-startup "eww" "open" "bar"
       spawn-at-startup "dunst"
       // Clipboard history (lib/clipboard-history.nix): the watcher feeds the

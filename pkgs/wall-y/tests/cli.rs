@@ -216,6 +216,48 @@ fn a_different_image_with_the_same_name_is_a_conflict() {
 }
 
 #[test]
+fn dry_run_predicts_a_conflict() {
+    let sb = Sandbox::new("dryconflict");
+    std::fs::create_dir_all(sb.path("elsewhere")).expect("mkdir");
+    let src = sb.path("elsewhere/first.png");
+    write_png(&src, [200, 100, 50]);
+    let out = sb.run(&[
+        "set",
+        src.to_str().unwrap_or_default(),
+        "--desktop",
+        "cosmic",
+        "--no-apply",
+        "--dry-run",
+    ]);
+    assert_eq!(out.status.code(), Some(5));
+}
+
+#[test]
+fn a_missing_checkout_fails_the_set_instead_of_hiding_it() {
+    let sb = Sandbox::new("norepo");
+    let out = sb.run(&[
+        "set",
+        "first.png",
+        "--desktop",
+        "cosmic",
+        "--no-apply",
+        "--repo",
+        sb.path("nowhere").to_str().unwrap_or_default(),
+    ]);
+    assert_eq!(out.status.code(), Some(1));
+    let v = json(&out.stdout);
+    assert_eq!(v["data"]["changes"][0]["target"], "lib/wallpaper.nix");
+    assert_eq!(v["data"]["changes"][0]["outcome"], "failed");
+    // stderr is one JSON object per line: diagnostics, then the error.
+    let last = out
+        .stderr
+        .split(|&b| b == b'\n')
+        .rfind(|l| !l.is_empty())
+        .unwrap_or_default();
+    assert_eq!(json(last)["error"]["code"], "PARTIAL");
+}
+
+#[test]
 fn apply_outside_a_session_is_not_found() {
     let sb = Sandbox::new("apply");
     let out = sb.run(&["apply"]);

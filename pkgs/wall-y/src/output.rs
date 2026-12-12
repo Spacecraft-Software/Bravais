@@ -219,7 +219,7 @@ impl Out {
                 matches!(format, Format::Human | Format::Explore)
                     && tty
                     && !agent
-                    && std::env::var_os("NO_COLOR").is_none()
+                    && std::env::var_os("NO_COLOR").is_none_or(|v| v.is_empty())
                     && std::env::var("TERM").as_deref() != Ok("dumb")
             }
         };
@@ -361,8 +361,8 @@ impl Out {
     }
 }
 
-/// Keep only `fields` in each object of an array (or in a lone object, or in
-/// the array under a `records`/`desktops`/`actions` key).
+/// Keep only `fields` in each object of a top-level array, or in a lone
+/// top-level object.
 pub fn trim_fields(value: serde_json::Value, fields: &[String]) -> serde_json::Value {
     use serde_json::Value;
     let keep = |v: Value| match v {

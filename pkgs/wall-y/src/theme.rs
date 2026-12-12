@@ -53,7 +53,8 @@ pub struct Inputs {
 impl Inputs {
     /// Read the live sources: the per-user and system declarations, the
     /// environment variable, `NO_COLOR`.
-    pub fn from_system(flag: Option<String>, accessible: bool) -> Self {
+    /// `no_color` is the caller's `--no-color` / `--color never`.
+    pub fn from_system(flag: Option<String>, accessible: bool, no_color: bool) -> Self {
         let doc = palette();
         let res = doc.get("resolution");
         let text = |k: &str, d: &str| {
@@ -69,7 +70,8 @@ impl Inputs {
             user_file: user_declaration().as_deref().and_then(read_active),
             env: std::env::var(env_var).ok().filter(|s| !s.is_empty()),
             system_file: read_active(&system),
-            no_color: std::env::var_os("NO_COLOR").is_some(),
+            // no-color.org: set *and non-empty*.
+            no_color: no_color || std::env::var_os("NO_COLOR").is_some_and(|v| !v.is_empty()),
             accessible,
         }
     }
@@ -87,9 +89,19 @@ fn user_declaration() -> Option<PathBuf> {
 
 /// The `active` slug of a §11.6.4 declaration file, if it has one.
 fn read_active(path: &Path) -> Option<String> {
-    let text = std::fs::read_to_string(path).ok()?;
+    active_of(&std::fs::read_to_string(path).ok()?)
+}
+
+/// `[theme] active = "<slug>"`, the shape modules/theme/declaration.nix and
+/// `theme now` write; a top-level `active` is accepted too.
+fn active_of(text: &str) -> Option<String> {
     let doc: toml::Table = text.parse().ok()?;
-    doc.get("active")?.as_str().map(str::to_owned)
+    doc.get("theme")
+        .and_then(toml::Value::as_table)
+        .and_then(|t| t.get("active"))
+        .or_else(|| doc.get("active"))?
+        .as_str()
+        .map(str::to_owned)
 }
 
 /// The embedded contract, parsed. A build that embeds an unparsable file is
@@ -99,8 +111,8 @@ fn palette() -> toml::Table {
 }
 
 /// Resolve the theme from live sources.
-pub fn resolve_live(flag: Option<String>, accessible: bool) -> Theme {
-    resolve(&palette(), &Inputs::from_system(flag, accessible))
+pub fn resolve_live(flag: Option<String>, accessible: bool, no_color: bool) -> Theme {
+    resolve(&palette(), &Inputs::from_system(flag, accessible, no_color))
 }
 
 /// §11.6 two-stage resolution. Stage 1 picks a base palette from the first
@@ -359,6 +371,19 @@ mod tests {
         assert_eq!(parse_hex("0a0b0c"), None);
         assert_eq!(parse_hex("#0a0b0"), None);
         assert_eq!(parse_hex("#zz0000"), None);
+    }
+
+    #[test]
+    fn declarations_are_read_from_the_theme_table() {
+        assert_eq!(
+            active_of("[theme]\nactive = \"steelbore-hanzo\"\n").as_deref(),
+            Some("steelbore-hanzo")
+        );
+        assert_eq!(
+            active_of("active = \"steelbore\"\n").as_deref(),
+            Some("steelbore")
+        );
+        assert_eq!(active_of("[other]\nactive = 1\n"), None);
     }
 }
 

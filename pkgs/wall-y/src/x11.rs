@@ -15,7 +15,7 @@
 use anyhow::{Context as _, Result, bail};
 use image::DynamicImage;
 use image::imageops::FilterType;
-use x11rb::connection::{Connection as _, RequestConnection as _};
+use x11rb::connection::Connection as _;
 use x11rb::protocol::randr::ConnectionExt as _;
 use x11rb::protocol::xproto::{
     AtomEnum, ChangeWindowAttributesAux, CloseDown, ConnectionExt as _, CreateGCAux, ImageFormat,
@@ -49,6 +49,9 @@ pub fn set_root(image: Option<&DynamicImage>, fill: (u8, u8, u8)) -> Result<Vec<
     let root = screen.root;
     let (width, height) = (screen.width_in_pixels, screen.height_in_pixels);
     let depth = screen.root_depth;
+    if width == 0 || height == 0 {
+        bail!("the X server reports a {width}x{height} screen");
+    }
 
     let format = setup
         .pixmap_formats
@@ -67,7 +70,14 @@ pub fn set_root(image: Option<&DynamicImage>, fill: (u8, u8, u8)) -> Result<Vec<
         .flat_map(|d| d.visuals.iter())
         .find(|v| v.visual_id == screen.root_visual)
         .context("the root visual is not listed")?;
-    let masks = Masks::new(visual.red_mask, visual.green_mask, visual.blue_mask);
+    // A 32-bit (ARGB) root visual: the bits outside the colour masks are
+    // alpha, and must be opaque or a compositor shows the wallpaper as clear.
+    let alpha = if depth == 32 {
+        !(visual.red_mask | visual.green_mask | visual.blue_mask)
+    } else {
+        0
+    };
+    let masks = Masks::new(visual.red_mask, visual.green_mask, visual.blue_mask, alpha);
     let little = setup.image_byte_order == ImageOrder::LSB_FIRST;
 
     let monitors = monitors(&conn, root).unwrap_or_default();
@@ -93,16 +103,34 @@ pub fn set_root(image: Option<&DynamicImage>, fill: (u8, u8, u8)) -> Result<Vec<
         }
     }
 
-    let pixmap = conn.generate_id()?;
-    conn.create_pixmap(depth, pixmap, root, width, height)?;
-    let gc = conn.generate_id()?;
-    conn.create_gc(gc, pixmap, &CreateGCAux::new())?;
+    let pixmap = upload(&conn, root, depth, width, &canvas.data)?;
+    install(&conn, root, pixmap)?;
+    Ok(monitors)
+}
+
+/// Upload `data` (rows of `width` 32-bit pixels) into a new pixmap.
+///
+/// Every request is checked: an X error (Alloc on a huge screen, Match on
+/// an odd visual) must stop us before the old wallpaper is freed.
+fn upload(
+    conn: &impl x11rb::connection::Connection,
+    root: u32,
+    depth: u8,
+    width: u16,
+    data: &[u8],
+) -> Result<u32> {
     let row_bytes = usize::from(width) * 4;
+    let height = u16::try_from(data.len() / row_bytes).context("screen taller than X11 allows")?;
+    let pixmap = conn.generate_id()?;
+    conn.create_pixmap(depth, pixmap, root, width, height)?
+        .check()?;
+    let gc = conn.generate_id()?;
+    conn.create_gc(gc, pixmap, &CreateGCAux::new())?.check()?;
     let budget = conn
         .maximum_request_bytes()
         .saturating_sub(PUT_IMAGE_HEADER);
-    let rows_per_chunk = (budget / row_bytes.max(1)).clamp(1, usize::from(u16::MAX));
-    for (i, chunk) in canvas.data.chunks(rows_per_chunk * row_bytes).enumerate() {
+    let rows_per_chunk = (budget / row_bytes).clamp(1, usize::from(u16::MAX));
+    for (i, chunk) in data.chunks(rows_per_chunk * row_bytes).enumerate() {
         let rows = u16::try_from(chunk.len() / row_bytes).context("chunk height overflow")?;
         let y = i16::try_from(i * rows_per_chunk).context("screen taller than X11 coordinates")?;
         conn.put_image(
@@ -116,33 +144,60 @@ pub fn set_root(image: Option<&DynamicImage>, fill: (u8, u8, u8)) -> Result<Vec<
             0,
             depth,
             chunk,
-        )?;
+        )?
+        .check()?;
     }
-    conn.free_gc(gc)?;
+    conn.free_gc(gc)?.check()?;
 
+    Ok(pixmap)
+}
+
+/// Make `pixmap` the root background and publish it, then free the previous
+/// setter's pixmap and keep ours past this process.
+fn install(conn: &impl x11rb::connection::Connection, root: u32, pixmap: u32) -> Result<()> {
     let atom = |name: &[u8]| -> Result<u32> { Ok(conn.intern_atom(false, name)?.reply()?.atom) };
     let xroot = atom(b"_XROOTPMAP_ID")?;
     let eset = atom(b"ESETROOT_PMAP_ID")?;
-    // Free the previous setter's retained pixmap (and its client), as feh
-    // and hsetroot do; an error here only means there was none.
-    if let Ok(cookie) = conn.get_property(false, root, eset, AtomEnum::PIXMAP, 0, 1)
-        && let Ok(reply) = cookie.reply()
-        && let Some(old) = reply.value32().and_then(|mut v| v.next())
-        && old != pixmap
-    {
-        let _ = conn.kill_client(old);
-    }
-    conn.change_property32(PropMode::REPLACE, root, xroot, AtomEnum::PIXMAP, &[pixmap])?;
-    conn.change_property32(PropMode::REPLACE, root, eset, AtomEnum::PIXMAP, &[pixmap])?;
+    let read = |prop: u32| -> Option<u32> {
+        conn.get_property(false, root, prop, AtomEnum::PIXMAP, 0, 1)
+            .ok()?
+            .reply()
+            .ok()?
+            .value32()?
+            .next()
+    };
+    let (old_xroot, old_eset) = (read(xroot), read(eset));
+
+    conn.change_property32(PropMode::REPLACE, root, xroot, AtomEnum::PIXMAP, &[pixmap])?
+        .check()?;
+    conn.change_property32(PropMode::REPLACE, root, eset, AtomEnum::PIXMAP, &[pixmap])?
+        .check()?;
     conn.change_window_attributes(
         root,
         &ChangeWindowAttributesAux::new().background_pixmap(pixmap),
-    )?;
-    conn.clear_area(false, root, 0, 0, 0, 0)?;
-    conn.set_close_down_mode(CloseDown::RETAIN_PERMANENT)?;
+    )?
+    .check()?;
+    conn.clear_area(false, root, 0, 0, 0, 0)?.check()?;
+
+    // Only now that the new pixmap is on the root, free the previous setter's
+    // retained one, as feh and hsetroot do: only when both properties agree
+    // (a setter that left them different does not expect it), and never id 0
+    // — KillClient(0) is AllTemporary and would kill every retained client.
+    if let Some(old) = old_eset
+        && old_xroot == Some(old)
+        && old != 0
+        && old != pixmap
+    {
+        // An error only means that client is already gone.
+        let _ = conn
+            .kill_client(old)
+            .map(x11rb::cookie::VoidCookie::ignore_error);
+    }
+    conn.set_close_down_mode(CloseDown::RETAIN_PERMANENT)?
+        .check()?;
     // A round trip: every request above has been processed before we exit.
     conn.get_input_focus()?.reply()?;
-    Ok(monitors)
+    Ok(())
 }
 
 fn monitors(conn: &impl x11rb::connection::Connection, root: u32) -> Result<Vec<Rect>> {
@@ -166,11 +221,18 @@ struct Masks {
     red: u32,
     green: u32,
     blue: u32,
+    /// Bits set in every pixel: the alpha channel of a 32-bit visual.
+    alpha: u32,
 }
 
 impl Masks {
-    const fn new(red: u32, green: u32, blue: u32) -> Self {
-        Self { red, green, blue }
+    const fn new(red: u32, green: u32, blue: u32, alpha: u32) -> Self {
+        Self {
+            red,
+            green,
+            blue,
+            alpha,
+        }
     }
 
     /// One 8-bit channel spread over `mask` (top bits kept for a narrower
@@ -185,7 +247,10 @@ impl Masks {
     }
 
     fn pack(&self, (r, g, b): (u8, u8, u8)) -> u32 {
-        Self::place(r, self.red) | Self::place(g, self.green) | Self::place(b, self.blue)
+        Self::place(r, self.red)
+            | Self::place(g, self.green)
+            | Self::place(b, self.blue)
+            | self.alpha
     }
 }
 
@@ -245,15 +310,18 @@ impl Canvas {
 mod tests {
     use super::*;
 
-    const BGRX: Masks = Masks::new(0x00ff_0000, 0x0000_ff00, 0x0000_00ff);
+    const BGRX: Masks = Masks::new(0x00ff_0000, 0x0000_ff00, 0x0000_00ff, 0);
 
     #[test]
     fn packs_truecolor_pixels() {
         assert_eq!(BGRX.pack((0x12, 0x34, 0x56)), 0x0012_3456);
         // A 5-6-5 visual keeps each channel's top bits.
-        let rgb565 = Masks::new(0xf800, 0x07e0, 0x001f);
+        let rgb565 = Masks::new(0xf800, 0x07e0, 0x001f, 0);
         assert_eq!(rgb565.pack((0xff, 0xff, 0xff)), 0xffff);
         assert_eq!(rgb565.pack((0x08, 0x04, 0x08)), 0x0821);
+        // An ARGB visual keeps every pixel opaque.
+        let argb = Masks::new(0x00ff_0000, 0x0000_ff00, 0x0000_00ff, 0xff00_0000);
+        assert_eq!(argb.pack((0, 0, 0)), 0xff00_0000);
     }
 
     #[test]

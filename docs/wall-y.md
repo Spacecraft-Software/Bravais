@@ -42,9 +42,14 @@ updated at once by `apply`. Commit the one-line change like a `theme set`.
 
 The session is detected from the environment, never chosen by a flag:
 `XDG_CURRENT_DESKTOP` naming GNOME, KDE or COSMIC selects that desktop's
-writer; otherwise `WAYLAND_DISPLAY` selects awww (or swww, whichever is on
-PATH — the login lines put the channel's own package first) and `DISPLAY`
-the X11 root window.
+writer; otherwise `WAYLAND_DISPLAY` selects awww (or swww: `--awww <PATH>`,
+else whichever is on PATH; the login lines pass the channel's own) and
+`DISPLAY` the X11 root window. A missing image is a warning, not an error:
+`apply` then paints the fill colour, which is what the login lines rely on.
+
+The Niri and Margo login lines run a generated `wall-y-login` store script,
+so the image path is quoted once (`lib.escapeShellArg`) and never passes
+through KDL or `sh -c` quoting.
 
 - **awww:** Wall-Y polls `awww query` for up to five seconds, so the login
   line no longer needs a `sleep`; then `awww img`, or `awww clear <fill>`
@@ -52,9 +57,11 @@ the X11 root window.
 - **X11 root:** x11rb's pure-Rust connection; the image is decoded once,
   scaled to cover each RandR monitor (Lanczos3) and uploaded into one
   root-sized pixmap, kept with `RetainPermanent`. Its id goes into
-  `_XROOTPMAP_ID` and `ESETROOT_PMAP_ID`; the previous setter's retained
-  pixmap is freed first (`KillClient`, as feh and hsetroot do). Only 24/32-bit
-  TrueColor roots are supported, which is every modern X server.
+  `_XROOTPMAP_ID` and `ESETROOT_PMAP_ID`. Every request is checked, and only
+  once the new pixmap is on the root is the previous setter's retained one
+  freed (`KillClient`, as feh and hsetroot do — never id 0, and only when both
+  properties agree). Only 24/32-bit TrueColor roots are supported, which is
+  every modern X server; a 32-bit root gets an opaque alpha channel.
 
 ## Colours and modes
 

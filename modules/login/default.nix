@@ -305,7 +305,7 @@ let
     (
       sleep 1
       ${pkgs.leftwm}/bin/leftwm-command "LoadTheme $HOME/.config/leftwm/themes/current/theme.ron"
-      ${lib.getExe wallY} apply --fill '${steelborePalette.background}' "$HOME/${wallpaper.file}"
+      ${lib.getExe wallY} apply --fill '${steelborePalette.background}' "$HOME"/${lib.escapeShellArg wallpaper.file}
     ) &
     exec ${pkgs.leftwm}/bin/leftwm
   '';

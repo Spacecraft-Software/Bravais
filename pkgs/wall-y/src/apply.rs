@@ -88,29 +88,42 @@ fn on_path(names: &[&'static str]) -> Option<&'static str> {
         .find(|n| std::env::split_paths(&path).any(|d| d.join(n).is_file()))
 }
 
-fn run(bin: &str, args: &[&str]) -> Result<()> {
+fn run(bin: &Path, args: &[&str]) -> Result<()> {
     let out = Command::new(bin)
         .args(args)
         .output()
-        .with_context(|| format!("cannot run {bin}"))?;
+        .with_context(|| format!("cannot run {}", bin.display()))?;
     if out.status.success() {
         Ok(())
     } else {
         bail!(
-            "{bin} {}: {}",
+            "{} {}: {}",
+            bin.display(),
             args.join(" "),
-            String::from_utf8_lossy(&out.stderr).trim()
+            desktops::proc_error(&out)
         )
     }
 }
 
-fn awww(image: Option<&Path>, fill_hex: &str) -> Result<(&'static str, String)> {
-    let bin = on_path(&["awww", "swww"]).context("neither awww nor swww is on PATH")?;
+fn awww(
+    image: Option<&Path>,
+    fill_hex: &str,
+    explicit: Option<&Path>,
+) -> Result<(&'static str, String)> {
+    let bin = if let Some(b) = explicit {
+        b.to_path_buf()
+    } else {
+        PathBuf::from(on_path(&["awww", "swww"]).context("neither awww nor swww is on PATH")?)
+    };
+    let bin = bin.as_path();
+    let name = bin
+        .file_name()
+        .map_or_else(|| "awww".into(), |n| n.to_string_lossy().into_owned());
     let deadline = Instant::now() + DAEMON_WAIT;
     while run(bin, &["query"]).is_err() {
         if Instant::now() >= deadline {
             bail!(
-                "{bin}-daemon did not answer within {} s; is it running?",
+                "{name}-daemon did not answer within {} s; is it running?",
                 DAEMON_WAIT.as_secs()
             );
         }
@@ -119,7 +132,7 @@ fn awww(image: Option<&Path>, fill_hex: &str) -> Result<(&'static str, String)> 
     if let Some(img) = image {
         let path = img.to_string_lossy();
         match run(bin, &["img", &path]) {
-            Ok(()) => return Ok(("image", format!("{bin} img"))),
+            Ok(()) => return Ok(("image", format!("{name} img"))),
             Err(e) => {
                 run(bin, &["clear", fill_hex.trim_start_matches('#')])?;
                 return Ok(("fill", format!("{e:#}; filled instead")));
@@ -127,7 +140,7 @@ fn awww(image: Option<&Path>, fill_hex: &str) -> Result<(&'static str, String)> 
         }
     }
     run(bin, &["clear", fill_hex.trim_start_matches('#')])?;
-    Ok(("fill", format!("{bin} clear")))
+    Ok(("fill", format!("{name} clear")))
 }
 
 fn x11(image: Option<&Path>, fill: (u8, u8, u8)) -> Result<(&'static str, String)> {
@@ -168,10 +181,12 @@ pub fn decode(path: &Path) -> Result<image::DynamicImage> {
 }
 
 /// Show `image` (or only `fill`, `#rrggbb`) in `session`.
+/// `awww_bin` is the awww (or swww) binary to drive; `None` searches PATH.
 pub fn apply(
     session: Session,
     image: Option<&Path>,
     fill_hex: &str,
+    awww_bin: Option<&Path>,
     dry_run: bool,
 ) -> Result<Applied> {
     // Accept `rrggbb` too: some configs (Margo's) read `#` as a comment.
@@ -185,6 +200,10 @@ pub fn apply(
         fill: fill_hex.to_owned(),
         detail: String::new(),
     };
+    // The same refusal a real run gives, so `--dry-run` predicts it.
+    if matches!(session, Session::Desktop(_)) && image.is_none() {
+        bail!("this desktop has no solid-colour mode in Wall-Y; give an image");
+    }
     if dry_run {
         return Ok(Applied {
             detail: "planned".into(),
@@ -192,7 +211,7 @@ pub fn apply(
         });
     }
     let (shown, detail) = match session {
-        Session::Awww => awww(image, fill_hex)?,
+        Session::Awww => awww(image, fill_hex, awww_bin)?,
         Session::X11Root => x11(image, fill)?,
         Session::Desktop(d) => {
             let img =

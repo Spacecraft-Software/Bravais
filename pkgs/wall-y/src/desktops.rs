@@ -69,6 +69,20 @@ impl Change {
     }
 }
 
+/// A failed subprocess's message: stderr, else stdout (where
+/// plasma-apply-wallpaperimage reports), else the exit status.
+pub fn proc_error(o: &std::process::Output) -> String {
+    let pick = |b: &[u8]| String::from_utf8_lossy(b).trim().to_owned();
+    let (err, out) = (pick(&o.stderr), pick(&o.stdout));
+    if !err.is_empty() {
+        err
+    } else if !out.is_empty() {
+        out
+    } else {
+        format!("exited with {}", o.status)
+    }
+}
+
 // --- file URIs -------------------------------------------------------------
 
 /// `file://` URI for an absolute path, percent-encoding every byte outside
@@ -143,8 +157,31 @@ fn gnome_status() -> Status {
     }
 }
 
+/// Whether GNOME's background schema is installed. `gsettings` often is
+/// (it ships with glib) while GNOME is not, and a `set` would then fail.
+fn gnome_schema_present() -> Result<bool, std::io::Error> {
+    Command::new("gsettings")
+        .args(["list-keys", GNOME_SCHEMA])
+        .output()
+        .map(|o| o.status.success())
+}
+
 fn gnome_write(image: &Path, dry_run: bool) -> Change {
     let uri = file_uri(image);
+    match gnome_schema_present() {
+        Ok(true) => {}
+        Ok(false) => {
+            return Change::new(
+                "gnome",
+                "skipped",
+                "GNOME's background schema is not installed",
+            );
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            return Change::new("gnome", "skipped", "gsettings is not installed");
+        }
+        Err(e) => return Change::new("gnome", "failed", format!("gsettings: {e}")),
+    }
     if dry_run {
         return Change::new(
             "gnome",
@@ -160,14 +197,8 @@ fn gnome_write(image: &Path, dry_run: bool) -> Change {
     for args in calls {
         match Command::new("gsettings").args(&args).output() {
             Ok(o) if o.status.success() => {}
-            Ok(o) => {
-                return Change::new(
-                    "gnome",
-                    "failed",
-                    String::from_utf8_lossy(&o.stderr).trim().to_owned(),
-                );
-            }
-            Err(e) => return Change::new("gnome", "skipped", format!("gsettings: {e}")),
+            Ok(o) => return Change::new("gnome", "failed", proc_error(&o)),
+            Err(e) => return Change::new("gnome", "failed", format!("gsettings: {e}")),
         }
     }
     Change::new("gnome", "written", uri)
@@ -266,6 +297,7 @@ fn plasma_status() -> Status {
     };
     let images = plasma_images(&text);
     let mut distinct: Vec<&String> = images.iter().collect();
+    distinct.sort_unstable();
     distinct.dedup();
     Status {
         desktop: Desktop::Plasma,
@@ -279,6 +311,12 @@ fn plasma_status() -> Status {
 /// True when a process whose command name is `name` runs (read from /proc,
 /// no `pgrep` dependency).
 pub fn process_running(name: &str) -> bool {
+    use std::os::unix::fs::MetadataExt as _;
+    // Only this user's processes: another user's plasmashell says nothing
+    // about the session Wall-Y runs in.
+    let Ok(me) = std::fs::metadata("/proc/self").map(|m| m.uid()) else {
+        return false;
+    };
     let Ok(dir) = std::fs::read_dir("/proc") else {
         return false;
     };
@@ -289,6 +327,7 @@ pub fn process_running(name: &str) -> bool {
                 .bytes()
                 .all(|b| b.is_ascii_digit())
         })
+        .filter(|e| e.metadata().is_ok_and(|m| m.uid() == me))
         .any(|e| std::fs::read_to_string(e.path().join("comm")).is_ok_and(|c| c.trim_end() == name))
 }
 
@@ -311,11 +350,7 @@ fn plasma_write(image: &Path, dry_run: bool) -> Change {
             Ok(o) if o.status.success() => {
                 Change::new("plasma", "written", "via plasma-apply-wallpaperimage")
             }
-            Ok(o) => Change::new(
-                "plasma",
-                "failed",
-                String::from_utf8_lossy(&o.stderr).trim().to_owned(),
-            ),
+            Ok(o) => Change::new("plasma", "failed", proc_error(&o)),
             Err(e) => Change::new(
                 "plasma",
                 "failed",
@@ -374,24 +409,56 @@ pub fn cosmic_source(text: &str) -> Option<String> {
         .map(str::to_owned)
 }
 
-/// Replace the `source:` line's value, or `None` when the file has none.
+/// Replace the whole value of the `source:` field — which COSMIC Settings
+/// may have written over several lines (`Color(Gradient(( ... )))`) — with
+/// `Path("<path>")`. `None` when the file has no `source:` field.
 pub fn cosmic_set_source(text: &str, path: &str) -> Option<String> {
-    let mut done = false;
-    let out: String = text
-        .split_inclusive('\n')
-        .map(|line| {
-            let body = line.trim_start();
-            if !done && body.starts_with("source:") {
-                done = true;
-                let indent = &line[..line.len() - body.len()];
-                let eol = if line.ends_with('\n') { "\n" } else { "" };
-                format!("{indent}source: Path(\"{path}\"),{eol}")
-            } else {
-                line.to_owned()
+    let key = text
+        .match_indices("source:")
+        .map(|(at, _)| at)
+        .find(|&at| {
+            text[..at]
+                .trim_end_matches([' ', '\t'])
+                .ends_with(['\n', '('])
+                || at == 0
+        })?;
+    let value_start = key + "source:".len();
+    let end = value_end(text, value_start)?;
+    let mut out = String::with_capacity(text.len() + path.len());
+    out.push_str(&text[..value_start]);
+    out.push_str(" Path(\"");
+    out.push_str(path);
+    out.push_str("\")");
+    out.push_str(&text[end..]);
+    Some(out)
+}
+
+/// The byte offset where a RON value starting at `start` ends: the first
+/// top-level `,` or the `)` closing the enclosing struct, with nested
+/// brackets and string literals skipped. `None` when it never ends.
+fn value_end(text: &str, start: usize) -> Option<usize> {
+    let mut depth = 0usize;
+    let mut in_str = false;
+    let mut escaped = false;
+    for (off, c) in text.get(start..)?.char_indices() {
+        if in_str {
+            match (escaped, c) {
+                (true, _) => escaped = false,
+                (false, '\\') => escaped = true,
+                (false, '"') => in_str = false,
+                _ => {}
             }
-        })
-        .collect();
-    done.then_some(out)
+            continue;
+        }
+        match c {
+            '"' => in_str = true,
+            '(' | '[' | '{' => depth += 1,
+            ')' | ']' | '}' | ',' if depth == 0 => return Some(start + off),
+            ')' | ']' | '}' => depth -= 1,
+            _ => {}
+        }
+    }
+    None
 }
 
 /// A fresh `all` entry, with cosmic-bg's own defaults beside the image.
@@ -433,8 +500,18 @@ fn cosmic_write(image: &Path, dry_run: bool) -> Change {
     let file = dir.join("all");
     let path = image.to_string_lossy();
     let new = match std::fs::read_to_string(&file) {
-        Ok(text) => cosmic_set_source(&text, &path).unwrap_or_else(|| cosmic_default(&path)),
-        Err(_) => cosmic_default(&path),
+        Ok(text) => match cosmic_set_source(&text, &path) {
+            Some(t) => t,
+            None => {
+                return Change::new(
+                    "cosmic",
+                    "failed",
+                    format!("{} has no source: field Wall-Y can replace", file.display()),
+                );
+            }
+        },
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => cosmic_default(&path),
+        Err(e) => return Change::new("cosmic", "failed", format!("{}: {e}", file.display())),
     };
     if dry_run {
         return Change::new(
@@ -470,6 +547,9 @@ pub fn status(d: Desktop) -> Status {
 }
 
 pub fn write(d: Desktop, image: &Path, dry_run: bool) -> Change {
+    if let Err(e) = check_path(image) {
+        return Change::new(d.name(), "failed", e.to_string());
+    }
     match d {
         Desktop::Gnome => gnome_write(image, dry_run),
         Desktop::Plasma => plasma_write(image, dry_run),
@@ -558,6 +638,15 @@ mod tests {
         );
         assert!(new.is_some_and(|t| t.contains("scaling_mode: Zoom")));
         assert!(cosmic_set_source("(output: \"all\")", "/x").is_none());
+        // A multi-line value COSMIC Settings writes is replaced whole.
+        let grad = "(\n    output: \"all\",\n    source: Color(Gradient((\n        colors: [(1.0, 0.0, 0.0)],\n        radius: 180.0,\n    ))),\n    scaling_mode: Zoom,\n)";
+        let out = cosmic_set_source(grad, "/w.png").unwrap_or_default();
+        assert_eq!(
+            out,
+            "(\n    output: \"all\",\n    source: Path(\"/w.png\"),\n    scaling_mode: Zoom,\n)"
+        );
+        // A "source:" inside a string is not the field.
+        assert!(cosmic_set_source("(note: \"source: x\")", "/w").is_none());
     }
 
     #[test]

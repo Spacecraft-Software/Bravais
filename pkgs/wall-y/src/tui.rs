@@ -171,6 +171,13 @@ impl<'a> App<'a> {
         if k.modifiers.contains(KeyModifiers::CONTROL) && k.code == KeyCode::Char('c') {
             return Step::Quit;
         }
+        // Ctrl and Alt chords are not ours (Standard §10: leave them to the
+        // terminal and assistive technology); Shift is part of `G`.
+        if k.modifiers
+            .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT)
+        {
+            return Step::Continue;
+        }
         if self.filtering {
             match k.code {
                 KeyCode::Esc => {
@@ -408,15 +415,30 @@ pub fn linear(images: &[Image]) -> Result<Option<(Action, PathBuf)>> {
         let mark = if img.configured { " (current)" } else { "" };
         writeln!(out, "{}. {}{mark}", n + 1, img.name)?;
     }
-    write!(
-        out,
-        "Number to set everywhere, a and a number for this session only, Enter to quit: "
-    )?;
-    out.flush()?;
     drop(out);
-    let mut line = String::new();
-    std::io::stdin().lock().read_line(&mut line)?;
-    Ok(parse_choice(line.trim(), images))
+    // Empty input quits; anything else that is not a listed number asks
+    // again rather than exiting as if the user had quit.
+    loop {
+        let mut out = std::io::stdout().lock();
+        write!(
+            out,
+            "Number to set everywhere, a and a number for this session only, Enter to quit: "
+        )?;
+        out.flush()?;
+        drop(out);
+        let mut line = String::new();
+        if std::io::stdin().lock().read_line(&mut line)? == 0 {
+            return Ok(None); // end of input
+        }
+        let input = line.trim();
+        if input.is_empty() {
+            return Ok(None);
+        }
+        match parse_choice(input, images) {
+            Some(choice) => return Ok(Some(choice)),
+            None => println!("'{input}' is not a number from 1 to {}.", images.len()),
+        }
+    }
 }
 
 fn parse_choice(input: &str, images: &[Image]) -> Option<(Action, PathBuf)> {
@@ -464,7 +486,7 @@ mod tests {
     #[test]
     fn filter_and_keys() {
         let imgs = [img("Nebula.png"), img("galaxy.jpg"), img("nebula-2.webp")];
-        let theme = crate::theme::resolve_live(None, false);
+        let theme = crate::theme::resolve_live(None, false, false);
         let mut app = App::new(&imgs, &theme);
         let press = |c| KeyEvent::new(c, KeyModifiers::NONE);
         app.key(press(KeyCode::Char('/')));
@@ -483,6 +505,8 @@ mod tests {
             step,
             Step::Pick(Action::Apply, PathBuf::from("/lib/nebula-2.webp"))
         );
+        let alt_q = KeyEvent::new(KeyCode::Char('q'), KeyModifiers::ALT);
+        assert_eq!(app.key(alt_q), Step::Continue);
         assert_eq!(app.key(press(KeyCode::Char('q'))), Step::Quit);
     }
 }
