@@ -253,6 +253,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Engram bumped: it now captures Antigravity sessions run inside Orca.**
+  `engram ingest --harness antigravity` also reads the per-session roots
+  Orca keeps under `~/.config/orca/agy-sessions/`, so a session started
+  from an Orca workspace is found instead of `sessions: []`.
+
 - **BrowserOS is the default browser.** Links, HTML files and `$BROWSER`
   now open BrowserOS instead of Chrome; `app set browser chrome` switches
   back.
