@@ -256,8 +256,22 @@ let
       desktopId = "com.system76.CosmicFiles.desktop";
       exec = pkgs: "${pkgs.cosmic-files}/bin/cosmic-files";
       # The applet, not the main binary: it is what claims the bus name and
-      # spawns `cosmic-files <uri>` on ShowItems / ShowFolders.
-      dbusExec = pkgs: "${pkgs.cosmic-files}/bin/cosmic-files-applet";
+      # spawns `cosmic-files <uri>` on ShowItems / ShowFolders. It also
+      # always draws COSMIC's desktop icons for ~/Desktop; inside Plasma that
+      # layer sat above every window and showed the `.directory` file
+      # Plasma's desktop:/ worker writes there. So under Plasma
+      # (XDG_CURRENT_DESKTOP holds KDE) Dolphin's own daemon answers instead
+      # -- "Show in folder" opens Dolphin there, COSMIC Files elsewhere.
+      dbusExec =
+        pkgs:
+        toString (
+          pkgs.writeShellScript "steelbore-filemanager1" ''
+            case ":''${XDG_CURRENT_DESKTOP:-}:" in
+              *:KDE:*) exec ${pkgs.kdePackages.dolphin}/bin/dolphin --daemon ;;
+            esac
+            exec ${pkgs.cosmic-files}/bin/cosmic-files-applet
+          ''
+        );
     };
     nautilus = {
       name = "Files (Nautilus)";

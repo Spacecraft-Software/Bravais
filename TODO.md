@@ -675,6 +675,8 @@ This document tracks the implementation status of the Bravais NixOS distribution
 - [✓] `pkgs/steelbore-cosmic-unmax/` — Rust Wayland client, vendored protocol XML
 - [✓] `steelbore.desktops.cosmicUnmax` module on `cosmic-session.target`
 - [✓] Plasma: `steelbore-unmax` KWin script (`users/mj/plasma.nix`) reverts open-time maximizing within 3 s; GNOME: mutter `auto-maximize` off (2026-12-11)
+- [✓] Plasma: the revert is deferred (`Qt.callLater`, declarative script) so Krohnkite never files the window as NativeMaximized and misses the restore (2026-12-12)
+- [ ] Verify live on Plasma: a self-maximizing browser opened beside two tiles joins the layout
 - [✓] Verified live on COSMIC: globals bind, handles upgrade, state decodes,
       6 pre-existing windows correctly left alone
 - [ ] Verify the ACTING path end-to-end — open a self-maximizing client

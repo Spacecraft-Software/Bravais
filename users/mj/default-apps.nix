@@ -110,9 +110,10 @@ in
     # in the system profile, so Nautilus opened instead.
     # dbus-broker scans $XDG_DATA_HOME/dbus-1/services before XDG_DATA_DIRS
     # (first file claiming a name wins), so this user-level file shadows it.
-    # cosmic-files-applet claims the bus name and spawns `cosmic-files <uri>`
-    # on ShowItems/ShowFolders; it also renders COSMIC desktop icons for
-    # ~/Desktop as a transparent layer — invisible while ~/Desktop stays empty.
+    # The Exec line is the role's `dbusExec`, which may choose per desktop:
+    # cosmic-files' answers with Dolphin's daemon under Plasma, because its
+    # applet also draws COSMIC desktop icons there, above every window
+    # (lib/default-apps.nix).
     # Reload dbus-broker (or re-login) after switch:
     #   systemctl --user reload dbus-broker.service
     # ═══════════════════════════════════════════════════════════════════════════
