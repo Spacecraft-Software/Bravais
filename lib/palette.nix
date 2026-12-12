@@ -521,6 +521,10 @@ in
     pair = pairSlug;
   };
 
+  # The palette contract this palette was read from, for a package that
+  # embeds it and resolves the system theme at run time (pkgs/wall-y).
+  inherit tomlFile;
+
   # The counterpart palette itself, resolved exactly like this one, for a
   # consumer that must render BOTH polarities from one build — e.g. COSMIC's
   # Light Builder, which it switches to by time of day. Lazy: nothing is

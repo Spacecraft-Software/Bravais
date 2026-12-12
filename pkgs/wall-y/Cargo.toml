@@ -1,0 +1,61 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+[package]
+name = "wall-y"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+description = "Wall-Y: set the wallpaper on every Bravais desktop"
+authors = ["Mohamed Hammad <Mohamed.Hammad@SpacecraftSoftware.org>"]
+publish = false
+
+[dependencies]
+anyhow = "1.0.105"
+clap = { version = "4.6.10", features = ["derive"] }
+crossterm = "0.29"
+image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "webp"] }
+jiff = "1.1.1"
+ratatui = { version = "0.30", default-features = false, features = ["crossterm"] }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+toml = "1.2.3"
+x11rb = { version = "0.14.0", features = ["randr"] }
+
+# Release profile (Standard §3.2 — every flag noted):
+# - lto = true, codegen-units = 1: applied; whole-program optimisation.
+# - strip = true: applied; smaller closure, no debug info shipped.
+# - target-cpu=native: deliberately NOT applied. The binary is built by Nix
+#   and may be substituted from a cache onto another machine, so tuning for
+#   the build host would make it non-reproducible (same reason as preflight).
+# - PGO: not applied; the workload is a one-shot image decode, too short to
+#   profile meaningfully.
+# - mimalloc: not applied; it is C, and the allocator is not on a hot path.
+# - overflow-checks = true: applied (§3.2.2). buildRustPackage runs the tests
+#   in this profile, so the canary in src/main.rs would otherwise report them
+#   off; and Wall-Y decodes image files it did not write, once per login, so
+#   the cost is nil and the check is worth keeping in the shipped binary.
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+overflow-checks = true
+
+[lints.rust]
+ambiguous_negative_literals = "warn"
+missing_debug_implementations = "warn"
+redundant_imports = "warn"
+redundant_lifetimes = "warn"
+trivial_numeric_casts = "warn"
+unsafe_code = "forbid"
+unsafe_op_in_unsafe_fn = "warn"
+unused_lifetimes = "warn"
+
+[lints.clippy]
+complexity = { level = "warn", priority = -1 }
+correctness = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+perf = { level = "warn", priority = -1 }
+style = { level = "warn", priority = -1 }
+suspicious = { level = "warn", priority = -1 }
+# AppError is the CLI Standard error object (seven fields) and is built at
+# most once per run, on the way to exit; boxing it would only add noise.
+result_large_err = "allow"

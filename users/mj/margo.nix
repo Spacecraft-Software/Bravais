@@ -21,6 +21,23 @@ let
   dropdown = import ../../lib/dropdown-terminal.nix;
   clip = import ../../lib/clipboard-history.nix;
   wallpaper = import ../../lib/wallpaper.nix;
+  # Wall-Y (pkgs/wall-y) shows the login wallpaper; it waits for the daemon
+  # itself and paints the `background` fill if the image is missing.
+  wallY =
+    (import ../../pkgs {
+      inherit pkgs;
+      steelboreToml = steelborePalette.tomlFile;
+    }).wall-y;
+  # The login wallpaper as one store script, so the image path is quoted once
+  # by escapeShellArg and never passes through a compositor's own quoting
+  # (Niri's KDL strings, Margo's `sh -c`). The channel's own awww is passed
+  # explicitly, and the fill is bare hex (Margo reads `#` as a comment).
+  wallpaperLogin = pkgs.writeShellScript "wall-y-login" ''
+    exec ${lib.getExe wallY} apply \
+      --awww ${wallpaperPkg}/bin/${wallpaperBin} \
+      --fill ${steelborePalette.convert.bareHex steelborePalette.background} \
+      ${lib.escapeShellArg "${config.home.homeDirectory}/${wallpaper.file}"}
+  '';
   # margo colors are 0xRRGGBBAA.
   rgba = hex: alpha: "0x${steelborePalette.convert.bareHex hex}${alpha}";
   wallpaperPkg = pkgs.awww or pkgs.swww;
@@ -149,7 +166,7 @@ in
       # ── Startup: the Niri companion stack ─────────────────────────────────
       exec-once = ${pkgs.dbus}/bin/dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE
       exec-once = ${wallpaperPkg}/bin/${wallpaperBin}-daemon
-      exec-once = sh -c "sleep 1 && ${wallpaperPkg}/bin/${wallpaperBin} img ${config.home.homeDirectory}/${wallpaper.file} || ${wallpaperPkg}/bin/${wallpaperBin} clear ${steelborePalette.convert.bareHex steelborePalette.background}"
+      exec-once = ${wallpaperLogin}
       exec-once = eww open bar
       exec-once = dunst
       # NetworkManager tray icon. Margo starts no XDG autostart, which is

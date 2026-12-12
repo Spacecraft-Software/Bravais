@@ -133,7 +133,10 @@ let
 
   tt = import ../../lib/terminal-theme.nix steelborePalette;
 
-  steelborePkgs = import ../../pkgs { inherit pkgs; };
+  steelborePkgs = import ../../pkgs {
+    inherit pkgs;
+    steelboreToml = steelborePalette.tomlFile;
+  };
 
   # Each desktop environment's own session target (the same three Escape
   # Pod's session unit binds to, modules/desktops/mouse-workspace-nav.nix).
@@ -804,6 +807,9 @@ let
 in
 {
   config = lib.mkMerge [
+    # Wall-Y sets the wallpaper on every desktop (pkgs/wall-y), so it is on
+    # PATH whenever any desktop is; the WMs' login lines call it by store path.
+    { environment.systemPackages = [ steelborePkgs.wall-y ]; }
     # Caffeine is the one helper the desktop environments share with the bare
     # WMs: Plasma and COSMIC bind Mod+Shift+C to it too (users/mj/plasma.nix,
     # users/mj/desktop-theme.nix), so it must be on PATH when only they are on.
