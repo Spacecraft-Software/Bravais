@@ -716,6 +716,7 @@
           };
           inherit branding rqbit paperwm;
           resource-monitor = resource-monitor;
+          steelboreToml = (mkPalette defaultPalette).tomlFile;
           adguard = {
             cli = adguard-cli;
             ui = adguard-ui;

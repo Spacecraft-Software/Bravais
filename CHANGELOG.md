@@ -11,6 +11,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Wall-Y (`wall-y`, also `wallpaper`): one command for the wallpaper on
+  every desktop.** `wall-y set <image>` copies the image into
+  `~/Pictures/Wallpapers/Steelbore`, makes it the login wallpaper of Niri,
+  Margo and LeftWM (after the next rebuild), sets it on GNOME, Plasma and
+  COSMIC, and shows it in the running session at once. Run bare at a
+  terminal, it opens a picker with a preview of each image; `wall-y get`
+  shows what every desktop is set to. Niri, Margo and LeftWM now draw their
+  login wallpaper with it, so LeftWM no longer needs feh for this.
+
 - **Plasma's KVitals monitor now colours high readings like the other
   bars.** CPU and memory turn the theme's warning colour at 75% and its
   error colour at 90%, and the battery at 30% and 15%, the same colours and

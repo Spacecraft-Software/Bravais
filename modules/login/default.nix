@@ -140,7 +140,6 @@ let
   xinitPkg = pkgs.xinit or pkgs.xorg.xinit;
   xauthPkg = pkgs.xauth or pkgs.xorg.xauth;
   xrdbPkg = pkgs.xrdb or pkgs.xorg.xrdb;
-  xsetrootPkg = pkgs.xsetroot or pkgs.xorg.xsetroot;
   startxPath = "${xinitPkg}/bin:${xauthPkg}/bin:${xrdbPkg}/bin:${pkgs.util-linux}/bin";
 
   # Plasma X11 is gone: Plasma 6.8 (NixOS 26.11) ships only the Wayland
@@ -177,6 +176,13 @@ let
   # Every terminal's font (lib/terminal-theme.nix).
   terminalFont = (import ../../lib/terminal-theme.nix steelborePalette).theme.font;
   wallpaper = import ../../lib/wallpaper.nix;
+  # Wall-Y (pkgs/wall-y) shows the login wallpaper; it draws the X root window
+  # itself (no feh) and paints the `background` fill if the image is missing.
+  wallY =
+    (import ../../pkgs {
+      inherit pkgs;
+      steelboreToml = steelborePalette.tomlFile;
+    }).wall-y;
   saverAlacritty = (pkgs.formats.toml { }).generate "steelbore-lock-saver.toml" {
     font = {
       normal.family = terminalFont;
@@ -291,17 +297,15 @@ let
     #   it gets overwritten and gaps between tiled windows show as grey.
     #
     # The wallpaper is the same loose file Niri shows (lib/wallpaper.nix),
-    # not Nix-managed; if it is ever missing, fall back to the solid
-    # background-role fill, exactly as Niri does. --no-fehbg: nothing
-    # reads ~/.fehbg, so don't write it.
+    # not Nix-managed; Wall-Y draws it on the root window, or the solid
+    # background-role fill if it is ever missing, exactly as Niri does.
     #
     # The one-second sleep gives leftwm's IPC socket and root grab
     # time to settle.
     (
       sleep 1
       ${pkgs.leftwm}/bin/leftwm-command "LoadTheme $HOME/.config/leftwm/themes/current/theme.ron"
-      ${pkgs.feh}/bin/feh --no-fehbg --bg-fill "$HOME/${wallpaper.file}" \
-        || ${xsetrootPkg}/bin/xsetroot -solid '${steelborePalette.background}'
+      ${lib.getExe wallY} apply --fill '${steelborePalette.background}' "$HOME/${wallpaper.file}"
     ) &
     exec ${pkgs.leftwm}/bin/leftwm
   '';

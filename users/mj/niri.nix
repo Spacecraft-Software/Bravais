@@ -3,6 +3,7 @@
 # Split from home.nix in Phase D (elegance plan 3.1); zero behavior change.
 {
   config,
+  lib,
   pkgs,
   steelborePalette,
   ...
@@ -21,6 +22,13 @@ let
   dropdown = import ../../lib/dropdown-terminal.nix;
   clip = import ../../lib/clipboard-history.nix;
   wallpaper = import ../../lib/wallpaper.nix;
+  # Wall-Y (pkgs/wall-y) shows the login wallpaper; it waits for the daemon
+  # itself and paints the `background` fill if the image is missing.
+  wallY =
+    (import ../../pkgs {
+      inherit pkgs;
+      steelboreToml = steelborePalette.tomlFile;
+    }).wall-y;
   dropdownHeight = toString (dropdown.heightPercent / 100.0);
 in
 {
@@ -184,7 +192,7 @@ in
       // image is set. The wallpaper is a loose file in ~ (not Nix-managed), so
       // fall back to the solid background-role fill if it's ever missing.
       spawn-at-startup "${wallpaperPkg}/bin/${wallpaperBin}-daemon"
-      spawn-at-startup "sh" "-c" "sleep 1 && ${wallpaperPkg}/bin/${wallpaperBin} img ${config.home.homeDirectory}/${wallpaper.file} || ${wallpaperPkg}/bin/${wallpaperBin} clear ${steelborePalette.convert.bareHex steelborePalette.background}"
+      spawn-at-startup "sh" "-c" "PATH=${wallpaperPkg}/bin:$PATH exec ${lib.getExe wallY} apply --fill ${steelborePalette.convert.bareHex steelborePalette.background} ${config.home.homeDirectory}/${wallpaper.file}"
       spawn-at-startup "eww" "open" "bar"
       spawn-at-startup "dunst"
       // Clipboard history (lib/clipboard-history.nix): the watcher feeds the

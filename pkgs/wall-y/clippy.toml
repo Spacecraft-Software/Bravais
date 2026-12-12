@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Proper nouns that appear in doc comments (which double as clap help text,
+# where backticks would print literally). ".." keeps clippy's defaults.
+doc-valid-idents = ["RandR", "GNOME", "COSMIC", "KDE", "LeftWM", "Wall-Y", ".."]
