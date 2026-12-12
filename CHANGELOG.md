@@ -244,10 +244,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **BrowserOS is the default browser.** Links, HTML files and `$BROWSER`
+  now open BrowserOS instead of Chrome; `app set browser chrome` switches
+  back.
+
 - **Dependencies bumped (2026-12-12).** Flake inputs: both nixpkgs
   channels, both Home Manager channels, `construct` (with the
   `.github/skills/` copy re-synced) and `pathfinder`, whose version now
-  names the jq release it matches. Vendored pins: Claude Desktop, Codex Desktop, Grok Build and Ollama.
+  names the jq release it matches. Vendored pins: Claude Desktop, Codex
+  Desktop, Grok Build and Ollama.
 
 - **Dependencies bumped (2026-12-11).** Flake inputs `calinator` and
   `pathfinder`. Vendored pins: Artcraft's bundles, Claude Desktop, Codex
