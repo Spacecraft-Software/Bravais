@@ -22,19 +22,19 @@ let
   dropdown = import ../../lib/dropdown-terminal.nix;
   clip = import ../../lib/clipboard-history.nix;
   wallpaper = import ../../lib/wallpaper.nix;
-  # Wall-Y (pkgs/wall-y) shows the login wallpaper; it waits for the daemon
+  # Cyclorama (pkgs/cyclorama) shows the login wallpaper; it waits for the daemon
   # itself and paints the `background` fill if the image is missing.
-  wallY =
+  cyclorama =
     (import ../../pkgs {
       inherit pkgs;
       steelboreToml = steelborePalette.tomlFile;
-    }).wall-y;
+    }).cyclorama;
   # The login wallpaper as one store script, so the image path is quoted once
   # by escapeShellArg and never passes through a compositor's own quoting
   # (Niri's KDL strings, Margo's `sh -c`). The channel's own awww is passed
   # explicitly, and the fill is bare hex (Margo reads `#` as a comment).
-  wallpaperLogin = pkgs.writeShellScript "wall-y-login" ''
-    exec ${lib.getExe wallY} apply \
+  wallpaperLogin = pkgs.writeShellScript "cyc-login" ''
+    exec ${lib.getExe cyclorama} apply \
       --awww ${wallpaperPkg}/bin/${wallpaperBin} \
       --fill ${steelborePalette.convert.bareHex steelborePalette.background} \
       ${lib.escapeShellArg "${config.home.homeDirectory}/${wallpaper.file}"}
@@ -197,7 +197,7 @@ in
           default-floating-position x=0 y=0 relative-to="top"
       }
 
-      // Startup. Wall-Y waits for the wallpaper daemon to bind its socket,
+      // Startup. Cyclorama waits for the wallpaper daemon to bind its socket,
       // then shows the image; the wallpaper is a loose file in ~ (not
       // Nix-managed), so it paints the solid background-role fill if the file
       // is ever missing.

@@ -807,9 +807,9 @@ let
 in
 {
   config = lib.mkMerge [
-    # Wall-Y sets the wallpaper on every desktop (pkgs/wall-y), so it is on
+    # Cyclorama sets the wallpaper on every desktop (pkgs/cyclorama), so it is on
     # PATH whenever any desktop is; the WMs' login lines call it by store path.
-    { environment.systemPackages = [ steelborePkgs.wall-y ]; }
+    { environment.systemPackages = [ steelborePkgs.cyclorama ]; }
     # Caffeine is the one helper the desktop environments share with the bare
     # WMs: Plasma and COSMIC bind Mod+Shift+C to it too (users/mj/plasma.nix,
     # users/mj/desktop-theme.nix), so it must be on PATH when only they are on.

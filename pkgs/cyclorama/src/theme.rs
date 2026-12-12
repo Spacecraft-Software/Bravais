@@ -3,7 +3,7 @@
 // The Steelbore theme (Standard §11): which member of the palette family
 // renders this run, resolved per §11.6, with every colour read from the
 // palette contract `steelbore.toml` embedded at build time (§11.4: values are
-// read, never retyped). Nothing in Wall-Y names a hex value; every colour is
+// read, never retyped). Nothing in Cyclorama names a hex value; every colour is
 // one of the §11.1 role tokens below.
 
 use std::path::{Path, PathBuf};
@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 use ratatui::style::Color;
 
 /// The palette contract, copied into `OUT_DIR` by build.rs from the file Nix
-/// names in `WALL_Y_PALETTE_TOML` (the `construct` input's steelbore.toml).
+/// names in `CYCLORAMA_PALETTE_TOML` (the `construct` input's steelbore.toml).
 const PALETTE_TOML: &str = include_str!(concat!(env!("OUT_DIR"), "/steelbore.toml"));
 
 /// The §11.1 role tokens, resolved to terminal colours.

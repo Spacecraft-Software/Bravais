@@ -313,7 +313,7 @@ fn plasma_status() -> Status {
 pub fn process_running(name: &str) -> bool {
     use std::os::unix::fs::MetadataExt as _;
     // Only this user's processes: another user's plasmashell says nothing
-    // about the session Wall-Y runs in.
+    // about the session Cyclorama runs in.
     let Ok(me) = std::fs::metadata("/proc/self").map(|m| m.uid()) else {
         return false;
     };
@@ -506,7 +506,10 @@ fn cosmic_write(image: &Path, dry_run: bool) -> Change {
                 return Change::new(
                     "cosmic",
                     "failed",
-                    format!("{} has no source: field Wall-Y can replace", file.display()),
+                    format!(
+                        "{} has no source: field Cyclorama can replace",
+                        file.display()
+                    ),
                 );
             }
         },
@@ -558,7 +561,7 @@ pub fn write(d: Desktop, image: &Path, dry_run: bool) -> Change {
 }
 
 /// Refuse a path no desktop config can hold unescaped (RON and the INI-like
-/// appletsrc have no quoting Wall-Y could rely on).
+/// appletsrc have no quoting Cyclorama could rely on).
 pub fn check_path(image: &Path) -> Result<()> {
     let s = image
         .to_str()

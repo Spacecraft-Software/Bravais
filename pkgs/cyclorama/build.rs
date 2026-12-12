@@ -3,14 +3,14 @@
 // Re-export build-time facts into the compile as `env!`-readable variables,
 // and embed the palette contract.
 //
-// Nix supplies (pkgs/wall-y/package.nix):
+// Nix supplies (pkgs/cyclorama/package.nix):
 // - STEELBORE_OS_NAME / STEELBORE_OS_URL from lib/identity.nix;
-// - WALL_Y_LIBRARY, the image directory under $HOME, from lib/wallpaper.nix;
-// - WALL_Y_PALETTE_TOML, the `construct` input's steelbore.toml (Standard
+// - CYCLORAMA_LIBRARY, the image directory under $HOME, from lib/wallpaper.nix;
+// - CYCLORAMA_PALETTE_TOML, the `construct` input's steelbore.toml (Standard
 //   §11.4: palette values are read from that file, never retyped).
 //
 // The fallbacks serve a plain `cargo build` outside Nix only. The palette has
-// none: a Wall-Y that cannot read the contract would have to invent colours,
+// none: a Cyclorama that cannot read the contract would have to invent colours,
 // so the build stops instead and says which variable to set.
 
 // Rust guideline compliant 2026-05-18
@@ -24,8 +24,8 @@ const FACTS: [(&str, &str); 4] = [
         "STEELBORE_OS_URL",
         "https://Bravais.SpacecraftSoftware.org/",
     ),
-    ("WALL_Y_LIBRARY", "Pictures/Wallpapers/Steelbore"),
-    ("WALL_Y_CHECKOUT", "/spacecraft-software/bravais"),
+    ("CYCLORAMA_LIBRARY", "Pictures/Wallpapers/Steelbore"),
+    ("CYCLORAMA_CHECKOUT", "/spacecraft-software/bravais"),
 ];
 
 fn main() {
@@ -35,10 +35,10 @@ fn main() {
         println!("cargo:rustc-env={var}={value}");
     }
 
-    println!("cargo:rerun-if-env-changed=WALL_Y_PALETTE_TOML");
-    let Some(src) = std::env::var_os("WALL_Y_PALETTE_TOML").map(PathBuf::from) else {
+    println!("cargo:rerun-if-env-changed=CYCLORAMA_PALETTE_TOML");
+    let Some(src) = std::env::var_os("CYCLORAMA_PALETTE_TOML").map(PathBuf::from) else {
         eprintln!(
-            "error: WALL_Y_PALETTE_TOML is not set. Build through Nix (nix build .#wall-y), or point it\n\
+            "error: CYCLORAMA_PALETTE_TOML is not set. Build through Nix (nix build .#cyclorama), or point it\n\
              at the construct input's steelbore-color-palette/assets/steelbore.toml for cargo"
         );
         std::process::exit(1);
