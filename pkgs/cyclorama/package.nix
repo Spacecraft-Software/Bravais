@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Steelbore Bravais — Wall-Y (`wall-y`), the wallpaper setter for every desktop
+# Steelbore Bravais — Cyclorama (`cyc`), the wallpaper setter for every desktop
 {
   lib,
   rustPlatform,
   # The palette contract (steelborePalette.tomlFile, the construct input's
-  # steelbore.toml). Wall-Y embeds it and resolves the system theme from it at
+  # steelbore.toml). Cyclorama embeds it and resolves the system theme from it at
   # run time, so its colours are read, never retyped (Standard §11.4).
   steelboreToml ? null,
 }:
@@ -17,9 +17,9 @@ let
 in
 assert lib.assertMsg (
   steelboreToml != null
-) "wall-y needs steelboreToml: pass steelborePalette.tomlFile to pkgs/default.nix";
+) "cyclorama needs steelboreToml: pass steelborePalette.tomlFile to pkgs/default.nix";
 rustPlatform.buildRustPackage {
-  pname = "wall-y";
+  pname = "cyclorama";
   version = "0.1.0";
 
   src = lib.cleanSource ./.;
@@ -32,8 +32,8 @@ rustPlatform.buildRustPackage {
   env = {
     STEELBORE_OS_NAME = identity.name;
     STEELBORE_OS_URL = identity.urls.home;
-    WALL_Y_LIBRARY = wallpaper.dir;
-    WALL_Y_PALETTE_TOML = "${steelboreToml}";
+    CYCLORAMA_LIBRARY = wallpaper.dir;
+    CYCLORAMA_PALETTE_TOML = "${steelboreToml}";
   };
 
   # No nativeBuildInputs and no buildInputs: every dependency is pure Rust
@@ -41,18 +41,19 @@ rustPlatform.buildRustPackage {
 
   # `wallpaper` is the name a user guesses first.
   postInstall = ''
-    ln -s wall-y $out/bin/wallpaper
+    ln -s cyc $out/bin/cyclorama
+    ln -s cyc $out/bin/wallpaper
   '';
 
-  # The tools Wall-Y drives -- awww/swww, gsettings and
+  # The tools Cyclorama drives -- awww/swww, gsettings and
   # plasma-apply-wallpaperimage -- are deliberately NOT wrapped onto PATH:
   # each belongs to a desktop that may not be enabled, and pinning them here
   # would pull every desktop's tooling into the closure. They are resolved at
   # run time, and a missing one is reported as a skipped desktop.
   meta = {
-    description = "Wall-Y: set the wallpaper on every ${identity.name} desktop";
+    description = "Cyclorama: set the wallpaper on every ${identity.name} desktop";
     license = lib.licenses.gpl3Plus;
-    mainProgram = "wall-y";
+    mainProgram = "cyc";
     platforms = lib.platforms.linux;
   };
 }

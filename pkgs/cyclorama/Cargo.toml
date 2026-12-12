@@ -1,12 +1,18 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 [package]
-name = "wall-y"
+name = "cyclorama"
 version = "0.1.0"
 edition = "2024"
 license = "GPL-3.0-or-later"
-description = "Wall-Y: set the wallpaper on every Bravais desktop"
+description = "Cyclorama: set the wallpaper on every Bravais desktop"
 authors = ["Mohamed Hammad <Mohamed.Hammad@SpacecraftSoftware.org>"]
 publish = false
+
+# The command is the short form of the name; package.nix links
+# `cyclorama` and `wallpaper` to it.
+[[bin]]
+name = "cyc"
+path = "src/main.rs"
 
 [dependencies]
 anyhow = "1.0.105"
@@ -31,7 +37,7 @@ x11rb = { version = "0.14.0", features = ["randr"] }
 # - mimalloc: not applied; it is C, and the allocator is not on a hot path.
 # - overflow-checks = true: applied (§3.2.2). buildRustPackage runs the tests
 #   in this profile, so the canary in src/main.rs would otherwise report them
-#   off; and Wall-Y decodes image files it did not write, once per login, so
+#   off; and Cyclorama decodes image files it did not write, once per login, so
 #   the cost is nil and the check is worth keeping in the shipped binary.
 [profile.release]
 lto = true

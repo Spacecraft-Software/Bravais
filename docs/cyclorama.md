@@ -1,12 +1,14 @@
-# Wall-Y — the wallpaper on every desktop
+# Cyclorama — the wallpaper on every desktop
 
-`wall-y` (also installed as `wallpaper`; source in `pkgs/wall-y/`) sets the
-wallpaper on all six Bravais sessions from one command. The name is spelled
-with the hyphen on purpose: an unrelated project is already called `wally`.
+Cyclorama — `cyc` (also installed as `cyclorama` and `wallpaper`; source in
+`pkgs/cyclorama/`) sets the wallpaper on all six Bravais sessions from one
+command. A cyclorama is the curved painted backdrop at the back of a stage;
+its picker, opened by `cyc deco` (or bare `cyc` at a terminal), is called
+**Deco-R**.
 
 ## Where a wallpaper lives
 
-| Session | Read from | Wall-Y writes |
+| Session | Read from | Cyclorama writes |
 |---------|-----------|---------------|
 | Niri, Margo, LeftWM | `lib/wallpaper.nix` (`dir` + `name`), baked into each login line by the rebuild | the `name` literal, nothing else |
 | GNOME | dconf `org.gnome.desktop.background` | `picture-uri`, `picture-uri-dark`, `picture-options` via `gsettings` |
@@ -22,15 +24,15 @@ overwritten.
 ## Commands
 
 ```sh
-wall-y                      # the picker (at a terminal); JSON list otherwise
-wall-y list --json          # the library
-wall-y get                  # what every desktop is set to
-wall-y set ~/Downloads/x.png            # everywhere
-wall-y set x.png --desktop gnome        # lib/wallpaper.nix + GNOME only
-wall-y set x.png --no-repo --dry-run    # report, change nothing
-wall-y apply                # show lib/wallpaper.nix's image in this session
-wall-y apply --fill 000027 x.png        # what the WM login lines run
-wall-y schema | wall-y describe
+cyc                         # Deco-R, the picker (at a terminal); JSON list otherwise
+cyc list --json             # the library
+cyc get                     # what every desktop is set to
+cyc set ~/Downloads/x.png               # everywhere
+cyc set x.png --desktop gnome           # lib/wallpaper.nix + GNOME only
+cyc set x.png --no-repo --dry-run       # report, change nothing
+cyc apply                   # show lib/wallpaper.nix's image in this session
+cyc apply --fill 000027 x.png           # what the WM login lines run
+cyc schema | cyc describe
 ```
 
 `set` changes `lib/wallpaper.nix` in the checkout (`--repo`, then
@@ -47,11 +49,11 @@ else whichever is on PATH; the login lines pass the channel's own) and
 `DISPLAY` the X11 root window. A missing image is a warning, not an error:
 `apply` then paints the fill colour, which is what the login lines rely on.
 
-The Niri and Margo login lines run a generated `wall-y-login` store script,
+The Niri and Margo login lines run a generated `cyc-login` store script,
 so the image path is quoted once (`lib.escapeShellArg`) and never passes
 through KDL or `sh -c` quoting.
 
-- **awww:** Wall-Y polls `awww query` for up to five seconds, so the login
+- **awww:** Cyclorama polls `awww query` for up to five seconds, so the login
   line no longer needs a `sleep`; then `awww img`, or `awww clear <fill>`
   when the image cannot be shown.
 - **X11 root:** x11rb's pure-Rust connection; the image is decoded once,
@@ -65,7 +67,7 @@ through KDL or `sh -c` quoting.
 
 ## Colours and modes
 
-Wall-Y's own colours (diagnostic tags, the picker) come from the §11.6 system
+Cyclorama's own colours (diagnostic tags, the picker) come from the §11.6 system
 theme: `--theme`, the per-user declaration, `SPACECRAFT_THEME`,
 `/etc/steelbore/theme.toml`, then the palette default; `NO_COLOR` selects
 `steelbore-mono`, accessible mode the high-contrast sibling. Values are read

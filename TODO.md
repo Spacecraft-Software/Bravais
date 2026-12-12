@@ -894,18 +894,18 @@ path (disko reinstall or in-place) is still undecided.
 - [ ] L-008 Turn `systemd.shutdownRamfs` back on when the option is on, so
       systemd-shutdown can detach the dm-crypt device (constraint #51)
 
-## Wall-Y wallpaper tool (2026-12-12)
+## Cyclorama wallpaper tool (2026-12-12)
 
-- [✓] `pkgs/wall-y` — Rust CLI + TUI (`wall-y`, `wallpaper`): `list`, `get`,
-      `set`, `apply`, `tui`, `schema`, `describe`; CLI Standard envelope,
+- [✓] `pkgs/cyclorama` — Rust CLI + TUI (`cyc`, also `cyclorama` and `wallpaper`): `list`, `get`,
+      `set`, `apply`, `deco` (Deco-R picker), `schema`, `describe`; CLI Standard envelope,
       exit codes, agent detection, `--dry-run`, `--fields`, accessible mode
 - [✓] GNOME (`gsettings`), Plasma (appletsrc / `plasma-apply-wallpaperimage`)
       and COSMIC (cosmic-bg RON) writers, each a tested text transform
 - [✓] X11 root wallpaper in pure Rust (x11rb, RandR, `_XROOTPMAP_ID`) —
       replaces feh for LeftWM's login wallpaper
 - [✓] `lib/wallpaper.nix` split into `dir` + `name`; Niri, Margo and LeftWM
-      login lines call `wall-y apply`
-- [✓] Docs: AGENTS.md, PRD.md §9.4/§9.6, docs/wall-y.md, CHANGELOG.md
+      login lines call `cyc apply`
+- [✓] Docs: AGENTS.md, PRD.md §9.4/§9.6, docs/cyclorama.md, CHANGELOG.md
 - [ ] Verify on real logins: Niri, Margo, LeftWM (multi-monitor), and `set`
       from the picker on GNOME, Plasma and COSMIC
 

@@ -78,7 +78,7 @@ scripts/rebuild-classic.sh         # POSIX/Bash port of `rebuild-classic` (keep 
 lib/opencode-go.nix        # THE OpenCode Go models Claude delegates to, and what each is for (docs/ai-delegation.md)
 lib/dropdown-terminal.nix  # THE drop-down terminal's class + command (Super+`); docs/keybindings.md
 lib/wallpaper.nix          # THE wallpaper Niri, Margo and LeftWM show (a loose file under ~);
-                           #   `wall-y set` rewrites its `name` (pkgs/wall-y, docs/wall-y.md)
+                           #   `cyc set` rewrites its `name` (pkgs/cyclorama, docs/cyclorama.md)
 lib/identity.nix           # THE OS IDENTITY — name, ids, URLs, codenames; read as `steelboreIdentity`, never retyped
 theme.nix                  # THE ACTIVE THEME — one word; `theme set <slug>` rewrites it
 themes/<slug>.nix          # local themes (filename = slug); `base` to derive, or bind roles

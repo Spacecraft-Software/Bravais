@@ -230,6 +230,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "cyclorama"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "clap",
+ "crossterm",
+ "image",
+ "jiff",
+ "ratatui",
+ "serde",
+ "serde_json",
+ "toml",
+ "x11rb",
+]
+
+[[package]]
 name = "darling"
 version = "0.24.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1163,22 +1179,6 @@ name = "utf8parse"
 version = "0.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "06abde3611657adf66d383f00b093d7faecc7fa57071cce2578660c9f1010821"
-
-[[package]]
-name = "wall-y"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "clap",
- "crossterm",
- "image",
- "jiff",
- "ratatui",
- "serde",
- "serde_json",
- "toml",
- "x11rb",
-]
 
 [[package]]
 name = "wasi"

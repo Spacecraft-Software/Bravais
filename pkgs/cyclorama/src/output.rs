@@ -60,7 +60,7 @@ pub enum Exit {
     Usage = 2,
     NotFound = 3,
     /// An image of the same name but different content is already in the
-    /// library; Wall-Y never overwrites one.
+    /// library; Cyclorama never overwrites one.
     Conflict = 5,
 }
 

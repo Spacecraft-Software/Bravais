@@ -11,7 +11,7 @@
 # AdGuard source inputs) and `rqbit` (the rqbit source) are optional the
 # same way: only the packages built from them read them. `steelboreToml` (the
 # palette contract, `steelborePalette.tomlFile`) is optional the same way;
-# only wall-y embeds it.
+# only cyclorama embeds it.
 {
   pkgs,
   branding ? null,
@@ -60,7 +60,7 @@ in
   steelbore-idle-saver = pkgs.callPackage ./steelbore-idle-saver/package.nix { };
   black-ops-one = pkgs.callPackage ./black-ops-one/package.nix { };
   update-vendored = pkgs.callPackage ./update-vendored/package.nix { };
-  wall-y = pkgs.callPackage ./wall-y/package.nix { inherit steelboreToml; };
+  cyclorama = pkgs.callPackage ./cyclorama/package.nix { inherit steelboreToml; };
   steelbore-plasma-banner = pkgs.callPackage ./steelbore-plasma-banner/package.nix { };
   steelbore-bar-icons = pkgs.callPackage ./steelbore-bar-icons/package.nix { };
   steelbore-ksplash = pkgs.callPackage ./steelbore-ksplash/package.nix { brandingSrc = branding; };
