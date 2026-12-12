@@ -754,8 +754,12 @@ in
   # keeps its panel metrics in the `pinnedMetrics` of each JSON profile. They
   # are cut to cpu, ram and network down/up, the monitors the eww, GNOME and
   # COSMIC bars show; the battery has its own applet after the tray, as on
-  # those bars, and the temperature is left to the KVitals popup. Edited with
-  # jaq so every other profile setting stays the user's.
+  # those bars, and the temperature is left to the KVitals popup. Threshold
+  # colouring is on, in the palette's `warning` and `error` roles, at the eww
+  # bars' thresholds: cpu and ram warn at 75% and turn critical at 90%, the
+  # battery at 30% and 15% (users/mj/eww.nix). Edited with jaq so every other
+  # profile setting stays the user's; the colour picker and these sliders are
+  # re-forced at the next rebuild, so change them here.
   #
   # plasmashell reads both at the next
   # `systemctl --user restart plasma-plasmashell.service` or login.
@@ -829,7 +833,20 @@ in
           --key profileList)
         [ -n "$profiles" ] || continue
         trimmed=$(printf '%s' "$profiles" | ${lib.getExe pkgs.jaq} -c \
-          '.profiles |= map(.data.pinnedMetrics = "cpu/usage,ram/percentage,net/down,net/up")') || continue
+          --arg warn ${lib.escapeShellArg steelborePalette.warning} \
+          --arg crit ${lib.escapeShellArg steelborePalette.error} \
+          '.profiles |= map(.data += {
+            pinnedMetrics: "cpu/usage,ram/percentage,net/down,net/up",
+            enableThresholdColors: true,
+            warningColor: $warn,
+            criticalColor: $crit,
+            cpuWarningThreshold: 75,
+            cpuCriticalThreshold: 90,
+            ramWarningThreshold: 75,
+            ramCriticalThreshold: 90,
+            batteryWarningThreshold: 30,
+            batteryCriticalThreshold: 15
+          })') || continue
         if [ "$trimmed" != "$profiles" ]; then
           $DRY_RUN_CMD ${kwriteconfig} --file "$rc" --group Containments --group "$cont" \
             --group Applets --group "$applet" --group Configuration --group General \

@@ -11,6 +11,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Plasma's KVitals monitor now colours high readings like the other
+  bars.** CPU and memory turn the theme's warning colour at 75% and its
+  error colour at 90%, and the battery at 30% and 15%, the same colours and
+  limits as the Niri, Margo and LeftWM bar. Switching theme recolours them;
+  the colours and limits are set by the rebuild, so KVitals' own colour page
+  no longer keeps changes.
+
 - **Clipboard history on Niri, Margo and LeftWM: Ringboard.** Super+Ctrl+V
   opens a searchable history of everything copied, floating over the
   windows, as it opens Clipboard Indicator on GNOME and Klipper on Plasma;
