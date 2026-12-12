@@ -259,15 +259,17 @@ let
       # spawns `cosmic-files <uri>` on ShowItems / ShowFolders. It also
       # always draws COSMIC's desktop icons for ~/Desktop; inside Plasma that
       # layer sat above every window and showed the `.directory` file
-      # Plasma's desktop:/ worker writes there. So under Plasma
-      # (XDG_CURRENT_DESKTOP holds KDE) Dolphin's own daemon answers instead
-      # -- "Show in folder" opens Dolphin there, COSMIC Files elsewhere.
+      # Plasma's desktop:/ worker writes there. So each desktop with a file
+      # manager of its own gets that one back (by XDG_CURRENT_DESKTOP):
+      # Dolphin's daemon under Plasma (KDE), Nautilus under GNOME. COSMIC,
+      # Niri, Margo and LeftWM keep COSMIC Files.
       dbusExec =
         pkgs:
         toString (
           pkgs.writeShellScript "steelbore-filemanager1" ''
             case ":''${XDG_CURRENT_DESKTOP:-}:" in
               *:KDE:*) exec ${pkgs.kdePackages.dolphin}/bin/dolphin --daemon ;;
+              *:GNOME:*) exec ${pkgs.nautilus}/bin/nautilus --gapplication-service ;;
             esac
             exec ${pkgs.cosmic-files}/bin/cosmic-files-applet
           ''

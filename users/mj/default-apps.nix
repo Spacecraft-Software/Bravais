@@ -111,8 +111,8 @@ in
     # dbus-broker scans $XDG_DATA_HOME/dbus-1/services before XDG_DATA_DIRS
     # (first file claiming a name wins), so this user-level file shadows it.
     # The Exec line is the role's `dbusExec`, which may choose per desktop:
-    # cosmic-files' answers with Dolphin's daemon under Plasma, because its
-    # applet also draws COSMIC desktop icons there, above every window
+    # cosmic-files' answers with Dolphin under Plasma and Nautilus under
+    # GNOME, because its applet also draws COSMIC desktop icons there
     # (lib/default-apps.nix).
     # Reload dbus-broker (or re-login) after switch:
     #   systemctl --user reload dbus-broker.service

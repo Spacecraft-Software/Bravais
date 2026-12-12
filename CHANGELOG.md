@@ -539,7 +539,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   folder" started COSMIC Files' helper, which also draws COSMIC's desktop
   icons; inside Plasma they sat on top of every window and showed the
   hidden file Plasma keeps in `~/Desktop`. Under Plasma, "Show in folder"
-  now opens Dolphin; every other desktop keeps COSMIC Files.
+  now opens Dolphin and under GNOME Nautilus, each desktop's own file
+  manager; COSMIC, Niri, Margo and LeftWM keep COSMIC Files.
 
 - **On Plasma, a window alone on its desktop no longer fills the screen.**
   The tiler stretched a lone window over the whole screen, so Chrome,
