@@ -316,7 +316,7 @@ only consumer, and holds the only `xdg.mimeApps` block in the tree.
 |---|---|
 | `editor` | Text MIME types — what double-clicking a text file opens |
 | `browser` | `text/html`, `application/xhtml+xml`, `x-scheme-handler/*`, and `$BROWSER` |
-| `fileManager` | `inode/directory` **and** the `org.freedesktop.FileManager1` D-Bus name, which "Show in folder" resolves instead |
+| `fileManager` | `inode/directory` **and** the `org.freedesktop.FileManager1` D-Bus name, which "Show in folder" resolves instead (with `cosmic-files`, Plasma answers with Dolphin and GNOME with Nautilus: the COSMIC applet would draw its desktop icons over their windows) |
 | `imageViewer` | Image types incl. PSD, EXR and camera RAW formats |
 | `termEditor` | `$EDITOR`, `$VISUAL`, the `edit` alias, `git core.editor`. Binds no MIME types |
 

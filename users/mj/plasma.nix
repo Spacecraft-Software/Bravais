@@ -315,6 +315,16 @@ let
   # maximize only in the first seconds after a window opens; one the user
   # asks for later is left alone. Verified live 2026-12-11: a window started
   # maximized reports maximizeMode 3 at windowAdded and is restored.
+  #
+  # The revert is deferred (Qt.callLater) until windowAdded has reached
+  # every script. Run inside that signal, it could beat Krohnkite's own
+  # windowAdded handler: Krohnkite then read the still-maximized mode,
+  # filed the window as NativeMaximized and, having not yet connected its
+  # maximizedAboutToChange listener, never heard the revert -- the window
+  # was left at its restore size outside the layout until maximized and
+  # restored by hand (seen 2026-12-12 with a browser opened beside two
+  # tiles). It is a declarative script because plain KWin JavaScript has
+  # no way to defer a call.
   unmaxScript = {
     "kwin/scripts/steelbore-unmax/metadata.json".text = builtins.toJSON {
       KPackageStructure = "KWin/Script";
@@ -323,43 +333,57 @@ let
         Name = "Steelbore open-maximize reverter";
         Description = "Restores windows that maximize themselves as they open";
         License = "GPL-3.0-or-later";
-        Version = "1.0";
+        Version = "1.1";
       };
-      X-Plasma-API = "javascript";
-      X-Plasma-MainScript = "code/main.js";
+      X-Plasma-API = "declarativescript";
+      X-Plasma-MainScript = "ui/main.qml";
     };
-    "kwin/scripts/steelbore-unmax/contents/code/main.js".text = ''
+    "kwin/scripts/steelbore-unmax/contents/ui/main.qml".text = ''
       // SPDX-License-Identifier: GPL-3.0-or-later
       // Written by Bravais (users/mj/plasma.nix). Do not edit.
-      // Same grace as steelbore-niri-unmax: long enough for a browser's
-      // late request, short enough that a deliberate maximize survives.
-      const GRACE_MS = 3000;
-      // The drop-down terminal places itself; never touch it.
-      const IGNORED = new Set([${builtins.toJSON (import ../../lib/dropdown-terminal.nix).appId}]);
+      import QtQuick
+      import org.kde.kwin
 
-      function unmaximize(w) {
-          if (!w.fullScreen && w.maximizeMode !== 0) {
-              w.setMaximize(false, false);
-          }
-      }
+      Item {
+          // Same grace as steelbore-niri-unmax: long enough for a browser's
+          // late request, short enough that a deliberate maximize survives.
+          readonly property int graceMs: 3000
+          // The drop-down terminal places itself; never touch it.
+          readonly property var ignored: [${builtins.toJSON (import ../../lib/dropdown-terminal.nix).appId}]
 
-      function watch(w) {
-          if (!w.normalWindow || IGNORED.has(String(w.resourceClass))) {
-              return;
+          function unmaximize(w) {
+              if (!w.deleted && !w.fullScreen && w.maximizeMode !== 0) {
+                  w.setMaximize(false, false);
+              }
           }
-          const opened = Date.now();
-          unmaximize(w);
-          const onChange = function () {
-              if (Date.now() - opened > GRACE_MS) {
-                  w.maximizedChanged.disconnect(onChange);
+
+          // A fresh closure per call: Qt.callLater coalesces repeated calls
+          // of one function, which would drop all but the last window.
+          function later(w) {
+              Qt.callLater(function () { unmaximize(w); });
+          }
+
+          function watch(w) {
+              if (!w.normalWindow || ignored.indexOf(String(w.resourceClass)) !== -1) {
                   return;
               }
-              unmaximize(w);
-          };
-          w.maximizedChanged.connect(onChange);
-      }
+              const opened = Date.now();
+              later(w);
+              const onChange = function () {
+                  if (Date.now() - opened > graceMs) {
+                      w.maximizedChanged.disconnect(onChange);
+                      return;
+                  }
+                  later(w);
+              };
+              w.maximizedChanged.connect(onChange);
+          }
 
-      workspace.windowAdded.connect(watch);
+          Connections {
+              target: Workspace
+              function onWindowAdded(w) { watch(w); }
+          }
+      }
     '';
   };
 in

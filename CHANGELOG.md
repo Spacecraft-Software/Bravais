@@ -530,6 +530,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **On Plasma, a window that opens maximized now joins the tiles every
+  time.** A browser opened beside other windows could be un-maximized but
+  left out of the layout, at its old size, until maximized and restored by
+  hand. The un-maximize now waits until the tiler has seen the new window.
+
+- **On Plasma, no stray `.directory` icon above your windows.** "Show in
+  folder" started COSMIC Files' helper, which also draws COSMIC's desktop
+  icons; inside Plasma they sat on top of every window and showed the
+  hidden file Plasma keeps in `~/Desktop`. Under Plasma, "Show in folder"
+  now opens Dolphin and under GNOME Nautilus, each desktop's own file
+  manager; COSMIC, Niri, Margo and LeftWM keep COSMIC Files.
+
 - **On Plasma, a window alone on its desktop no longer fills the screen.**
   The tiler stretched a lone window over the whole screen, so Chrome,
   BrowserOS and others still looked maximized after the earlier fix, which
