@@ -264,7 +264,7 @@
         buildInputs = (old.buildInputs or [ ]) ++ [ unstablePkgs.sqlite ];
       }))
 
-      # `pathfinder-jq` — Pathfinder 0.2.0, a jq 1.8.1-compatible jq in safe
+      # `pathfinder-jq` — Pathfinder 1.8.1, a jq 1.8.1-compatible jq in safe
       # Rust with its own engine, run in process (one binary, no wrapper),
       # installed with `bin/jq -> pathfinder` so that for this user `jq` IS
       # Pathfinder, and `bin/mjq`, its own short name. jaq alone is not a safe
