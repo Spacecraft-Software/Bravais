@@ -99,7 +99,7 @@
     * **zoxide** 🦀 `[CLI ⌨️]` *(Smarter `cd` command with history)*
 * **Text Processing & System Utils**
     * **jaq** 🦀 `[CLI ⌨️]` *(JSON processor / fast `jq` clone)*
-    * **jq** ⚠️ `[CLI ⌨️]` *(The reference JSON processor, for scripts pinned to its exact semantics)*
+    * **Pathfinder** 🦀 `[CLI ⌨️]` *(Spacecraft Software's jq 1.8.1-compatible `jq`, for scripts pinned to jq's exact semantics; the C jq is not installed)*
     * **uutils** 🦀 `[CLI ⌨️]` *(Cross-platform Rust Coreutils reimplementation)*
     * **rustybox** 🦀 `[CLI ⌨️]` *(100% Rust Busybox clone)*
     * **procs** 🦀 `[CLI ⌨️]` *(Modern `ps` alternative with colored output)*
