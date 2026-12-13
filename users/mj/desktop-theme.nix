@@ -292,7 +292,7 @@ in
     #
     # A window alone on its desktop fills the work area: Krohnkite's
     # soleWindowWidth/Height stay at their 100% default. That window is
-    # tiled, not maximized (maximizeMode 0), so steelbore-unmax
+    # tiled, not maximized (maximizeMode 0), so steelbore-plasma-unmax
     # (plasma.nix) never touches it. An 80% x 90% inset was tried on
     # 2026-12-12 to tell a tiled lone window from a maximized one; the
     # windows that really stayed out of the layout were the silently
@@ -307,7 +307,7 @@ in
       [Plugins]
       krohnkiteEnabled=true
       steelbore-gesturesEnabled=true
-      steelbore-unmaxEnabled=true
+      steelbore-plasma-unmaxEnabled=true
 
       [Script-krohnkite]
       ignoreClass=${(import ../../lib/dropdown-terminal.nix).appId}
