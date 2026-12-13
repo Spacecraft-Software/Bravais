@@ -137,9 +137,9 @@ let
 
   # Terminal: Meta+Return, as Mod+Return under Niri, LeftWM and Margo. Shipped
   # the same way as Caffeine above, but also pinned in kglobalshortcutsrc
-  # (plasmaSharedShortcuts below): Krohnkite claims Meta+Return for "Set
-  # master", and once kglobalaccel has recorded this entry with no key, the
-  # desktop-file default is never applied again. Plasma's own Konsole key,
+  # (plasmaSharedShortcuts below): Krohnkite, the tiler before Karousel,
+  # claimed Meta+Return for "Set master", and once kglobalaccel has recorded
+  # this entry with no key, the desktop-file default is never applied again. Plasma's own Konsole key,
   # Ctrl+Alt+T, is left as it is.
   terminalShortcut = ''
     [Desktop Entry]
@@ -264,6 +264,88 @@ let
     ''
   ) (lib.range 1 9);
 
+  # Karousel's keys (plasmaSharedShortcuts explains the mapping). Each is
+  # "active,default,description", the default being Karousel 0.17's own, so
+  # kglobalaccel's record matches what the script registers; \t separates
+  # two keys. Karousel's actions live under [kwin] as karousel-<action>.
+  pinKwin = key: value: ''
+    $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
+      --group kwin --key "${key}" "$(printf '%b' '${value}')"
+  '';
+  karouselPins = {
+    "karousel-window-toggle-floating" = "Meta+V,Meta+Space,Toggle floating";
+    "karousel-focus-left" = "Meta+Left\\tMeta+Alt+H,Meta+A,Move focus left";
+    "karousel-focus-right" = "Meta+Right\\tMeta+Alt+L,Meta+D,Move focus right";
+    "karousel-focus-up" = "Meta+Up\\tMeta+Alt+K,Meta+W,Move focus up";
+    "karousel-focus-down" = "Meta+Down\\tMeta+Alt+J,Meta+S,Move focus down";
+    "karousel-window-move-left" = "Meta+[,Meta+Shift+A,Move window left";
+    "karousel-window-move-right" = "Meta+],Meta+Shift+D,Move window right";
+    "karousel-window-move-up" = "Meta+Shift+Up\\tMeta+Shift+K,Meta+Shift+W,Move window up";
+    "karousel-window-move-down" = "Meta+Shift+Down\\tMeta+Shift+J,Meta+Shift+S,Move window down";
+    "karousel-column-move-left" = "Meta+Shift+Left\\tMeta+Shift+H,Meta+Ctrl+Shift+A,Move column left";
+    "karousel-column-move-right" =
+      "Meta+Shift+Right\\tMeta+Shift+L,Meta+Ctrl+Shift+D,Move column right";
+    "karousel-column-width-increase" = "Meta+=,Meta+Ctrl++,Increase column width";
+    "karousel-column-width-decrease" = "Meta+-,Meta+Ctrl+-,Decrease column width";
+    "karousel-columns-width-equalize" = "none,Meta+Ctrl+X,Equalize widths of visible columns";
+    "karousel-columns-squeeze-left" = "none,Meta+Ctrl+A,Squeeze left column onto the screen";
+    "karousel-columns-squeeze-right" = "none,Meta+Ctrl+D,Squeeze right column onto the screen";
+    # KWin's own keys that Karousel takes over.
+    "Window Quick Tile Left" = "none,Meta+Left,Quick Tile Window to the Left";
+    "Window Quick Tile Right" = "none,Meta+Right,Quick Tile Window to the Right";
+    "Window Quick Tile Top" = "none,Meta+Up,Quick Tile Window to the Top";
+    "Window Quick Tile Bottom" = "none,Meta+Down,Quick Tile Window to the Bottom";
+    "view_zoom_in" = "Meta+Ctrl+=,Meta++\\tMeta+=,Zoom In";
+    "view_zoom_out" = "Meta+Ctrl+-,Meta+-,Zoom Out";
+  }
+  # Meta+N and Meta+Shift+N switch desktops and send windows there.
+  // lib.listToAttrs (
+    lib.concatMap (
+      n:
+      let
+        i = toString n;
+      in
+      [
+        (lib.nameValuePair "karousel-focus-${i}" "none,Meta+${i},Move focus to column ${i}")
+        (lib.nameValuePair "karousel-window-move-to-column-${i}" "none,Meta+Shift+${i},Move window to column ${i}")
+      ]
+    ) (lib.range 1 9)
+  );
+  # Every Krohnkite action that ever held a key, cleared (Krohnkite is
+  # disabled; see plasmaSharedShortcuts).
+  # Default and description are left as none and the action name: one
+  # default (FocusPrev's Meta+,) would split the comma-separated value.
+  krohnkiteCleared = [
+    "KrohnkiteFocusNext"
+    "KrohnkiteFocusPrev"
+    "KrohnkiteFocusLeft"
+    "KrohnkiteFocusRight"
+    "KrohnkiteFocusDown"
+    "KrohnkiteFocusUp"
+    "KrohnkiteShiftDown"
+    "KrohnkiteShiftUp"
+    "KrohnkiteShiftLeft"
+    "KrohnkiteShiftRight"
+    "KrohnkiteGrowHeight"
+    "KrohnkiteShrinkHeight"
+    "KrohnkiteShrinkWidth"
+    "KrohnkitegrowWidth"
+    "KrohnkiteIncrease"
+    "KrohnkiteDecrease"
+    "KrohnkiteToggleFloat"
+    "KrohnkiteFloatAll"
+    "KrohnkiteNextLayout"
+    "KrohnkitePreviousLayout"
+    "KrohnkiteRotate"
+    "KrohnkiteRotatePart"
+    "KrohnkiteSetMaster"
+    "KrohnkiteTileLayout"
+    "KrohnkiteMonocleLayout"
+  ];
+  karouselKeys =
+    lib.concatStrings (lib.mapAttrsToList pinKwin karouselPins)
+    + lib.concatStrings (map (key: pinKwin key "none,none,${key}") krohnkiteCleared);
+
   # KWin ships 3- and 4-finger left/right swipes for desktops and a 4-finger
   # up/down swipe for Overview / Grid View (virtualdesktops.cpp,
   # plugins/overview), but no 3-finger Overview. This declarative script
@@ -306,9 +388,11 @@ let
   };
 
   # Browsers and Electron apps save "was maximized" and ask for it again on
-  # every new window. Krohnkite leaves a window KWin has maximized out of the
-  # layout (its NativeMaximized state), so such a window covered the screen
-  # instead of tiling. KWin has no setting for this: a window rule with
+  # every new window. The tiler -- Karousel since 2026-12-13, Krohnkite
+  # before it -- leaves a window KWin has maximized out of the layout
+  # (Karousel stops arranging it; Krohnkite filed it as NativeMaximized), so
+  # such a window covered the screen instead of tiling. The history below
+  # was measured under Krohnkite. KWin has no setting for this: a window rule with
   # "Apply Initially" misses a request made after the window maps, and
   # "Force" would also take the maximize key away. So, like
   # steelbore-niri-unmax and steelbore-cosmic-unmax, this script reverts a
@@ -327,8 +411,8 @@ let
   # no way to defer a call.
   #
   # The revert is a bounce -- maximize, then restore -- not a bare
-  # restore. Krohnkite learns a window is no longer maximized only from
-  # maximizedAboutToChange, and KWin emits that only when the *requested*
+  # restore. Both Krohnkite and Karousel learn a window is no longer
+  # maximized only from maximizedAboutToChange, and KWin emits that only when the *requested*
   # mode changes (XdgToplevelWindow::maximize). A Chromium popup opened
   # with a position (BrowserOS's Google sign-in) maps with the restore
   # already requested but the maximize still applied: setMaximize(false)
@@ -367,7 +451,7 @@ let
           function unmaximize(w) {
               if (!w.deleted && !w.fullScreen && w.maximizeMode !== 0) {
                   // Bounce, so the restore is always a requested-mode
-                  // change Krohnkite hears (see plasma.nix).
+                  // change the tiler hears (see plasma.nix).
                   w.setMaximize(true, true);
                   w.setMaximize(false, false);
               }
@@ -541,21 +625,25 @@ in
   # app-menu keys in every session. Meta+F, Meta+Shift+D and Meta+Shift+N
   # are unbound in stock Plasma; Meta+A had been given to "Walk through
   # activities" in System Settings, and is taken off it below.
-  # The Krohnkite tiling script (desktop-theme.nix) ships defaults on four of
-  # the shared keys: Meta+Return (set master), Meta+D (fewer master windows),
-  # Meta+F (toggle float) and Meta+L (focus right). Those four actions are
-  # left with no key, so the shared key reaches the action above;
-  # Krohnkite's other keys (Meta+H/J/K, Meta+Shift+H/J/K/L, Meta+I, ...) stay.
-  # Meta+Shift+L (move right) was pinned to none while it was the lock key;
-  # it is written back to Krohnkite's default here.
-  # Krohnkite also takes the WMs' tiling keys: Meta+V toggle float (Klipper's
-  # clipboard popup moves from Meta+V to Meta+Ctrl+V), Meta+Alt+H/J/K/L focus
-  # beside its Meta+H/J/K (Meta+Alt+L was "Switch to Last-Used Keyboard
-  # Layout", now keyless; Meta+Space switches layouts), Meta+Shift+arrows
-  # move beside Meta+Shift+H/J/K/L (taken from KWin's window to
-  # next/previous screen), and Meta+Ctrl+Space next layout beside Meta+\.
-  # Its "Toggle Float All" shipped on Meta+Shift+F, the shared maximize key,
-  # and won it, so Meta+Shift+F floated every window; it has no key now.
+  # Karousel, the scrolling tiler (desktop-theme.nix), takes the keys Niri
+  # uses for the same actions: Meta+V toggle floating (Klipper's popup moves
+  # to Meta+Ctrl+V), Meta+arrows and Meta+Alt+H/J/K/L focus (KWin's quick
+  # tile gives up Meta+arrows; a tiler places windows), Meta+Shift+Left/
+  # Right and Meta+Shift+H/L move the column (KWin's window to next/previous
+  # screen gives them up), Meta+Shift+Up/Down and Meta+Shift+K/J move the
+  # window within its column, Meta+[ / Meta+] move the window into or out
+  # of the neighbouring column (Niri's consume / expel), Meta+R cycles the
+  # preset widths and Meta+Minus / Meta+Equal change the column width
+  # (KWin's zoom moves to Meta+Ctrl+Minus / Meta+Ctrl+Equal). Karousel's own
+  # defaults sat on shared keys -- Meta+Space (keyboard layout), Meta+A/D/W/S
+  # and Meta+Shift+A/D/W/S (app menu, KRunner, overview, ...), Meta+Ctrl+A
+  # (wiremix), Meta+Ctrl+X (Klipper), Meta+1..9 and Meta+Shift+1..9
+  # (desktops) -- so those actions are moved or left with no key. Its other
+  # keys (Meta+Home/End, Meta+X stacked column, Meta+Alt+PgUp/PgDown
+  # scrolling, ...) stay.
+  # Krohnkite, the tiler before Karousel, is installed but disabled. Every
+  # key it ever held is cleared, so a stored Krohnkite shortcut never keeps
+  # a key from Karousel.
   # Its shortcuts live under [kwin], keyed by the script's action name.
   # Pinned like the keys above, with the same trade-off; read at the next
   # Plasma login. printf turns the \t separators into tabs.
@@ -612,47 +700,20 @@ in
         fresh = "none,Meta+Ctrl+A,Activate Window Demanding Attention";
       }}
       $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
-        --group kwin --key KrohnkiteSetMaster "none,Meta+Return,Krohnkite: Set master"
-      $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
-        --group kwin --key KrohnkiteDecrease "none,Meta+D,Krohnkite: Decrease"
-      $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
-        --group kwin --key KrohnkiteToggleFloat "Meta+V,Meta+F,Krohnkite: Toggle Float"
-      $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
-        --group kwin --key KrohnkiteFloatAll "none,Meta+Shift+F,Krohnkite: Toggle Float All"
-      $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
         --group plasmashell --key show-on-mouse-pos \
         "Meta+Ctrl+V,Meta+V,Show Clipboard Items at Mouse Position"
       $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
         --group "KDE Keyboard Layout Switcher" --key "Switch to Last-Used Keyboard Layout" \
         "none,Meta+Alt+L,Switch to Last-Used Keyboard Layout"
       $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
-        --group kwin --key KrohnkiteFocusLeft "$(printf 'Meta+H\tMeta+Alt+H,none,Krohnkite: Focus Left')"
-      $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
-        --group kwin --key KrohnkiteFocusDown "$(printf 'Meta+J\tMeta+Alt+J,none,Krohnkite: Focus Down')"
-      $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
-        --group kwin --key KrohnkiteFocusUp "$(printf 'Meta+K\tMeta+Alt+K,none,Krohnkite: Focus Up')"
-      $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
-        --group kwin --key KrohnkiteShiftLeft "$(printf 'Meta+Shift+H\tMeta+Shift+Left,none,Krohnkite: Move Left')"
-      $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
-        --group kwin --key KrohnkiteShiftDown "$(printf 'Meta+Shift+J\tMeta+Shift+Down,none,Krohnkite: Move Down/Next')"
-      $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
-        --group kwin --key KrohnkiteShiftUp "$(printf 'Meta+Shift+K\tMeta+Shift+Up,none,Krohnkite: Move Up/Prev')"
-      $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
         --group kwin --key "Window to Next Screen" "none,Meta+Shift+Right,Move Window to Next Screen"
       $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
         --group kwin --key "Window to Previous Screen" "none,Meta+Shift+Left,Move Window to Previous Screen"
       $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
-        --group kwin --key KrohnkiteNextLayout \
-        "$(printf '%s\t%s' 'Meta+\\' 'Meta+Ctrl+Space,none,Krohnkite: Next Layout')"
-      $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
         --group services --group steelbore-shortcuts.desktop --key _launch \
         "$(printf 'Meta+?\tMeta+Shift+/')"
-      $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
-        --group kwin --key KrohnkiteShiftRight \
-        "$(printf 'Meta+Shift+L\tMeta+Shift+Right,Meta+Shift+L,Krohnkite: Move Right')"
-      $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
-        --group kwin --key KrohnkiteFocusRight "Meta+Alt+L,Meta+L,Krohnkite: Focus Right"
     ''
+    + karouselKeys
     + desktopKeys
   );
 

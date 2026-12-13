@@ -681,6 +681,10 @@ This document tracks the implementation status of the Bravais NixOS distribution
 - [✓] Plasma: a lone window fills the work area again (Krohnkite `soleWindowWidth/Height` back at 100%) (2026-12-13)
 - [✓] Plasma: the KWin script is renamed `steelbore-plasma-unmax`, beside `steelbore-niri-unmax` and `steelbore-cosmic-unmax` (2026-12-13)
 - [ ] Verify live on Plasma: a self-maximizing browser opened beside two tiles joins the layout
+- [✓] Scrolling tiling everywhere it exists: Karousel replaces Krohnkite on Plasma (Niri's keys pinned, Krohnkite disabled with its keys cleared); Margo defaults to `scroller` at 0.5 with ⅓/½/⅔ presets (2026-12-13)
+- [✓] Gaps 8 px in every session: Margo 10 → 8, Karousel 8/8, COSMIC `(8, 8)`; Niri, PaperWM and LeftWM already 8 (2026-12-13)
+- [ ] Verify live on Plasma after a login: Karousel tiles, its keys reach their actions (no stale Krohnkite grab), the drop-down terminal stays out of the strip, a self-maximizing browser joins it
+- [ ] Verify live on Margo and COSMIC: scroller by default, 8 px gaps
 - [✓] Verified live on COSMIC: globals bind, handles upgrade, state decodes,
       6 pre-existing windows correctly left alone
 - [ ] Verify the ACTING path end-to-end — open a self-maximizing client
