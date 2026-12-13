@@ -253,6 +253,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Plasma's open-maximize reverter is now `steelbore-plasma-unmax`**, the
+  name it shows under System Settings → KWin Scripts, matching
+  `steelbore-niri-unmax` and `steelbore-cosmic-unmax`. Behaviour is
+  unchanged.
+
 - **Engram bumped again; its package now brings its own SQLite.** The
   workaround that added SQLite to Engram's build in Bravais is gone, since
   Engram's own package supplies it.

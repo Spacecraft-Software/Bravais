@@ -339,11 +339,11 @@ let
   # Asking for maximize first makes the restore a real change, so both
   # signals fire in one call and KWin sends the client one configure.
   unmaxScript = {
-    "kwin/scripts/steelbore-unmax/metadata.json".text = builtins.toJSON {
+    "kwin/scripts/steelbore-plasma-unmax/metadata.json".text = builtins.toJSON {
       KPackageStructure = "KWin/Script";
       KPlugin = {
-        Id = "steelbore-unmax";
-        Name = "Steelbore open-maximize reverter";
+        Id = "steelbore-plasma-unmax";
+        Name = "Steelbore Plasma open-maximize reverter";
         Description = "Restores windows that maximize themselves as they open";
         License = "GPL-3.0-or-later";
         Version = "1.2";
@@ -351,7 +351,7 @@ let
       X-Plasma-API = "declarativescript";
       X-Plasma-MainScript = "ui/main.qml";
     };
-    "kwin/scripts/steelbore-unmax/contents/ui/main.qml".text = ''
+    "kwin/scripts/steelbore-plasma-unmax/contents/ui/main.qml".text = ''
       // SPDX-License-Identifier: GPL-3.0-or-later
       // Written by Bravais (users/mj/plasma.nix). Do not edit.
       import QtQuick
