@@ -680,12 +680,19 @@ in
     }
     ${lib.concatMapStrings enableExtension parityUuids}
     ${enableExtension quakeUuid}
-    # PaperWM's catch-all winprop (new windows half the screen wide), added
-    # only while no catch-all exists: the list also holds the rules made in
-    # PaperWM's Winprops pane, so it is never replaced, and a catch-all of
-    # the user's own wins.
+    # PaperWM's catch-all winprop (new windows lib/tiling.nix's share of the
+    # screen wide), added only while no catch-all exists: the list also
+    # holds the rules made in PaperWM's Winprops pane, so it is never
+    # replaced, and a catch-all of the user's own wins. One Bravais wrote
+    # (exactly this shape) is rewritten when the shared width changes.
     stbList=$(${dconf} read /org/gnome/shell/extensions/paperwm/winprops || true)
     stbItem=${lib.escapeShellArg "'${paperwmDefaultWinprop}'"}
+    stbOurs='{"preferredWidth":"[0-9]*%","wm_class":"\*"}'
+    if printf '%s' "$stbList" | ${lib.getExe pkgs.gnugrep} -q "'$stbOurs'" &&
+      ! printf '%s' "$stbList" | ${lib.getExe pkgs.gnugrep} -qF "$stbItem"; then
+      stbList=$(printf '%s' "$stbList" | ${lib.getExe pkgs.gnused} "s|'$stbOurs'|$stbItem|")
+      run $stbDbus ${dconf} write /org/gnome/shell/extensions/paperwm/winprops "$stbList"
+    fi
     if ! printf '%s' "$stbList" | ${lib.getExe pkgs.gnugrep} -q '"wm_class": *"\*"'; then
       case "$stbList" in
         "" | "@as []" | "[]")
