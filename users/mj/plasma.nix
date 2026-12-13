@@ -325,6 +325,19 @@ let
   # restored by hand (seen 2026-12-12 with a browser opened beside two
   # tiles). It is a declarative script because plain KWin JavaScript has
   # no way to defer a call.
+  #
+  # The revert is a bounce -- maximize, then restore -- not a bare
+  # restore. Krohnkite learns a window is no longer maximized only from
+  # maximizedAboutToChange, and KWin emits that only when the *requested*
+  # mode changes (XdgToplevelWindow::maximize). A Chromium popup opened
+  # with a position (BrowserOS's Google sign-in) maps with the restore
+  # already requested but the maximize still applied: setMaximize(false)
+  # is then a no-op, the client's ack lands with only maximizedChanged,
+  # and Krohnkite kept the popup as NativeMaximized at its 500x762 restore
+  # size, outside the layout for good (seen 2026-12-13; measured: added
+  # with maximizeMode 3, restored 72 ms later with no aboutToChange).
+  # Asking for maximize first makes the restore a real change, so both
+  # signals fire in one call and KWin sends the client one configure.
   unmaxScript = {
     "kwin/scripts/steelbore-unmax/metadata.json".text = builtins.toJSON {
       KPackageStructure = "KWin/Script";
@@ -333,7 +346,7 @@ let
         Name = "Steelbore open-maximize reverter";
         Description = "Restores windows that maximize themselves as they open";
         License = "GPL-3.0-or-later";
-        Version = "1.1";
+        Version = "1.2";
       };
       X-Plasma-API = "declarativescript";
       X-Plasma-MainScript = "ui/main.qml";
@@ -353,6 +366,9 @@ let
 
           function unmaximize(w) {
               if (!w.deleted && !w.fullScreen && w.maximizeMode !== 0) {
+                  // Bounce, so the restore is always a requested-mode
+                  // change Krohnkite hears (see plasma.nix).
+                  w.setMaximize(true, true);
                   w.setMaximize(false, false);
               }
           }

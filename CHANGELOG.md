@@ -551,12 +551,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   now opens Dolphin and under GNOME Nautilus, each desktop's own file
   manager; COSMIC, Niri, Margo and LeftWM keep COSMIC Files.
 
-- **On Plasma, a window alone on its desktop no longer fills the screen.**
-  The tiler stretched a lone window over the whole screen, so Chrome,
-  BrowserOS and others still looked maximized after the earlier fix, which
-  only undoes a real maximize. A lone window now opens centred at 80% of
-  the width and 90% of the height; add a second window and the two tile
-  as before.
+- **On Plasma, popups that open maximized now join the tiling layout.**
+  A browser popup such as BrowserOS's Google sign-in window opened
+  maximized, was restored a moment later, and then stayed at its small
+  restore size floating over the tiles: the tiler never heard about the
+  restore. Such windows are now restored in a way the tiler notices, so
+  they tile like any other window. A window alone on its desktop still
+  fills the screen; that window is tiled, not maximized.
 
 - **Orca shows `orca-ide` as registered for other terminals.** Orca could
   never register its command-line tool itself here (it cannot unpack its
