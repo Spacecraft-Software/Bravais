@@ -14,6 +14,7 @@
 }:
 
 let
+  tiling = import ../../lib/tiling.nix;
   # Super alone opens the app grid instead of the window overview. GNOME has
   # no setting for this: mutter's `overlay-key` only names the key, and the
   # shell always answers it with Overview.toggle(). This extension replaces
@@ -133,7 +134,7 @@ let
   # Winprops pane writes it.
   paperwmDefaultWinprop = builtins.toJSON {
     wm_class = "*";
-    preferredWidth = "50%";
+    preferredWidth = "${toString (builtins.floor (tiling.columnProportion * 100))}%";
   };
   # PaperWM keeps the drop-down terminal out of the tiling strip, in its
   # scratch (floating) layer, where the Quake Terminal extension places it.
@@ -313,10 +314,10 @@ in
     # one. The border is the palette's `focus` role, as Margo's focused
     # border (users/mj/margo.nix), coloured in xdg.configFile above.
     "org/gnome/shell/extensions/paperwm" = {
-      window-gap = 8;
-      horizontal-margin = 8;
-      vertical-margin = 8;
-      vertical-margin-bottom = 8;
+      window-gap = tiling.gap;
+      horizontal-margin = tiling.gap;
+      vertical-margin = tiling.gap;
+      vertical-margin-bottom = tiling.gap;
       selection-border-size = 2;
       cycle-width-steps = [
         0.33333

@@ -77,6 +77,7 @@ pkgs/preflight/            # THE supported rebuild orchestrator (Rust) — super
 scripts/rebuild-classic.sh         # POSIX/Bash port of `rebuild-classic` (keep ALL THREE in step)
 lib/opencode-go.nix        # THE OpenCode Go models Claude delegates to, and what each is for (docs/ai-delegation.md)
 lib/dropdown-terminal.nix  # THE drop-down terminal's class + command (Super+`); docs/keybindings.md
+lib/tiling.nix             # THE tiling gap and new-column width every session reads
 lib/wallpaper.nix          # THE wallpaper Niri, Margo and LeftWM show (a loose file under ~);
                            #   `wall-y set` rewrites its `name` (pkgs/wall-y, docs/wall-y.md)
 lib/identity.nix           # THE OS IDENTITY — name, ids, URLs, codenames; read as `steelboreIdentity`, never retyped

@@ -20,6 +20,12 @@
     let
       # The drop-down terminal's command and height (lib/dropdown-terminal.nix).
       dropdown = import ../../lib/dropdown-terminal.nix;
+      # The shared gap (lib/tiling.nix). LeftWM puts `margin` on every side
+      # of every window and `workspace_margin` inside the screen edge, so
+      # half the gap for each gives the gap between windows and at the edge
+      # (two 8 px margins made 16 px until 2026-12-13).
+      tiling = import ../../lib/tiling.nix;
+      halfGap = toString (tiling.gap / 2);
       # The clipboard history's watcher, GUI and window (lib/clipboard-history.nix).
       clip = import ../../lib/clipboard-history.nix;
       # The monitor glyphs, shared with the other bars (lib/bar-glyphs.nix).
@@ -286,8 +292,8 @@
             // window left no way to tell which one had focus.
             (
                 border_width: 2,
-                margin: 8,
-                workspace_margin: Some(8),
+                margin: ${halfGap},
+                workspace_margin: Some(${halfGap}),
                 default_border_color: "${steelborePalette.background}",
                 floating_border_color: "${steelborePalette.background}",
                 focused_border_color: "${steelborePalette.focus}",
