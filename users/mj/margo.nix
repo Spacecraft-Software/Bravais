@@ -17,6 +17,7 @@
 }:
 
 let
+  tiling = import ../../lib/tiling.nix;
   # The drop-down terminal's class, command and height.
   dropdown = import ../../lib/dropdown-terminal.nix;
   clip = import ../../lib/clipboard-history.nix;
@@ -53,12 +54,12 @@ in
       # ── Look ──────────────────────────────────────────────────────────────
       borderpx          = 2
       border_radius     = 10
-      # 8 px inside and out, as every Bravais session (Niri, PaperWM,
-      # Karousel, LeftWM, COSMIC).
-      gappih            = 8
-      gappiv            = 8
-      gappoh            = 8
-      gappov            = 8
+      # The shared gap inside and out, as every Bravais session
+      # (lib/tiling.nix).
+      gappih            = ${toString tiling.gap}
+      gappiv            = ${toString tiling.gap}
+      gappoh            = ${toString tiling.gap}
+      gappov            = ${toString tiling.gap}
       focused_opacity   = 1.00
       unfocused_opacity = 0.92
       cursor_size       = 24
@@ -135,7 +136,7 @@ in
       new_is_master               = 0
       default_mfact               = 0.55
       default_nmaster             = 1
-      scroller_default_proportion = 0.500
+      scroller_default_proportion = ${toString tiling.columnProportion}
       scroller_focus_center       = 1
       scroller_proportion_preset  = 0.333, 0.500, 0.667
 

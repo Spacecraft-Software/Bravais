@@ -422,15 +422,16 @@ let
   # with maximizeMode 3, restored 72 ms later with no aboutToChange).
   # Asking for maximize first makes the restore a real change, so both
   # signals fire in one call and KWin sends the client one configure.
+  tiling = import ../../lib/tiling.nix;
   unmaxScript = {
     "kwin/scripts/steelbore-plasma-unmax/metadata.json".text = builtins.toJSON {
       KPackageStructure = "KWin/Script";
       KPlugin = {
         Id = "steelbore-plasma-unmax";
-        Name = "Steelbore Plasma open-maximize reverter";
-        Description = "Restores windows that maximize themselves as they open";
+        Name = "Steelbore Plasma new-window placement";
+        Description = "Restores windows that maximize themselves as they open and gives each new column half the screen";
         License = "GPL-3.0-or-later";
-        Version = "1.2";
+        Version = "1.3";
       };
       X-Plasma-API = "declarativescript";
       X-Plasma-MainScript = "ui/main.qml";
@@ -447,6 +448,10 @@ let
           readonly property int graceMs: 3000
           // The drop-down terminal places itself; never touch it.
           readonly property var ignored: [${builtins.toJSON (import ../../lib/dropdown-terminal.nix).appId}]
+          // lib/tiling.nix: the gap Karousel is set to, and the share of the
+          // screen a new column opens at.
+          readonly property int gap: ${toString tiling.gap}
+          readonly property real proportion: ${toString tiling.columnProportion}
 
           function unmaximize(w) {
               if (!w.deleted && !w.fullScreen && w.maximizeMode !== 0) {
@@ -463,18 +468,45 @@ let
               Qt.callLater(function () { unmaximize(w); });
           }
 
+          // Karousel keeps a tiled window below the floating ones
+          // (tiledKeepBelow), so keepBelow tells a column from a window it
+          // floats (its window rules, dialogs). The width is Karousel's own
+          // preset formula for this proportion, so Meta+R lands on the same
+          // value; Karousel adopts a width set from outside as the column's.
+          function sizeColumn(w) {
+              if (w.deleted || w.fullScreen || w.maximizeMode !== 0 || !w.keepBelow) {
+                  return;
+              }
+              const desk = w.desktops.length === 1 ? w.desktops[0] : Workspace.currentDesktop;
+              const area = Workspace.clientArea(KWin.PlacementArea, w.output, desk);
+              const width = Math.floor((area.width - gap) * proportion - gap);
+              const g = w.frameGeometry;
+              w.frameGeometry = Qt.rect(g.x, g.y, width, g.height);
+          }
+
           function watch(w) {
               if (!w.normalWindow || ignored.indexOf(String(w.resourceClass)) !== -1) {
                   return;
               }
               const opened = Date.now();
+              // Sized once, as soon as the window is not maximized: at once
+              // for most, after the revert for one that opened maximized.
+              let sized = w.transient || !w.resizeable;
+              const sizeOnce = function () {
+                  if (!sized && w.maximizeMode === 0) {
+                      sized = true;
+                      Qt.callLater(function () { sizeColumn(w); });
+                  }
+              };
               later(w);
+              sizeOnce();
               const onChange = function () {
                   if (Date.now() - opened > graceMs) {
                       w.maximizedChanged.disconnect(onChange);
                       return;
                   }
                   later(w);
+                  sizeOnce();
               };
               w.maximizedChanged.connect(onChange);
           }

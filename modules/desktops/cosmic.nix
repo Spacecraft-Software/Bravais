@@ -213,6 +213,12 @@ let
 
   someRgb = body: "Some(${body})";
 
+  cosmicGaps =
+    let
+      g = toString (import ../../lib/tiling.nix).gap;
+    in
+    "(${g}, ${g})";
+
   darkBuilderDir = "cosmic/com.system76.CosmicTheme.Dark.Builder/v1";
   lightBuilderDir = "cosmic/com.system76.CosmicTheme.Light.Builder/v1";
   modeDir = "cosmic/com.system76.CosmicTheme.Mode/v1";
@@ -357,11 +363,11 @@ in
         "${darkBuilderDir}/destructive".text = someRgb rgb.error;
         "${darkBuilderDir}/text_tint".text = someRgb rgb.foreground;
         "${darkBuilderDir}/neutral_tint".text = someRgb rgb.accent;
-        # Tiling gaps, (outer, inner): 8 px at the screen edge and between
-        # windows, as every Bravais session. cosmic-comp splits the inner
-        # gap between two neighbours, so this is 8 px, not 16. COSMIC's
+        # Tiling gaps, (outer, inner): the shared gap at the screen edge and
+        # between windows (lib/tiling.nix). cosmic-comp splits the inner gap
+        # between two neighbours, so (8, 8) is 8 px, not 16. COSMIC's
         # default is (0, 8).
-        "${darkBuilderDir}/gaps".text = "(8, 8)";
+        "${darkBuilderDir}/gaps".text = cosmicGaps;
 
         # Light Builder — used while is_dark is false. Every field is
         # the light counterpart's own role, measured against its own canvas in
@@ -373,7 +379,7 @@ in
         "${lightBuilderDir}/destructive".text = someRgb rgbLight.error;
         "${lightBuilderDir}/text_tint".text = someRgb rgbLight.foreground;
         "${lightBuilderDir}/neutral_tint".text = someRgb rgbLight.structure;
-        "${lightBuilderDir}/gaps".text = "(8, 8)";
+        "${lightBuilderDir}/gaps".text = cosmicGaps;
 
         # No time-of-day switching: the desktop stays in the active palette's
         # polarity (is_dark, written by `cosmicTheme` above), as every other

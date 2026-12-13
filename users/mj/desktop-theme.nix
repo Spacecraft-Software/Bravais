@@ -12,6 +12,7 @@
 
 let
   dropdownAppId = (import ../../lib/dropdown-terminal.nix).appId;
+  tiling = import ../../lib/tiling.nix;
   # Karousel's built-in window rules (0.17), plus the drop-down terminal.
   # See the KWIN section below.
   karouselWindowRules = builtins.toJSON [
@@ -348,16 +349,19 @@ in
     # pinned to the shared scheme in plasma.nix. Krohnkite, the master-stack
     # tiler used until 2026-12-13, stays installed but disabled.
     #
-    # Gaps are 8 px at the screen edge and between columns, as in every
-    # Bravais session (Karousel's defaults are 16 outside, 8 inside).
+    # Gaps are the shared gap (lib/tiling.nix) at the screen edge and between
+    # columns, as in every Bravais session (Karousel's defaults are 16
+    # outside, 8 inside).
     #
     # Karousel's windowRules replace its built-in list wholesale, so the list
     # below is that list plus the drop-down terminal (lib/dropdown-terminal.nix),
     # which steelbore-dropdown places at the top of the screen and must never
     # be pulled into the strip. The upstream regexes are respelled with [.]
     # for \. so no backslash has to survive both KConfig and JSON escaping.
-    # A new window opens at its own size, not half the screen as on Niri:
-    # Karousel has no default column width.
+    # Karousel has no default column width: a new column takes the size the
+    # window appears with, so a browser that opens maximized became a
+    # screen-wide column. steelbore-plasma-unmax (plasma.nix) gives every new
+    # tiled window the shared column width instead, as Niri does.
     #
     # Karousel, like Krohnkite, learns that a window stopped being maximized
     # only from maximizedAboutToChange, which is why steelbore-plasma-unmax
@@ -382,12 +386,12 @@ in
       steelbore-plasma-unmaxEnabled=true
 
       [Script-karousel]
-      gapsOuterTop=8
-      gapsOuterBottom=8
-      gapsOuterLeft=8
-      gapsOuterRight=8
-      gapsInnerHorizontal=8
-      gapsInnerVertical=8
+      gapsOuterTop=${toString tiling.gap}
+      gapsOuterBottom=${toString tiling.gap}
+      gapsOuterLeft=${toString tiling.gap}
+      gapsOuterRight=${toString tiling.gap}
+      gapsInnerHorizontal=${toString tiling.gap}
+      gapsInnerVertical=${toString tiling.gap}
       presetWidths=33.333%, 50%, 66.667%
       windowRules=${karouselWindowRules}
 

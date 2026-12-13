@@ -253,6 +253,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **On Plasma, every new window opens as a half-screen column**, as on
+  Niri, GNOME and Margo. Karousel kept each window's own size, so a browser
+  that opened maximized became a column as wide as the screen and pushed
+  the others out of view. Super+R and Super+Minus / Super+Equal still
+  resize it.
+
+- **LeftWM's gaps are really 8 px now.** LeftWM puts its margin around
+  every window, so two 8 px margins made 16 px between windows and at the
+  screen edge. The gap and the new-column width are now set once for
+  every desktop.
+
 - **Every tiling desktop now scrolls, like Niri.** Plasma tiles with
   Karousel instead of Krohnkite: windows are columns on a strip that
   scrolls sideways, with Niri's keys (Super+arrows focus, Super+Shift+arrows

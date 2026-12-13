@@ -10,6 +10,7 @@
 }:
 
 let
+  tiling = import ../../lib/tiling.nix;
   # Wallpaper daemon: upstream renamed swww → awww. On unstable both
   # exist (swww is a deprecation alias that warns); on stable 25.11
   # only swww. The `or`-fallback picks the right package per channel;
@@ -137,7 +138,7 @@ in
       // windows the `border` role, urgent the `error` role: the same roles
       // as Margo's borders and GNOME's PaperWM.
       layout {
-          gaps 8
+          gaps ${toString tiling.gap}
           // Shown behind windows before the wallpaper loads.
           background-color "${steelborePalette.background}"
           focus-ring {
@@ -153,7 +154,7 @@ in
           }
           border { off; }
           // Default column width
-          default-column-width { proportion 0.5; }
+          default-column-width { proportion ${toString tiling.columnProportion}; }
           // Center focused column when it changes
           center-focused-column "on-overflow"
       }

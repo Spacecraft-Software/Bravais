@@ -14,6 +14,7 @@
 }:
 
 let
+  tiling = import ../../lib/tiling.nix;
   # Super alone opens the app grid instead of the window overview. GNOME has
   # no setting for this: mutter's `overlay-key` only names the key, and the
   # shell always answers it with Overview.toggle(). This extension replaces
@@ -133,7 +134,7 @@ let
   # Winprops pane writes it.
   paperwmDefaultWinprop = builtins.toJSON {
     wm_class = "*";
-    preferredWidth = "50%";
+    preferredWidth = "${toString (builtins.floor (tiling.columnProportion * 100))}%";
   };
   # PaperWM keeps the drop-down terminal out of the tiling strip, in its
   # scratch (floating) layer, where the Quake Terminal extension places it.
@@ -313,10 +314,10 @@ in
     # one. The border is the palette's `focus` role, as Margo's focused
     # border (users/mj/margo.nix), coloured in xdg.configFile above.
     "org/gnome/shell/extensions/paperwm" = {
-      window-gap = 8;
-      horizontal-margin = 8;
-      vertical-margin = 8;
-      vertical-margin-bottom = 8;
+      window-gap = tiling.gap;
+      horizontal-margin = tiling.gap;
+      vertical-margin = tiling.gap;
+      vertical-margin-bottom = tiling.gap;
       selection-border-size = 2;
       cycle-width-steps = [
         0.33333
@@ -679,12 +680,19 @@ in
     }
     ${lib.concatMapStrings enableExtension parityUuids}
     ${enableExtension quakeUuid}
-    # PaperWM's catch-all winprop (new windows half the screen wide), added
-    # only while no catch-all exists: the list also holds the rules made in
-    # PaperWM's Winprops pane, so it is never replaced, and a catch-all of
-    # the user's own wins.
+    # PaperWM's catch-all winprop (new windows lib/tiling.nix's share of the
+    # screen wide), added only while no catch-all exists: the list also
+    # holds the rules made in PaperWM's Winprops pane, so it is never
+    # replaced, and a catch-all of the user's own wins. One Bravais wrote
+    # (exactly this shape) is rewritten when the shared width changes.
     stbList=$(${dconf} read /org/gnome/shell/extensions/paperwm/winprops || true)
     stbItem=${lib.escapeShellArg "'${paperwmDefaultWinprop}'"}
+    stbOurs='{"preferredWidth":"[0-9]*%","wm_class":"\*"}'
+    if printf '%s' "$stbList" | ${lib.getExe pkgs.gnugrep} -q "'$stbOurs'" &&
+      ! printf '%s' "$stbList" | ${lib.getExe pkgs.gnugrep} -qF "$stbItem"; then
+      stbList=$(printf '%s' "$stbList" | ${lib.getExe pkgs.gnused} "s|'$stbOurs'|$stbItem|")
+      run $stbDbus ${dconf} write /org/gnome/shell/extensions/paperwm/winprops "$stbList"
+    fi
     if ! printf '%s' "$stbList" | ${lib.getExe pkgs.gnugrep} -q '"wm_class": *"\*"'; then
       case "$stbList" in
         "" | "@as []" | "[]")
