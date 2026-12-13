@@ -290,12 +290,14 @@ in
     # focus at once instead of after KWin's 300 ms, as GNOME's
     # focus-change-on-pointer-rest = false does.
     #
-    # A window alone on its desktop is centred at 80% x 90% of the work area
-    # (soleWindowWidth/Height), not stretched over all of it. At Krohnkite's
-    # 100% default a lone window looked maximized while KWin reported it as
-    # not maximized (maximizeMode 0), so steelbore-unmax (plasma.nix) had
-    # nothing to undo; Chrome and BrowserOS, one window per desktop, showed
-    # it most (2026-12-12).
+    # A window alone on its desktop fills the work area: Krohnkite's
+    # soleWindowWidth/Height stay at their 100% default. That window is
+    # tiled, not maximized (maximizeMode 0), so steelbore-unmax
+    # (plasma.nix) never touches it. An 80% x 90% inset was tried on
+    # 2026-12-12 to tell a tiled lone window from a maximized one; the
+    # windows that really stayed out of the layout were the silently
+    # restored ones the reverter now bounces, and the inset only wasted
+    # screen (dropped 2026-12-13).
     "kwinrc".text = ''
       [Windows]
       FocusPolicy=FocusFollowsMouse
@@ -309,8 +311,6 @@ in
 
       [Script-krohnkite]
       ignoreClass=${(import ../../lib/dropdown-terminal.nix).appId}
-      soleWindowWidth=80
-      soleWindowHeight=90
     '';
 
     # ═══════════════════════════════════════════════════════════════════════════
