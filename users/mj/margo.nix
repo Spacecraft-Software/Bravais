@@ -53,10 +53,12 @@ in
       # ── Look ──────────────────────────────────────────────────────────────
       borderpx          = 2
       border_radius     = 10
-      gappih            = 10
-      gappiv            = 10
-      gappoh            = 10
-      gappov            = 10
+      # 8 px inside and out, as every Bravais session (Niri, PaperWM,
+      # Karousel, LeftWM, COSMIC).
+      gappih            = 8
+      gappiv            = 8
+      gappoh            = 8
+      gappov            = 8
       focused_opacity   = 1.00
       unfocused_opacity = 0.92
       cursor_size       = 24
@@ -124,17 +126,18 @@ in
       animation_clock_layer = bezier
 
       # ── Layout ────────────────────────────────────────────────────────────
-      # mango's own defaults: master-stack tiling where each new window takes
-      # the master slot and pushes the rest down the stack. For niri-style
-      # columns (new windows open to the right), set default_layout =
-      # scroller and new_is_master = 0; Mod+S switches the current tag live.
-      default_layout              = tile
-      new_is_master               = 1
+      # Scrolling columns, the model every Bravais session that has one
+      # uses (Niri, GNOME's PaperWM, Plasma's Karousel): a new window opens
+      # as a column to the right, half the screen wide, and Super+R cycles
+      # Niri's preset widths. Super+T / Super+M still switch the current tag
+      # to master-stack or monocle; the tile settings below apply there.
+      default_layout              = scroller
+      new_is_master               = 0
       default_mfact               = 0.55
       default_nmaster             = 1
-      scroller_default_proportion = 0.800
+      scroller_default_proportion = 0.500
       scroller_focus_center       = 1
-      scroller_proportion_preset  = 1.000, 0.800, 0.618, 0.500
+      scroller_proportion_preset  = 0.333, 0.500, 0.667
 
       # ── Hot corner ────────────────────────────────────────────────────────
       # Top-left opens the overview of every tag, as the corner does under

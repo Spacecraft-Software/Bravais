@@ -290,7 +290,7 @@ in
     # key twice in one attribute set.)
 
     # Steelbore-themed Builder overrides for cosmic-theme. palette /
-    # corner_radii / spacing / gaps / active_hint / is_frosted / window_hint /
+    # corner_radii / spacing / active_hint / is_frosted / window_hint /
     # primary_container_bg / secondary_container_bg are intentionally left to
     # defaults — they render correctly once the top-level colors below are set.
     #
@@ -357,6 +357,11 @@ in
         "${darkBuilderDir}/destructive".text = someRgb rgb.error;
         "${darkBuilderDir}/text_tint".text = someRgb rgb.foreground;
         "${darkBuilderDir}/neutral_tint".text = someRgb rgb.accent;
+        # Tiling gaps, (outer, inner): 8 px at the screen edge and between
+        # windows, as every Bravais session. cosmic-comp splits the inner
+        # gap between two neighbours, so this is 8 px, not 16. COSMIC's
+        # default is (0, 8).
+        "${darkBuilderDir}/gaps".text = "(8, 8)";
 
         # Light Builder — used while is_dark is false. Every field is
         # the light counterpart's own role, measured against its own canvas in
@@ -368,6 +373,7 @@ in
         "${lightBuilderDir}/destructive".text = someRgb rgbLight.error;
         "${lightBuilderDir}/text_tint".text = someRgb rgbLight.foreground;
         "${lightBuilderDir}/neutral_tint".text = someRgb rgbLight.structure;
+        "${lightBuilderDir}/gaps".text = "(8, 8)";
 
         # No time-of-day switching: the desktop stays in the active palette's
         # polarity (is_dark, written by `cosmicTheme` above), as every other

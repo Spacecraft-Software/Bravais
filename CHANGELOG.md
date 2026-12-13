@@ -253,6 +253,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Every tiling desktop now scrolls, like Niri.** Plasma tiles with
+  Karousel instead of Krohnkite: windows are columns on a strip that
+  scrolls sideways, with Niri's keys (Super+arrows focus, Super+Shift+arrows
+  move, Super+[ / Super+] pull a window into or out of a column, Super+R
+  cycles a third, half and two thirds of the screen, Super+Minus /
+  Super+Equal change the width; screen zoom moves to Super+Ctrl+Minus /
+  Super+Ctrl+Equal). Margo opens in its scroller layout, new columns half
+  the screen wide; Super+T and Super+M still switch to master-stack and
+  monocle. LeftWM and COSMIC have no scrolling mode and keep theirs.
+
+- **Gaps are 8 px everywhere.** Margo's were 10 and COSMIC had none at the
+  screen edge; Niri, GNOME, Plasma, LeftWM and COSMIC now match.
+
 - **Plasma's open-maximize reverter is now `steelbore-plasma-unmax`**, the
   name it shows under System Settings → KWin Scripts, matching
   `steelbore-niri-unmax` and `steelbore-cosmic-unmax`. Behaviour is

@@ -11,6 +11,72 @@
 }:
 
 let
+  dropdownAppId = (import ../../lib/dropdown-terminal.nix).appId;
+  # Karousel's built-in window rules (0.17), plus the drop-down terminal.
+  # See the KWIN section below.
+  karouselWindowRules = builtins.toJSON [
+    {
+      class = "(org[.]kde[.])?plasmashell";
+      tile = false;
+    }
+    {
+      class = "(org[.]kde[.])?polkit-kde-authentication-agent-1";
+      tile = false;
+    }
+    {
+      class = "(org[.]kde[.])?kded6";
+      tile = false;
+    }
+    {
+      class = "(org[.]kde[.])?kcalc";
+      tile = false;
+    }
+    {
+      class = "(org[.]kde[.])?kfind";
+      tile = true;
+    }
+    {
+      class = "(org[.]kde[.])?kruler";
+      tile = false;
+    }
+    {
+      class = "(org[.]kde[.])?krunner";
+      tile = false;
+    }
+    {
+      class = "(org[.]kde[.])?yakuake";
+      tile = false;
+    }
+    {
+      class = "wl-copy|wl-paste";
+      caption = "wl-clipboard";
+      tile = false;
+    }
+    {
+      class = "steam";
+      caption = "Steam Big Picture Mode";
+      tile = false;
+    }
+    {
+      class = "zoom";
+      caption = "Zoom Cloud Meetings|zoom|zoom <2>";
+      tile = false;
+    }
+    {
+      class = "jetbrains-.*";
+      caption = "splash";
+      tile = false;
+    }
+    {
+      class = "jetbrains-.*";
+      caption = "Unstash Changes|Paths Affected by stash@.*";
+      tile = true;
+    }
+    {
+      class = dropdownAppId;
+      tile = false;
+    }
+  ];
   # ── §11.6.5: the platform preference must agree with the palette ──────────
   # Standard §11.6.5 requires an OS to keep the platform's color-scheme
   # preference in agreement with the declared palette's polarity. These keys
@@ -274,14 +340,28 @@ in
     '';
 
     # ═══════════════════════════════════════════════════════════════════════════
-    # KWIN — Enable Krohnkite tiling script
+    # KWIN — Karousel, scrolling tiling
     # ═══════════════════════════════════════════════════════════════════════════
-    # Krohnkite ignores the drop-down terminal (lib/dropdown-terminal.nix),
-    # which steelbore-dropdown places at the top of the screen; tiled, it
-    # would be pulled into the layout. `ignoreClass` leaves the window wholly
-    # to KWin, as Krohnkite's built-in list does for Yakuake. Krohnkite 0.9.11
-    # no longer reads the `floatingClass` key this used, so the drop-down came
-    # up tiled, half the screen wide (2026-12-11).
+    # Karousel tiles Plasma the way Niri, GNOME's PaperWM and Margo's
+    # scroller do: windows are columns on a strip that scrolls sideways, and
+    # Super+R cycles Niri's preset widths (1/3, 1/2, 2/3). Its keys are
+    # pinned to the shared scheme in plasma.nix. Krohnkite, the master-stack
+    # tiler used until 2026-12-13, stays installed but disabled.
+    #
+    # Gaps are 8 px at the screen edge and between columns, as in every
+    # Bravais session (Karousel's defaults are 16 outside, 8 inside).
+    #
+    # Karousel's windowRules replace its built-in list wholesale, so the list
+    # below is that list plus the drop-down terminal (lib/dropdown-terminal.nix),
+    # which steelbore-dropdown places at the top of the screen and must never
+    # be pulled into the strip. The upstream regexes are respelled with [.]
+    # for \. so no backslash has to survive both KConfig and JSON escaping.
+    # A new window opens at its own size, not half the screen as on Niri:
+    # Karousel has no default column width.
+    #
+    # Karousel, like Krohnkite, learns that a window stopped being maximized
+    # only from maximizedAboutToChange, which is why steelbore-plasma-unmax
+    # restores with a maximize-then-restore bounce (plasma.nix).
     #
     # Focus follows the pointer, as on GNOME (`sloppy`), COSMIC, Margo and
     # LeftWM: a window takes focus when the pointer enters it and keeps it
@@ -289,15 +369,6 @@ in
     # without being raised; a click still raises. DelayFocusInterval 0 moves
     # focus at once instead of after KWin's 300 ms, as GNOME's
     # focus-change-on-pointer-rest = false does.
-    #
-    # A window alone on its desktop fills the work area: Krohnkite's
-    # soleWindowWidth/Height stay at their 100% default. That window is
-    # tiled, not maximized (maximizeMode 0), so steelbore-plasma-unmax
-    # (plasma.nix) never touches it. An 80% x 90% inset was tried on
-    # 2026-12-12 to tell a tiled lone window from a maximized one; the
-    # windows that really stayed out of the layout were the silently
-    # restored ones the reverter now bounces, and the inset only wasted
-    # screen (dropped 2026-12-13).
     "kwinrc".text = ''
       [Windows]
       FocusPolicy=FocusFollowsMouse
@@ -305,12 +376,23 @@ in
       DelayFocusInterval=0
 
       [Plugins]
-      krohnkiteEnabled=true
+      karouselEnabled=true
+      krohnkiteEnabled=false
       steelbore-gesturesEnabled=true
       steelbore-plasma-unmaxEnabled=true
 
+      [Script-karousel]
+      gapsOuterTop=8
+      gapsOuterBottom=8
+      gapsOuterLeft=8
+      gapsOuterRight=8
+      gapsInnerHorizontal=8
+      gapsInnerVertical=8
+      presetWidths=33.333%, 50%, 66.667%
+      windowRules=${karouselWindowRules}
+
       [Script-krohnkite]
-      ignoreClass=${(import ../../lib/dropdown-terminal.nix).appId}
+      ignoreClass=${dropdownAppId}
     '';
 
     # ═══════════════════════════════════════════════════════════════════════════
