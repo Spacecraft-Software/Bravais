@@ -679,6 +679,7 @@ This document tracks the implementation status of the Bravais NixOS distribution
 - [✓] Plasma: the revert bounces (maximize, then restore) so KWin always emits `maximizedAboutToChange`; a Chromium popup that maps with the restore already requested now tiles (2026-12-13)
 - [✓] Verified live on Plasma: a BrowserOS `window.open` popup opened maximized beside a tile joins the layout (2026-12-13)
 - [✓] Plasma: a lone window fills the work area again (Krohnkite `soleWindowWidth/Height` back at 100%) (2026-12-13)
+- [ ] Verify live on Plasma: a self-maximizing browser opened beside two tiles joins the layout
 - [✓] Verified live on COSMIC: globals bind, handles upgrade, state decodes,
       6 pre-existing windows correctly left alone
 - [ ] Verify the ACTING path end-to-end — open a self-maximizing client
