@@ -517,14 +517,18 @@ let
               // (Electron's window-state: OpenCode Rune came back 1904 px
               // wide, ~0.7 s after the column was sized) would otherwise
               // have Karousel adopt that width and scroll every other
-              // column off screen. Within the grace, a width the client
-              // set is put back; a drag (w.resize) is the user's and stays.
+              // column off screen. Within the grace, the first width change
+              // that is not a drag (w.resize) is put back, once. KWin cannot
+              // tell a client's own resize from Karousel's keys (Super+Equal,
+              // Super+Minus, Super+R), so a key pressed in those three
+              // seconds may be undone that one time; the guard then stops.
               const onGeometry = function () {
                   if (Date.now() - opened > graceMs) {
                       w.frameGeometryChanged.disconnect(onGeometry);
                       return;
                   }
                   if (target > 0 && !w.resize && w.frameGeometry.width !== target) {
+                      w.frameGeometryChanged.disconnect(onGeometry);
                       Qt.callLater(sizeNow);
                   }
               };
