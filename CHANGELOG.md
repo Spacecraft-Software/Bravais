@@ -262,6 +262,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   before and stay under the shared browser memory cap. Edge in nixpkgs can
   trail Microsoft's release by a version. `edge` joins the `browser` role.
 
+- **BrowserOS neo can follow the Qt theme.** Settings → Appearance →
+  Mode → Qt now draws its menus and dialogs with the desktop's Qt style;
+  before, BrowserOS had no Qt libraries and the option changed nothing.
+  GTK mode already worked; Qt mode cannot work in the Opera Flatpak,
+  whose sandbox has no Qt.
+
 - **BrowserOS neo finds the Plasma, GNOME and Bitwarden desktop hosts
   again.** Neo keeps its profile in `~/.config/browser-claw`, but the
   host files were still written to the old BrowserOS folder, which neo

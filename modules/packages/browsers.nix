@@ -33,6 +33,18 @@ let
     pname = "browseros";
     version = browserosVersion;
     src = browserosSrc;
+    # Qt 6 for Chromium's Qt theme (Settings → Appearance → Mode → Qt). The
+    # browser ships libqt6_shim.so, which loads libQt6Core/Gui/Widgets at
+    # startup; the FHS environment had none, so the Qt option did nothing.
+    # The platform theme and style come from the session's QT_PLUGIN_PATH
+    # and QT_QPA_PLATFORMTHEME (users/mj/desktop-theme.nix), which reach the
+    # sandbox along with /nix and /run, so this qtbase must stay the same Qt
+    # as the session's plugins: take it from the same pkgs, never unstable.
+    # GTK needs nothing here: GTK 3 and the adw-gtk3 theme already resolve.
+    extraPkgs = p: [
+      p.qt6.qtbase
+      p.qt6.qtwayland
+    ];
     # The menu entry and icons, which wrapType2 does not install on its own.
     # Without them the launcher only knew a hand-installed AppImage, and
     # `browseros.desktop` (the default-apps registry's id, lib/default-apps.nix)
