@@ -241,7 +241,7 @@ appimage-run ~/Applications/SomeApp.AppImage   # explicit fallback if binfmt doe
 
 ## Memory and long-running jobs
 
-**Browsers share one memory cap.** Chrome, Edge, Opera and Brave (the Flatpaks)
+**Browsers share one memory cap.** Chrome, Edge, Brave and Opera
 run together in `app-browsers.slice`: past half the RAM they are slowed and swapped
 out first, and at 60% of RAM, or half the swap, one process inside the group is
 killed. That is one tab, which shows its crash page, while the browser stays open

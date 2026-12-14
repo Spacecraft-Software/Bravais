@@ -51,7 +51,7 @@ This document tracks the implementation status of the Bravais NixOS distribution
 - [✓] **`keyring.nix`**: Expose `steelbore.keyring.chromiumFlag` (`--password-store=gnome-libsecret`)
 - [✓] **`editors.nix`**: Wrap Cursor / Kiro / Antigravity Desktop + IDE with the Chromium keyring flag
 - [✓] **`ai.nix`**: Pass the Chromium keyring flag to Claude / OpenCode / Goose / Codex / Grok Bot desktop (`extraFlags` override)
-- [✓] **`flatpak.nix`**: Sandbox-scoped `XDG_CURRENT_DESKTOP=GNOME` override for Chromium-family Flatpaks (Opera, Chrome, Edge, Brave, Discord, Wavebox, Slack, VS Code, GitHub Desktop)
+- [✓] **`flatpak.nix`**: Sandbox-scoped `XDG_CURRENT_DESKTOP=GNOME` override for Chromium-family Flatpaks (Opera, Discord, Wavebox, Slack, VS Code, GitHub Desktop)
 - [✓] **`dns.nix`**: Enable `systemd-resolved` with DNS-over-TLS and DNSSEC enforced
 - [✓] **`dns.nix`**: Cloudflare malware-block primary (`1.1.1.2` / `1.0.0.2` + v6, SNI `security.cloudflare-dns.com`)
 - [✓] **`dns.nix`**: Plain Cloudflare fallback (`1.1.1.1` / `1.0.0.1` + v6, SNI `cloudflare-dns.com`)
@@ -100,7 +100,7 @@ This document tracks the implementation status of the Bravais NixOS distribution
 - [✓] Enable GNOME on Wayland, disable GDM (use greetd)
 - [✓] Install GNOME Tweaks, dconf-editor
 - [✓] Install extension manager and browser connector
-- [✓] Register GNOME Browser Connector hosts (`org.gnome.browser_connector` and `org.gnome.chrome_gnome_shell`) for Chrome, Brave, Edge and Opera (Flatpak relay + `org.gnome.BrowserConnector.FlatpakIntegrator` D-Bus host service + `talk` permission) and BrowserOS (`users/mj/browser-integration.nix`)
+- [✓] Register GNOME Browser Connector hosts (`org.gnome.browser_connector` and `org.gnome.chrome_gnome_shell`) for native Chrome, Brave, Edge and BrowserOS (profile manifests) and the Opera Flatpak (relay + `org.gnome.BrowserConnector.FlatpakIntegrator` D-Bus host service + `talk` permission) (`users/mj/browser-integration.nix`)
 - [✓] Install curated extensions (Caffeine, Just Perfection, etc.) — only ones declaring stable's GNOME 50; six GNOME-49-only ones, Forge included, dropped 2026-12-03; checked against GNOME 51 on 2026-12-06 — PaperWM and Resource Monitor are built from their GitHub releases (`pkgs/paperwm`, `pkgs/gnome-resource-monitor`) because their extensions.gnome.org builds stop at 50
 - [✓] O-Tiling replaces Forge (`unstablePkgs.gnomeExtensions.o-tiling`) — since switched off for PaperWM
 - [✓] PaperWM tiling (Niri's scrolling model): geometry, selection colour and keys matched to Niri and `docs/keybindings.md`; O-Tiling disabled on activation
@@ -140,7 +140,9 @@ This document tracks the implementation status of the Bravais NixOS distribution
 - [✓] KRunner on `Meta+D` beside its stock keys (matches `Mod+D` under Niri, COSMIC and GNOME); KWin's Peek at Desktop gives up its default `Meta+D`
 - [✓] Caffeine on `Meta+Shift+C` — default shortcut via a hidden `applications/` desktop file with `X-KDE-Shortcuts`; `steelbore-caffeine` holds the PowerManagement + ScreenSaver inhibits via `kde-inhibit` (no global action exists for the battery applet's manual-block checkbox)
 - [✓] Install KDE packages (8: browser-integration, kdeconnect, systemmonitor, etc.)
-- [✓] Register Plasma Browser Integration hosts for Brave, Edge, Opera (Flatpak relay + `talk` permission) and BrowserOS (`users/mj/browser-integration.nix`); Tor Browser deliberately excluded
+- [✓] Register Plasma Browser Integration hosts for native Chrome, Brave, Edge and BrowserOS (profile manifests) and the Opera Flatpak (relay + `talk` permission) (`users/mj/browser-integration.nix`); Tor Browser deliberately excluded
+- [✓] Move Chrome, Brave and Edge from Flathub to nixpkgs (`plasmaSupport`, keyring flag, `inBrowserSlice` memory cap); Opera stays on Flathub
+- [ ] Verify the Plasma, GNOME and Bitwarden hosts connect in native Chrome, Brave and Edge after the profiles move
 - [ ] Verify the extension connects in Brave, Edge, Opera and BrowserOS
 - [✓] Enable KWallet and Krohnkite tiling
 - [✓] Focus follows the pointer (`FocusFollowsMouse`, no auto-raise, no delay, in `kwinrc`), as on GNOME, COSMIC, Margo and LeftWM

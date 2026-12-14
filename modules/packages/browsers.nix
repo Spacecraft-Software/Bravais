@@ -51,6 +51,42 @@ let
       done
     '';
   };
+
+  # Runs every launch of a native browser in its own scope inside
+  # app-browsers.slice, the memory cap modules/core/memory.nix sets for all
+  # browsers. A Flatpak gets there by its predictable scope name; a native
+  # launch's scope is named by whichever desktop started it (or there is
+  # none, under Niri), so the launcher asks for the slice itself. The
+  # desktop entries are rewritten to run these launchers, not the
+  # originals. Without a user manager (a bare TTY, a container) it runs
+  # the browser directly.
+  inBrowserSlice =
+    browser:
+    pkgs.symlinkJoin {
+      inherit (browser) name meta;
+      paths = [ browser ];
+      postBuild = ''
+        for bin in $out/bin/*; do
+          target=$(readlink -f "$bin")
+          rm "$bin"
+          cat > "$bin" <<EOF
+        #!${pkgs.runtimeShell}
+        if [ -S "\''${XDG_RUNTIME_DIR:-/nonexistent}/systemd/private" ]; then
+          exec ${pkgs.systemd}/bin/systemd-run --user --scope --quiet --collect \\
+            --slice=app-browsers.slice --property=OOMPolicy=continue --expand-environment=no \\
+            --unit="app-browser-$(basename "$bin")-\$\$" -- "$target" "\$@"
+        fi
+        exec "$target" "\$@"
+        EOF
+          chmod +x "$bin"
+        done
+        for entry in $out/share/applications/*.desktop; do
+          source=$(readlink -f "$entry")
+          rm "$entry"
+          sed "s|${browser}/bin/|$out/bin/|g" "$source" > "$entry"
+        done
+      '';
+    };
 in
 {
   options.steelbore.packages.browsers = {
@@ -72,10 +108,44 @@ in
       (with pkgs; [
         browseros # Chromium/AppImage -- Agentic browser (appimageTools.wrapType2)
 
-        # google-chrome → Flatpak: com.google.Chrome
-        # brave → Flatpak: com.brave.Browser (Chromium source build, too large for march configs)
         # librewolf → Flatpak: io.gitlab.librewolf-community.librewolf (Firefox source build)
       ])
+      # Chrome, Brave and Edge come from nixpkgs, not Flathub (moved
+      # 2026-12-14). The derivations repack each vendor's own release
+      # (`sourceProvenance = binaryNativeCode`), so they substitute from
+      # cache.nixos.org and are never built here — the "Chromium source
+      # build" reasoning that once sent them to Flatpak was never true of
+      # them. Natively they follow the Qt theme on Plasma (`plasmaSupport`
+      # adds the Plasma platform theme and Breeze), which a Flatpak cannot,
+      # and reach the Plasma, GNOME and Bitwarden hosts without the relays
+      # users/mj/browser-integration.nix writes for Opera.
+      #
+      # From `pkgs` (stable), which carries the same or a newer release than
+      # unstable for all three (checked 2026-12-14). Edge in nixpkgs can lag
+      # Microsoft's release by a version; Opera stays on Flathub because
+      # nixpkgs dropped it.
+      #
+      # The flag picks the Secret Service for saved passwords, the same as
+      # every other Chromium app here (modules/core/keyring.nix).
+      ++
+        map
+          (
+            browser:
+            inBrowserSlice (
+              browser.override {
+                plasmaSupport = true;
+                commandLineArgs = config.steelbore.keyring.chromiumFlag;
+              }
+            )
+          )
+          (
+            with pkgs;
+            [
+              google-chrome # Chromium/binary -- Google Chrome
+              brave # Chromium/binary -- Brave
+              microsoft-edge # Chromium/binary -- Microsoft Edge
+            ]
+          )
       # Tor Browser is the one browser here that stays in nixpkgs rather than
       # going to Flatpak: the derivation repacks the Tor Project's official
       # prebuilt `tor-browser-linux-x86_64-*.tar.xz`, so it is not a Firefox

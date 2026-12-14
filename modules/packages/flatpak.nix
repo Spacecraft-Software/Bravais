@@ -51,12 +51,8 @@ let
     pkgs.stdenv.cc.libc # glibc: the loader, libc, libm
     pkgs.stdenv.cc.cc.lib # libgcc_s
   ];
-  bitwardenBrowsers = [
-    "com.google.Chrome"
-    "com.microsoft.Edge"
-    "com.brave.Browser"
-    "com.opera.Opera"
-  ];
+  # Chrome, Brave and Edge are native (modules/packages/browsers.nix).
+  bitwardenBrowsers = [ "com.opera.Opera" ];
 in
 {
   options.steelbore.packages.flatpak = {
@@ -122,8 +118,10 @@ in
     # Declarative Flatpak packages.
     #
     # DELIVERY POLICY (elegance plan 4.1): an app ships from nixpkgs UNLESS it
-    # is a huge source build (Chromium-family browsers, VLC, LibreOffice) or
-    # sandbox-hostile/self-updating GUI (VS Code, RustRover) — then Flatpak.
+    # is a huge source build (VLC, LibreOffice), missing from nixpkgs (Opera)
+    # or sandbox-hostile/self-updating GUI (VS Code, RustRover) — then
+    # Flatpak. Chrome, Brave and Edge are vendor binaries in nixpkgs, never
+    # source builds, so they moved there (browsers.nix).
     # Never both: nixpkgs Emacs/Vim/Yakuake replaced the Flatpak copies here.
     services.flatpak.packages = [
       # ── COSMIC applets ─────────────────────────────────────────────────────
@@ -148,21 +146,10 @@ in
 
       # ── Browsers ───────────────────────────────────────────────────────────
       # { appId = "app.zen_browser.zen";               origin = "flathub"; }
-      {
-        appId = "com.google.Chrome";
-        origin = "flathub";
-      }
-      {
-        appId = "com.microsoft.Edge";
-        origin = "flathub";
-      }
-      # org.mozilla.firefox → nixpkgs: `programs.firefox` in browsers.nix
+      # com.google.Chrome, com.microsoft.Edge, com.brave.Browser and
+      # org.mozilla.firefox → nixpkgs (browsers.nix)
       {
         appId = "com.opera.Opera";
-        origin = "flathub";
-      }
-      {
-        appId = "com.brave.Browser";
         origin = "flathub";
       }
       # { appId = "io.gitlab.librewolf-community";      origin = "flathub"; }
@@ -461,10 +448,7 @@ in
       (lib.recursiveUpdate
         (lib.genAttrs
           [
-            "com.google.Chrome"
-            "com.microsoft.Edge"
             "com.opera.Opera"
-            "com.brave.Browser"
             "com.discordapp.Discord"
             "io.wavebox.Wavebox"
             "com.slack.Slack"
@@ -477,49 +461,28 @@ in
           })
         )
         # ── Desktop Browser Integration (Plasma & GNOME) ───────────────────────
-        # Plasma's FlatpakIntegrator grants org.kde.plasma.browser.integration to
-        # the browsers it knows (Chrome among them) and writes their host relay;
-        # for Brave, Edge and Opera it does neither. GNOME's
-        # gnome-browser-connector has no FlatpakIntegrator at all, so none of the
-        # four Flatpak browsers get org.gnome.BrowserConnector.FlatpakIntegrator.
+        # Plasma's FlatpakIntegrator neither grants Opera
+        # org.kde.plasma.browser.integration nor writes its host relay, and
+        # GNOME's gnome-browser-connector has no FlatpakIntegrator at all.
         # users/mj/browser-integration.nix writes the relays and D-Bus integrator.
-        (
-          lib.recursiveUpdate
-            (lib.genAttrs [ "com.brave.Browser" "com.microsoft.Edge" "com.opera.Opera" ] (_: {
-              "Session Bus Policy"."org.kde.plasma.browser.integration" = "talk";
-            }))
-            (
-              lib.genAttrs
-                [
-                  "com.google.Chrome"
-                  "com.brave.Browser"
-                  "com.microsoft.Edge"
-                  "com.opera.Opera"
-                ]
-                (_: {
-                  "Session Bus Policy"."org.gnome.BrowserConnector.FlatpakIntegrator" = "talk";
-                })
-            )
-        )
+        {
+          "com.opera.Opera"."Session Bus Policy" = {
+            "org.kde.plasma.browser.integration" = "talk";
+            "org.gnome.BrowserConnector.FlatpakIntegrator" = "talk";
+          };
+        }
       )
       # ── Bitwarden desktop_proxy (see the let block) ─────────────────────
-      # Every browser gets the proxy's libraries. Brave and Opera also get
-      # the client's socket folder: Bitwarden serves a socket inside the
-      # Chrome, Chromium, Edge and Firefox Flatpaks only, so for these two
-      # users/mj/browser-integration.nix links the proxy's first socket
-      # path ($XDG_CACHE_HOME/com.bitwarden.desktop) to this folder.
-      (lib.recursiveUpdate
-        (lib.genAttrs bitwardenBrowsers (_: {
-          Context.filesystems = map (p: "${p}:ro") bitwardenProxyLibs;
-        }))
-        (
-          lib.genAttrs [ "com.brave.Browser" "com.opera.Opera" ] (_: {
-            Context.filesystems = map (p: "${p}:ro") bitwardenProxyLibs ++ [
-              "~/.cache/com.bitwarden.desktop"
-            ];
-          })
-        )
-      )
+      # Opera gets the proxy's libraries and the client's socket folder:
+      # Bitwarden serves a socket inside the Chrome, Chromium, Edge and
+      # Firefox Flatpaks only, so users/mj/browser-integration.nix links the
+      # proxy's first socket path ($XDG_CACHE_HOME/com.bitwarden.desktop) to
+      # this folder.
+      (lib.genAttrs bitwardenBrowsers (_: {
+        Context.filesystems = map (p: "${p}:ro") bitwardenProxyLibs ++ [
+          "~/.cache/com.bitwarden.desktop"
+        ];
+      }))
     ];
 
     # The proxy must load only from the paths exposed above.

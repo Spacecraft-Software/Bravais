@@ -602,8 +602,7 @@ let
     # catching the 2026-07-25 failure that both checks above missed.
     broken=""
     for probe in "application chrome" "application brave" "application chromium" \
-                 "app_id com.google.Chrome" "app_id com.brave.Browser" \
-                 "app_id com.opera.Opera" "app_id com.microsoft.Edge"; do
+                 "app_id com.opera.Opera"; do
       # shellcheck disable=SC2086 -- probe is an attribute/value pair, split intentionally
       err=$(${pkgs.libsecret}/bin/secret-tool search --all $probe 2>&1 >/dev/null)
       case "$err" in
