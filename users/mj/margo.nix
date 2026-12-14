@@ -277,9 +277,9 @@ in
       gesturebind = NONE,right,3,viewtoleft
       # Overview gestures, the cross-session scheme in docs/keybindings.md:
       # 3-finger up (GNOME) and 4-finger up/down (Niri, Plasma).
-      gesturebind = NONE,up,3,toggleoverview
-      gesturebind = NONE,up,4,toggleoverview
-      gesturebind = NONE,down,4,toggleoverview
+      gesturebind = NONE,up,3,toggle_overview
+      gesturebind = NONE,up,4,toggle_overview
+      gesturebind = NONE,down,4,toggle_overview
       # Thumb buttons move one column in the scroller, as in Niri, GNOME and
       # Plasma: back (BTN_SIDE, mouse:275) goes RIGHT and forward (BTN_EXTRA,
       # mouse:276) goes LEFT, the direction
@@ -301,7 +301,10 @@ in
       bind = super,r,switch_proportion_preset
       bind = super+shift,r,set_proportion,0.500
       bind = super+shift,g,togglegaps
-      bind = super,w,togglegroup
+      # Super+W opens the overview, as in every session; groups toggle on
+      # Super+Ctrl+W, beside Super+E / Super+Ctrl+E.
+      bind = super,w,toggle_overview
+      bind = super+ctrl,w,togglegroup
       bind = super,e,changegroupactive,next
       bind = super+ctrl,e,changegroupactive,prev
 

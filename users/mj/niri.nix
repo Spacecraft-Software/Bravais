@@ -312,6 +312,8 @@ in
 
           // Overview
           Mod+O hotkey-overlay-title="Open the Overview" { toggle-overview; }
+          // Mod+W: the overview key of every other session.
+          Mod+W { toggle-overview; }
 
           // Focus — arrow-key primaries appear in the overlay; vim
           // duplicates are silent secondary aliases.
