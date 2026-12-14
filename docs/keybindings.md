@@ -42,7 +42,7 @@ WezTerm).
 | Workspace 1–9 | Super+1…9 | GNOME and Plasma give up "open the Nth dock / task-bar app" for this |
 | Send window to 1–9 | Super+Shift+1…9 | |
 | Previous / next workspace | Super+Ctrl+←/→ | Niri's workspaces are vertical: Mod+PgUp/PgDn there. GNOME keeps its own workspace keys under PaperWM (which binds none), Super+PgUp/PgDn included |
-| Workspace overview | Super+W, top-left hot corner | GNOME: the window overview (Super and Activities open the app grid; `pkgs/steelbore-gnome-overview` binds both). Plasma: Overview. Niri: overview (Mod+O too). COSMIC: workspace overview (its stock key; it has no hot corner). Margo: `toggleoverview` (its window groups moved to Super+Ctrl+W). LeftWM: skippy-xd paging |
+| Workspace overview | Super+W, top-left hot corner | GNOME: the window overview (Super and Activities open the app grid; `pkgs/steelbore-gnome-overview` binds both). Plasma: Overview. Niri: overview (Mod+O too). COSMIC: workspace overview (its stock key; it has no hot corner). Margo: `toggle_overview` (its window groups moved to Super+Ctrl+W). LeftWM: skippy-xd paging |
 | Mouse thumb buttons | column ←/→ (back goes right) | Niri, Margo, GNOME (PaperWM) and Plasma (Karousel) move one column. COSMIC and LeftWM have no column strip: workspace ←/→ there. Niri and Margo bind them natively, so apps lose back/forward there |
 | Keyboard layout (us/ara) | Super+Space | Ctrl+Space too in Plasma, LeftWM and Margo |
 | Next tiling layout | Super+Ctrl+Space | LeftWM (Super+Ctrl+Shift+Space: previous) and Margo. Niri, GNOME (PaperWM) and Plasma (Karousel) scroll columns and have no layouts |

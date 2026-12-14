@@ -16,7 +16,11 @@
 # Super key and the Activities button keep opening the grid:
 #   - the corner: HotCorner._toggleOverview() (ui/layout.js, exported since
 #     GNOME 45) is replaced by GNOME 51's own body (the fullscreen guard,
-#     shouldToggleByCornerOrButton() and the ripple) around that function;
+#     shouldToggleByCornerOrButton() and the ripple) around that function.
+#     A corner binds that method to its pressure barrier when it is built,
+#     so the corners are rebuilt (LayoutManager._updateHotCorners(), what
+#     GNOME itself runs on a monitor or setting change) after the method is
+#     swapped, both ways — or the corners already built keep the old one;
 #   - Super+W: a keybinding of this extension's own schema, so the key is
 #     a gsettings value like every other GNOME shortcut.
 #
@@ -84,6 +88,7 @@ let
                         this._ripples.playAnimation(this._x, this._y);
                 }
             };
+            Main.layoutManager._updateHotCorners();
             Main.wm.addKeybinding('toggle-window-overview', this.getSettings(),
                 Meta.KeyBindingFlags.IGNORE_AUTOREPEAT,
                 Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW,
@@ -95,6 +100,7 @@ let
             if (this._original)
                 Layout.HotCorner.prototype._toggleOverview = this._original;
             this._original = null;
+            Main.layoutManager._updateHotCorners();
         }
     }
   '';

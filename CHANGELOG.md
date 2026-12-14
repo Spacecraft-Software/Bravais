@@ -258,7 +258,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   used Super+W; GNOME, Niri (beside Mod+O) and Margo now do, and Margo's
   window-group toggle moved to Super+Ctrl+W. GNOME's hot corner had
   followed the Super key to the app grid; Super and the Activities button
-  still open the grid.
+  still open the grid. Margo's swipe-up and four-finger swipe-down
+  gestures open the overview too now: they named an action Margo does not
+  know (`toggleoverview`, from its own outdated example; it is
+  `toggle_overview`), so they did nothing.
 
 - **Chrome, Brave and Edge now come from nixpkgs instead of Flathub;
   Opera stays a Flatpak.** nixpkgs ships each vendor's own build, so
