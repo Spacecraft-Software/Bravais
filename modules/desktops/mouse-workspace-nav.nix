@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Steelbore Bravais — mouse side-button workspace navigation
-# Back (BTN_SIDE) goes RIGHT; forward (BTN_EXTRA) goes LEFT. Keep the native
-# Niri and Margo bindings in the same direction (CONSTRAINTS.md #29).
+# Steelbore Bravais — mouse side-button column and workspace navigation
+# Back (BTN_SIDE) goes RIGHT; forward (BTN_EXTRA) goes LEFT: one column in a
+# scrolling session, one workspace where there is no column strip. Keep the
+# native Niri and Margo bindings in the same direction (CONSTRAINTS.md #29).
 {
   config,
   lib,
@@ -13,23 +14,27 @@ let
   cfg = config.steelbore.desktops.mouseWorkspaceNav;
   package = escapepod.packages.${pkgs.stdenv.hostPlatform.system}.default;
   toml = pkgs.formats.toml { };
-  buttonRules = [
+  # The two thumb buttons send a shortcut each. Back (BTN_SIDE) goes RIGHT and
+  # forward (BTN_EXTRA) goes LEFT in every session.
+  #   - Scrolling sessions (GNOME under PaperWM, Plasma under Karousel) move
+  #     one COLUMN, as Niri and Margo do natively: Super+←/→ is the shared
+  #     focus key (docs/keybindings.md).
+  #   - COSMIC and LeftWM have no column strip, so the buttons switch
+  #     WORKSPACES there: Super+Ctrl+←/→.
+  thumbButtons = modifiers: [
     {
       button = "BTN_SIDE";
-      keys = [
-        "KEY_LEFTMETA"
-        "KEY_LEFTCTRL"
-        "KEY_RIGHT"
-      ];
+      keys = modifiers ++ [ "KEY_RIGHT" ];
     }
     {
       button = "BTN_EXTRA";
-      keys = [
-        "KEY_LEFTMETA"
-        "KEY_LEFTCTRL"
-        "KEY_LEFT"
-      ];
+      keys = modifiers ++ [ "KEY_LEFT" ];
     }
+  ];
+  columnButtons = thumbButtons [ "KEY_LEFTMETA" ];
+  workspaceButtons = thumbButtons [
+    "KEY_LEFTMETA"
+    "KEY_LEFTCTRL"
   ];
   # Touchpad swipes (Escape Pod reads the touchpad read-only and never
   # grabs it, so the desktop sees every swipe too). Fingers follow the
@@ -78,7 +83,7 @@ let
   #   - GNOME, Plasma: gestures of their own; side buttons only.
   # The mouse-workspace-nav flake check guards this split (CONSTRAINTS.md #57).
   mkConfig =
-    name: swipes:
+    name: buttons: swipes:
     toml.generate name {
       # A receiver can expose keyboards with the same vendor/product pair.
       # Exact pointer names keep keyboards and pointing sticks ungrabbed.
@@ -89,7 +94,7 @@ let
       device =
         map (name: {
           inherit name;
-          button = buttonRules;
+          button = buttons;
         }) cfg.deviceNames
         ++ lib.optionals (swipes != [ ]) (
           map (name: {
@@ -98,9 +103,11 @@ let
           }) cfg.touchpadNames
         );
     };
-  mouseConfig = mkConfig "escapepod-mouse-workspace-nav.toml" [ ];
-  x11Config = mkConfig "escapepod-mouse-workspace-nav-x11.toml" x11Swipes;
-  cosmicConfig = mkConfig "escapepod-mouse-workspace-nav-cosmic.toml" (workspaceSwipes 3);
+  mouseConfig = mkConfig "escapepod-mouse-workspace-nav.toml" columnButtons [ ];
+  x11Config = mkConfig "escapepod-mouse-workspace-nav-x11.toml" workspaceButtons x11Swipes;
+  cosmicConfig = mkConfig "escapepod-mouse-workspace-nav-cosmic.toml" workspaceButtons (
+    workspaceSwipes 3
+  );
   # X11 (Plasma X11 until Plasma 6.8 dropped it): the X server can read the daemon's new virtual keyboard
   # before udev has tagged it, and libinput then refuses it for good ("not
   # using input device"). The buttons are still grabbed, so they go dead

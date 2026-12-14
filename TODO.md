@@ -164,6 +164,8 @@ This document tracks the implementation status of the Bravais NixOS distribution
 - [✓] Activate the declarative Escape Pod unit and retire the local trial override after a successful system build (override moved aside 2026-11-12 to `~/.config/systemd/user/escapepod-migration.bak-2026-11-12/`)
 - [✓] Plasma X11: retry the daemon when X skipped its virtual keyboard at login (`ExecStartPost` readiness check; constraint #56)
 - [✓] Touchpad swipes through the same unit (`touchpadNames`), one configuration per session: all swipes on LeftWM, 3-finger left/right on COSMIC, none on GNOME or Plasma Wayland (constraint #57); LeftWM Mod+W opens skippy-xd paging
+- [✓] Thumb buttons move one column (Super+Right/Left) on GNOME and Plasma and in Margo (`focusdir`), as on Niri; COSMIC and LeftWM keep workspaces; the flake check guards the split (2026-12-14)
+- [ ] Verify on hardware: back/forward thumb buttons move one column right/left on Plasma, GNOME and Margo, and still switch workspaces on COSMIC and LeftWM
 
 ### Niri (`niri.nix`) -- The Spacecraft Software Standard
 

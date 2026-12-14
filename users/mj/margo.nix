@@ -280,13 +280,14 @@ in
       gesturebind = NONE,up,3,toggleoverview
       gesturebind = NONE,up,4,toggleoverview
       gesturebind = NONE,down,4,toggleoverview
-      # Thumb buttons switch tags like workspaces elsewhere: back (BTN_SIDE,
-      # mouse:275) goes RIGHT and forward (BTN_EXTRA, mouse:276) goes LEFT, the
-      # direction modules/desktops/mouse-workspace-nav.nix uses; keep them in
-      # step. Bound without a modifier, so apps lose back/forward on these
-      # buttons (the same trade niri makes). Mod+wheel matches niri too.
-      mousebind = NONE,mouse:275,viewtoright
-      mousebind = NONE,mouse:276,viewtoleft
+      # Thumb buttons move one column in the scroller, as in Niri, GNOME and
+      # Plasma: back (BTN_SIDE, mouse:275) goes RIGHT and forward (BTN_EXTRA,
+      # mouse:276) goes LEFT, the direction
+      # modules/desktops/mouse-workspace-nav.nix uses; keep them in step.
+      # Bound without a modifier, so apps lose back/forward on these buttons
+      # (the same trade niri makes). Super+wheel still switches tags.
+      mousebind = NONE,mouse:275,focusdir,right
+      mousebind = NONE,mouse:276,focusdir,left
       axisbind = super,UP,viewtoleft
       axisbind = super,DOWN,viewtoright
 

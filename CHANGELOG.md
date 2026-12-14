@@ -268,6 +268,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   GTK mode already worked; Qt mode cannot work in the Opera Flatpak,
   whose sandbox has no Qt.
 
+- **The mouse thumb buttons move between columns in every scrolling
+  desktop.** On GNOME, Plasma and Margo they switched workspaces; now, as
+  on Niri, back goes one column right and forward one column left, so the
+  windows that scrolled off screen are one click away. COSMIC and LeftWM,
+  which have no column strip, still switch workspaces with them.
+
 - **BrowserOS neo finds the Plasma, GNOME and Bitwarden desktop hosts
   again.** Neo keeps its profile in `~/.config/browser-claw`, but the
   host files were still written to the old BrowserOS folder, which neo
