@@ -431,7 +431,7 @@ let
         Name = "Steelbore Plasma new-window placement";
         Description = "Restores windows that maximize themselves as they open and gives each new column half the screen";
         License = "GPL-3.0-or-later";
-        Version = "1.3";
+        Version = "1.4";
       };
       X-Plasma-API = "declarativescript";
       X-Plasma-MainScript = "ui/main.qml";
@@ -473,15 +473,17 @@ let
           // floats (its window rules, dialogs). The width is Karousel's own
           // preset formula for this proportion, so Meta+R lands on the same
           // value; Karousel adopts a width set from outside as the column's.
+          // Returns the width it set, or 0 when it left the window alone.
           function sizeColumn(w) {
               if (w.deleted || w.fullScreen || w.maximizeMode !== 0 || !w.keepBelow) {
-                  return;
+                  return 0;
               }
               const desk = w.desktops.length === 1 ? w.desktops[0] : Workspace.currentDesktop;
               const area = Workspace.clientArea(KWin.PlacementArea, w.output, desk);
               const width = Math.floor((area.width - gap) * proportion - gap);
               const g = w.frameGeometry;
               w.frameGeometry = Qt.rect(g.x, g.y, width, g.height);
+              return width;
           }
 
           function watch(w) {
@@ -492,10 +494,12 @@ let
               // Sized once, as soon as the window is not maximized: at once
               // for most, after the revert for one that opened maximized.
               let sized = w.transient || !w.resizeable;
+              let target = 0;
+              const sizeNow = function () { target = sizeColumn(w); };
               const sizeOnce = function () {
                   if (!sized && w.maximizeMode === 0) {
                       sized = true;
-                      Qt.callLater(function () { sizeColumn(w); });
+                      Qt.callLater(sizeNow);
                   }
               };
               later(w);
@@ -509,6 +513,26 @@ let
                   sizeOnce();
               };
               w.maximizedChanged.connect(onChange);
+              // An app that restores its saved size just after it maps
+              // (Electron's window-state: OpenCode Rune came back 1904 px
+              // wide, ~0.7 s after the column was sized) would otherwise
+              // have Karousel adopt that width and scroll every other
+              // column off screen. Within the grace, the first width change
+              // that is not a drag (w.resize) is put back, once. KWin cannot
+              // tell a client's own resize from Karousel's keys (Super+Equal,
+              // Super+Minus, Super+R), so a key pressed in those three
+              // seconds may be undone that one time; the guard then stops.
+              const onGeometry = function () {
+                  if (Date.now() - opened > graceMs) {
+                      w.frameGeometryChanged.disconnect(onGeometry);
+                      return;
+                  }
+                  if (target > 0 && !w.resize && w.frameGeometry.width !== target) {
+                      w.frameGeometryChanged.disconnect(onGeometry);
+                      Qt.callLater(sizeNow);
+                  }
+              };
+              w.frameGeometryChanged.connect(onGeometry);
           }
 
           Connections {

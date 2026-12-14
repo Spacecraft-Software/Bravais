@@ -265,6 +265,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the others out of view. Super+R and Super+Minus / Super+Equal still
   resize it.
 
+- **On Plasma, an app that restores its saved window size no longer takes
+  the whole screen.** OpenCode Rune (and other Electron apps) put their
+  last size back a moment after opening, after the new column had been
+  set to half the screen; Karousel took that size, and the window beside
+  it scrolled out of view. For three seconds after a window opens, the
+  first size change the app makes is put back to half the screen. Dragging
+  the edge is never undone; a Super+Equal or Super+Minus pressed in those
+  three seconds may be, once.
+
 - **LeftWM's gaps are really 8 px now.** LeftWM puts its margin around
   every window, so two 8 px margins made 16 px between windows and at the
   screen edge. The gap and the new-column width are now set once for
