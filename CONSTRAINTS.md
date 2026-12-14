@@ -127,7 +127,10 @@ the Antigravity version is a `version` + `hash` pair inside *that input's* `arti
 
 **Updated 2026-11-03:** Escape Pod replaces xremap in
 `modules/desktops/mouse-workspace-nav.nix`. Back (`BTN_SIDE`) still goes right
-and forward (`BTN_EXTRA`) goes left through Super+Ctrl+Right/Left. GNOME,
+and forward (`BTN_EXTRA`) goes left: through Super+Right/Left (one column) in
+the base configuration that GNOME and Plasma use, and through
+Super+Ctrl+Right/Left (one workspace) on COSMIC and LeftWM (updated
+2026-12-14). GNOME,
 Plasma and COSMIC keep their session targets; never use
 `graphical-session.target`, because Niri binds the physical buttons natively.
 Margo also keeps its native bindings. LeftWM's startx theme hooks use the same

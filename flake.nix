@@ -864,9 +864,18 @@
             grep -q 'fingers = 3' ${renderedCosmic}
             # Thumb buttons: columns (Super+arrow) where the session scrolls
             # (GNOME, Plasma), workspaces (Super+Ctrl+arrow) on COSMIC and LeftWM.
-            if grep -q KEY_LEFTCTRL ${rendered}; then echo 'base config must move columns, not workspaces' >&2; exit 1; fi
-            grep -q KEY_LEFTCTRL ${renderedX11}
-            grep -q KEY_LEFTCTRL ${renderedCosmic}
+            # Read the button records themselves: the gestures carry
+            # Super+Ctrl too, so a whole-file grep would pass on them.
+            ${checkPkgs.python3}/bin/python3 - ${rendered} ${renderedX11} ${renderedCosmic} <<'PY'
+            import sys, tomllib
+            want = {"BTN_SIDE": "KEY_RIGHT", "BTN_EXTRA": "KEY_LEFT"}
+            for path, mods in zip(sys.argv[1:], (["KEY_LEFTMETA"], ["KEY_LEFTMETA", "KEY_LEFTCTRL"], ["KEY_LEFTMETA", "KEY_LEFTCTRL"])):
+                with open(path, "rb") as f:
+                    buttons = [b for d in tomllib.load(f)["device"] for b in d.get("button", [])]
+                assert buttons, f"{path}: no thumb-button records"
+                for b in buttons:
+                    assert b["keys"] == mods + [want[b["button"]]], f"{path}: {b}"
+            PY
             ${checkPkgs.runtimeShell} ${./tests/mouse-workspace-nav.sh} ${theme} ${checkPkgs.runtimeShell}
             touch $out
           '';
