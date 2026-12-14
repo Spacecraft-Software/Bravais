@@ -60,7 +60,7 @@ pub fn set_root(image: Option<&DynamicImage>, fill: (u8, u8, u8)) -> Result<Vec<
         .context("the X server lists no pixmap format for the root depth")?;
     if format.bits_per_pixel != 32 || !(depth == 24 || depth == 32) {
         bail!(
-            "unsupported root visual: depth {depth}, {} bits per pixel (Wall-Y draws 24/32-bit TrueColor)",
+            "unsupported root visual: depth {depth}, {} bits per pixel (Cyclorama draws 24/32-bit TrueColor)",
             format.bits_per_pixel
         );
     }

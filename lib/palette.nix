@@ -522,7 +522,7 @@ in
   };
 
   # The palette contract this palette was read from, for a package that
-  # embeds it and resolves the system theme at run time (pkgs/wall-y).
+  # embeds it and resolves the system theme at run time (pkgs/cyclorama).
   inherit tomlFile;
 
   # The counterpart palette itself, resolved exactly like this one, for a

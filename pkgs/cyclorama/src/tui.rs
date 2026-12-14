@@ -269,7 +269,7 @@ impl<'a> App<'a> {
                 Block::new()
                     .borders(Borders::ALL)
                     .border_style(border)
-                    .title(Span::styled(" Wall-Y ", title)),
+                    .title(Span::styled(" Deco-R ", title)),
             )
             .style(self.base())
             .highlight_style(self.highlight())
