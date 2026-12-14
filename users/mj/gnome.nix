@@ -22,12 +22,15 @@ let
   # (showApps()); an open one still closes. The same path serves the
   # Activities button and the hot corner, so they open the grid too.
   # Super+D (FocusSearch) calls show(), not toggle(), so it is unaffected.
+  # The hot corner is put back on the window overview by
+  # pkgs/steelbore-gnome-overview, as every other session's corner.
   # Installed by modules/desktops/gnome.nix.
   appGridUuid = pkgs.gnomeExtensions.start-overlay-in-application-view.extensionUuid;
   # The identity banner (logo + "STEELBORE OS") right of
   # Activities — pkgs/steelbore-gnome-banner, installed by
   # modules/desktops/gnome.nix.
   bannerUuid = (import ../../pkgs { inherit pkgs; }).steelbore-gnome-banner.extensionUuid;
+  overviewUuid = (import ../../pkgs { inherit pkgs; }).steelbore-gnome-overview.extensionUuid;
   # The tiling extension (installed by modules/desktops/gnome.nix, from
   # nixpkgs-unstable — the only channel that packages it).
   tilingUuid = unstablePkgs.gnomeExtensions.o-tiling.extensionUuid;
@@ -649,6 +652,7 @@ in
         tilingUuid
         inTree.gnome-resource-monitor.extensionUuid
         bannerUuid
+        overviewUuid
       ]
     }; do
       if [ -d "$stbExt/$stbUuid" ] && [ ! -L "$stbExt/$stbUuid" ]; then
@@ -672,6 +676,7 @@ in
     fi
     ${enableExtension appGridUuid}
     ${enableExtension bannerUuid}
+    ${enableExtension overviewUuid}
     ${
       if paperwmLoads then
         enableExtension paperwmUuid + disableExtension tilingUuid

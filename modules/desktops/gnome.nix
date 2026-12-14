@@ -118,6 +118,9 @@ in
       # The identity banner beside the logo in the top bar, as the eww bars
       # and Plasma's launcher show it, and the bar painted from the palette
       # as they are; enabled from users/mj/gnome.nix.
+      # The top-left hot corner opens the window overview, not the app grid
+      # the line above sends Super to; enabled from users/mj/gnome.nix.
+      (import ../../pkgs { inherit pkgs; }).steelbore-gnome-overview
       ((import ../../pkgs { inherit pkgs; }).steelbore-gnome-banner.override {
         panel = { inherit (steelborePalette) background foreground accent; };
       })

@@ -301,7 +301,10 @@ in
       bind = super,r,switch_proportion_preset
       bind = super+shift,r,set_proportion,0.500
       bind = super+shift,g,togglegaps
-      bind = super,w,togglegroup
+      # Super+W opens the overview, as in every session; groups toggle on
+      # Super+Ctrl+W, beside Super+E / Super+Ctrl+E.
+      bind = super,w,toggleoverview
+      bind = super+ctrl,w,togglegroup
       bind = super,e,changegroupactive,next
       bind = super+ctrl,e,changegroupactive,prev
 

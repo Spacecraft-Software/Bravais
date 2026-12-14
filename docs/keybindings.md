@@ -42,7 +42,7 @@ WezTerm).
 | Workspace 1–9 | Super+1…9 | GNOME and Plasma give up "open the Nth dock / task-bar app" for this |
 | Send window to 1–9 | Super+Shift+1…9 | |
 | Previous / next workspace | Super+Ctrl+←/→ | Niri's workspaces are vertical: Mod+PgUp/PgDn there. GNOME keeps its own workspace keys under PaperWM (which binds none), Super+PgUp/PgDn included |
-| Workspace overview | Top-left hot corner | GNOME: Activities. Plasma: Overview (Meta+W too). Niri: overview (Mod+O too). Margo: `toggle_overview`. LeftWM: skippy-xd paging (Mod+W too) |
+| Workspace overview | Super+W, top-left hot corner | GNOME: the window overview (Super and Activities open the app grid; `pkgs/steelbore-gnome-overview` binds both). Plasma: Overview. Niri: overview (Mod+O too). COSMIC: workspace overview (its stock key; it has no hot corner). Margo: `toggleoverview` (its window groups moved to Super+Ctrl+W). LeftWM: skippy-xd paging |
 | Mouse thumb buttons | column ←/→ (back goes right) | Niri, Margo, GNOME (PaperWM) and Plasma (Karousel) move one column. COSMIC and LeftWM have no column strip: workspace ←/→ there. Niri and Margo bind them natively, so apps lose back/forward there |
 | Keyboard layout (us/ara) | Super+Space | Ctrl+Space too in Plasma, LeftWM and Margo |
 | Next tiling layout | Super+Ctrl+Space | LeftWM (Super+Ctrl+Shift+Space: previous) and Margo. Niri, GNOME (PaperWM) and Plasma (Karousel) scroll columns and have no layouts |
@@ -189,13 +189,12 @@ These are kept as they are; they do not collide with the shared keys.
   to Last-Used Keyboard Layout* gave up Meta+Alt+L (Meta+Space switches
   layouts). Krohnkite, the tiler before Karousel, is installed but
   disabled, with every key it held cleared.
-- **Niri:** Mod+O overview, Mod+R / Mod+Minus / Mod+Equal column widths,
+- **Niri:** Mod+O overview (beside the shared Mod+W), Mod+R / Mod+Minus / Mod+Equal column widths,
   Mod+[ / Mod+] consume / expel, Mod+Tab previous workspace, Mod+wheel
   workspaces, Mod+Shift+Minus / Equal output scale.
-- **LeftWM:** Mod+Minus / Mod+Equal main width,
-  Mod+W overview (skippy-xd paging, as the hot corner).
+- **LeftWM:** Mod+Minus / Mod+Equal main width.
 - **Margo:** Super+Ctrl+Return drop-down terminal (beside Super+`), Super+S / T / M / Ctrl+G layouts (scroller, the default; tile; monocle; grid),
-  Super+R proportion presets, Super+W / E / Ctrl+E groups, Super+Ctrl+H/J/K/L
+  Super+R proportion presets, Super+Ctrl+W / E / Ctrl+E groups, Super+Ctrl+H/J/K/L
   move, Super+Ctrl+Shift+H/J/K/L resize, Super+Ctrl+R reload, Super+F10
   monitors off, Super+wheel tags.
 
