@@ -35,8 +35,8 @@
     # from desktop-theme.nix because it writes through kwriteconfig6 rather
     # than xdg.configFile — see the header comment there for why.
     ./plasma.nix
-    # Plasma Browser Integration hosts for Brave, Edge, Opera and BrowserOS,
-    # which Plasma does not register itself.
+    # Plasma Browser Integration and GNOME connector hosts for Chrome, Brave,
+    # Edge, Opera and BrowserOS, which neither desktop registers itself.
     ./browser-integration.nix
     ./apps.nix
     # Which program handles what — the sole xdg.mimeApps block. Selection is

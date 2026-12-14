@@ -13,7 +13,7 @@
 # Registered slugs (see lib/default-apps.nix for the catalog):
 #   editor        cosmic-edit  gnome-text-editor  gedit  zed  lapce  vscode
 #                 vscodium  vscodium-flatpak  kate  kwrite
-#   browser       chrome  brave  opera  browseros
+#   browser       chrome  brave  edge  opera  browseros
 #   fileManager   cosmic-files  nautilus
 #   imageViewer   oculante  loupe  gwenview  feh
 #   termEditor    msedit  helix  nvim  vim

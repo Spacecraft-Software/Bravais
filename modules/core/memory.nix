@@ -18,13 +18,10 @@ let
   # The Flatpak browsers (modules/packages/flatpak.nix). Flatpak runs each launch in a
   # transient scope named app-flatpak-<appId>-<n>.scope; a drop-in on the prefix up to that
   # last dash applies to every one of them, and its Slice= wins over the slice the scope
-  # was created in (measured on systemd 260, transient scopes included).
-  flatpakBrowsers = [
-    "com.google.Chrome"
-    "com.microsoft.Edge"
-    "com.opera.Opera"
-    "com.brave.Browser"
-  ];
+  # was created in (measured on systemd 260, transient scopes included). Chrome, Brave and
+  # Edge are native; their launchers ask for the slice themselves (`inBrowserSlice`,
+  # modules/packages/browsers.nix).
+  flatpakBrowsers = [ "com.opera.Opera" ];
 in
 {
   # zram — ~16 GB of compressed, RAM-backed swap (zstd). Absorbs transient build spikes;
@@ -63,7 +60,8 @@ in
     ];
   };
 
-  # Browsers, capped together. Each Flatpak browser's scope is moved into app-browsers.slice
+  # Browsers, capped together. Each Flatpak browser's scope, and each launch of a native
+  # Chrome, Brave or Edge, is moved into app-browsers.slice
   # (a child of app.slice), whose limits cover every browser at once: past MemoryHigh the
   # kernel reclaims their memory first and slows them, past MemoryMax and MemorySwapMax it
   # kills a process inside the slice (a renderer: one tab) instead of anything outside it.

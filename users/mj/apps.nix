@@ -651,7 +651,9 @@ in
   # whose icon really is absent stays as Chrome wrote it. The path unit re-runs it
   # whenever a launcher is added or rewritten — Chrome rewrites them on each
   # web-app update — and the service also runs once at login. Any Flatpak
-  # browser that writes the same shape (Brave, Edge, Opera) is covered.
+  # browser that writes the same shape (Opera) is covered. Since 2026-12-14
+  # Chrome, Brave and Edge are native and write host paths, which this
+  # leaves alone.
   systemd.user.services.steelbore-webapp-icons = {
     Unit.Description = "Point Flatpak web-app launchers at their installed icons";
     Service = {

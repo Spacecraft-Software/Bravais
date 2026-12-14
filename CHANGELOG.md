@@ -253,6 +253,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Chrome, Brave and Edge now come from nixpkgs instead of Flathub;
+  Opera stays a Flatpak.** nixpkgs ships each vendor's own build, so
+  nothing is compiled here. Natively the three follow the Qt theme on
+  Plasma, which a Flatpak cannot. They also reach Plasma Browser
+  Integration, the GNOME Shell connector and Bitwarden's fingerprint
+  unlock without the sandbox relays. They save passwords to the keyring as
+  before and stay under the shared browser memory cap. Edge in nixpkgs can
+  trail Microsoft's release by a version. `edge` joins the `browser` role.
+
 - **BrowserOS neo finds the Plasma, GNOME and Bitwarden desktop hosts
   again.** Neo keeps its profile in `~/.config/browser-claw`, but the
   host files were still written to the old BrowserOS folder, which neo

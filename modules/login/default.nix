@@ -312,7 +312,7 @@ let
 
   leftwm-xinitrc = pkgs.writeShellScript "leftwm-xinitrc" ''
     export GDK_BACKEND=x11
-    # Chromium-family Flatpaks (Chrome, Brave, Opera) and Electron apps read
+    # Chromium-family browsers (Chrome, Brave, Edge, Opera) and Electron apps read
     # XDG_SESSION_TYPE to choose the ozone backend. Without this they probe
     # WAYLAND_DISPLAY and crash because there is no Wayland compositor under
     # LeftWM. ELECTRON_OZONE_PLATFORM_HINT covers Electron 28+.

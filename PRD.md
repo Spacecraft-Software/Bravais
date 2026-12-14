@@ -646,7 +646,8 @@ nixpkgs blanks the five URLs and `ANSI_COLOR` once `ID ≠ nixos` and hardcodes 
 - **Tools:** `libsecret` (`secret-tool` — store/lookup/clear round-trip is the "is the bus up?" diagnostic), `seahorse` (GUI manager)
 - **Chromium/Electron backend pinning:** Chromium reads `XDG_CURRENT_DESKTOP` to select a credential backend; under Niri/LeftWM it reads `niri`/`leftwm` → `DE_OTHER` → plaintext fallback ("An OS keyring couldn't be identified…"). Two routes, one cause:
   - **Nix-installed** (Cursor, Kiro, VSCodium, Antigravity Desktop + IDE): wrapped with the read-only option `steelbore.keyring.chromiumFlag` = `--password-store=gnome-libsecret` (`modules/packages/editors.nix`) — the single place that flag is spelled
-  - **Flatpak** (Chrome, Edge, Opera, Brave, Discord, Wavebox, Slack, VS Code, VSCodium, GitHub Desktop): rather than the imperative per-app flags file under `~/.var/app/`, `services.flatpak.overrides.settings.<app>.Environment.XDG_CURRENT_DESKTOP = "GNOME"` — declarative and scoped to the sandbox, so host portal-backend selection is untouched (`modules/packages/flatpak.nix`)
+  - **Native Chrome, Brave and Edge** (nixpkgs): `commandLineArgs = steelbore.keyring.chromiumFlag` (`--password-store=gnome-libsecret`) in `modules/packages/browsers.nix`
+  - **Flatpak** (Opera, Discord, Wavebox, Slack, VS Code, VSCodium, GitHub Desktop): rather than the imperative per-app flags file under `~/.var/app/`, `services.flatpak.overrides.settings.<app>.Environment.XDG_CURRENT_DESKTOP = "GNOME"` — declarative and scoped to the sandbox, so host portal-backend selection is untouched (`modules/packages/flatpak.nix`)
 
 ### 5.7 DNS (`modules/core/dns.nix`)
 
@@ -665,7 +666,7 @@ Why: the machine has no disk swap, and systemd-oomd was active but monitored no 
 
 - **zram:** `zramSwap` with `zstd`, `memoryPercent = 50`, `priority = 100` (fills before any future disk swap)
 - **earlyoom (primary guard):** SIGTERM below 8 % free RAM, SIGKILL below 4 %, `freeSwapThreshold = 10`, desktop notification naming the victim; `--prefer` compilers and linkers (`cargo`, `rustc`, `cc1`, `cc1plus`, `lld`, `ld`, `mold`, `rust-analyzer`, `clippy-driver`, `cargo-clippy`) and browser processes (`chrome`, `chromium`, `brave`, `msedge`, `opera`, `browseros`, `firefox`, Firefox's `Isolated Web Co` and `Web Content`), `--avoid` the session (`zellij`, `claude`, `node`, `nu`, `bash`, `sshd`, `systemd`, `niri`, `Xwayland`) and a fuzzer named `fuzz-<project>`. The regexes match `/proc/PID/comm`, the first 15 bytes of a name. A browser's growing processes are its tab renderers, which it survives losing; on 2026-12-03 the kernel's own OOM killer took a 9–10 GB Chrome renderer twice
-- **Browsers capped together:** a drop-in on `app-flatpak-<appId>-.scope` for Chrome, Edge, Opera and Brave (the prefix up to the last dash, so it applies to every transient scope Flatpak starts) moves each into `app-browsers.slice`, with `MemoryHigh = 50%`, `MemoryMax = 60%` and `MemorySwapMax = 25%` (all of RAM; the last is half the zram swap) across all of them. Past the high mark the kernel reclaims browser memory first; past the maxima it kills a process inside the slice, one tab, rather than anything outside it. The drop-in also sets `OOMPolicy = continue`: under the default `stop`, systemd stopped the whole Chrome scope after the kernel killed one process in it (2026-12-03, `Failed with result 'oom-kill'`), closing every window. Firefox and BrowserOS are not Flatpaks and each desktop names their scopes differently, so only `--prefer` covers them. `MemorySwapMax` is written as half of `zramSwap.memoryPercent` (25%) because systemd 260 resolves its percentage against RAM, not swap as its man page says (measured: `50%` gave 15.5 GiB, all of the swap)
+- **Browsers capped together:** a drop-in on `app-flatpak-<appId>-.scope` for Opera (the prefix up to the last dash, so it applies to every transient scope Flatpak starts), and the launchers of native Chrome, Brave and Edge (`inBrowserSlice` in `modules/packages/browsers.nix`, which runs each launch through `systemd-run --user --scope --slice=app-browsers.slice`), put each into `app-browsers.slice`, with `MemoryHigh = 50%`, `MemoryMax = 60%` and `MemorySwapMax = 25%` (all of RAM; the last is half the zram swap) across all of them. Past the high mark the kernel reclaims browser memory first; past the maxima it kills a process inside the slice, one tab, rather than anything outside it. The drop-in also sets `OOMPolicy = continue`: under the default `stop`, systemd stopped the whole Chrome scope after the kernel killed one process in it (2026-12-03, `Failed with result 'oom-kill'`), closing every window. Firefox and BrowserOS are not Flatpaks and each desktop names their scopes differently, so only `--prefer` covers them. `MemorySwapMax` is written as half of `zramSwap.memoryPercent` (25%) because systemd 260 resolves its percentage against RAM, not swap as its man page says (measured: `50%` gave 15.5 GiB, all of the swap)
 - **`browser-cap` (`pkgs/browser-cap/`, Rust, CLI Standard):** `status` (the limits in force, the configured cap, usage; `capped`, `lifted` or `not-configured`), `off` (`systemctl --user set-property --runtime app-browsers.slice` with every limit `infinity`, until reboot) and `on` (removes only the three `50-Memory*.conf` overrides `off` wrote under `systemd/user.control/app-browsers.slice.d/`, then `systemctl --user daemon-reload`, which reapplies the limits to the live cgroup; not `systemctl revert`, which would also delete a drop-in of the user's own). No root, no rebuild; both idempotent, both take `--dry-run`; `--json`, `schema` and `describe` as every Bravais CLI. Exit 3 when the slice has no unit file. It runs the system's own `systemctl` from PATH rather than a pinned one, so it always speaks the running manager's version
 - **systemd-oomd (backstop):** enabled on the root slice and all user slices, catching sustained pressure after earlyoom
 - **Diagnostics:** persistent journald storage and `systemd.coredump.enable` — both NixOS defaults, affirmed so a recurrence leaves evidence. The journald option is selected with an `options.services.journald ? settings` check, since unstable renamed it to `settings.Journal.Storage` and stable declares only the old name
@@ -1131,7 +1132,7 @@ sessions while avoiding a competing daemon in GNOME.
 
 **Tiling:** `paperwm` is *the* tiler — a scrolling strip of columns, Niri's model — set up to match Niri — 8 px gaps, ⅓/½/⅔ width and height steps, new windows half the screen wide and to the right of the focused one (a catch-all winprop, appended so the Winprops pane's own rules survive), focus mode *Default* (Niri's `center-focused-column "on-overflow"`; Margo always centres, PaperWM's *Center*) — with Margo's focused-window colour, the palette's `focus` role, as a 2 px border via `~/.config/paperwm/user.css`. Every workspace takes the palette's `background`, its workspace indicator and window-position bar are off (Space Bar shows the workspaces), and GNOME's own accent is the named preset nearest the palette's `accent` (`gnomeAccent`) and the shared keys (`docs/keybindings.md`). `o-tiling` (which replaced forge, GNOME 49 at most) stays installed but is switched off on every activation — removed from `enabled-extensions` and added to `disabled-extensions` — since two tilers fight over the same windows. PaperWM is built from its GitHub release (`pkgs/paperwm`, the `paperwm` input pinned to a tag), since the extensions.gnome.org build nixpkgs carries stops at GNOME 50 and 26.11 ships 51. The choice is still made per channel, from the release's own `shell-version` list: where the channel's GNOME is not in it (a GNOME newer than the pinned PaperWM), the activation does the reverse and O-Tiling tiles (`paperwmLoads` in `users/mj/gnome.nix`). PaperWM drops a whole GNOME keybinding when any of its accelerators collides, so its workspace, first/last-window and switcher keys are cleared to keep GNOME's, and GNOME's maximize keeps only Alt+F10 under it. `tiling-shell`, `smart-tiling` and `simple-tiling` stay commented out because they conflict with PaperWM. `ollama-indicator` is also commented out.
 
-**Utilities:** gnome-tweaks, dconf-editor, gnome-extension-manager, gnome-browser-connector. Firefox gets the system Mozilla manifest from the GNOME module; `users/mj/browser-integration.nix` registers Chrome, Brave, Edge and Opera (Flatpak) through a relay calling the D-Bus-activated `org.gnome.BrowserConnector.FlatpakIntegrator.Link` host service (`talk` permission in `modules/packages/flatpak.nix`), and BrowserOS directly.
+**Utilities:** gnome-tweaks, dconf-editor, gnome-extension-manager, gnome-browser-connector. Firefox gets the system Mozilla manifest from the GNOME module; `users/mj/browser-integration.nix` registers native Chrome, Brave, Edge and BrowserOS directly (a manifest in each profile's `NativeMessagingHosts`), and the Opera Flatpak through a relay calling the D-Bus-activated `org.gnome.BrowserConnector.FlatpakIntegrator.Link` host service (`talk` permission in `modules/packages/flatpak.nix`).
 
 **Portals:** the NixOS GNOME module registers the gnome + gtk portals; routing is `gnome`, `gtk`.
 
@@ -1199,7 +1200,7 @@ Fully Rust-based desktop from System76. The upstream module wires portals, dconf
 **Caffeine:** the Power and Battery applet's built-in *Manually Block Sleep and Screen Locking* toggle, plus `Meta+Shift+C` → `steelbore-caffeine`. Plasma has no global action for that checkbox, so the key holds the same two inhibits (PowerManagement + ScreenSaver) through `kde-inhibit`, and the applet lists it among the applications blocking sleep; the checkbox does not move. The key ships as a *default* shortcut — a hidden (`NoDisplay`) `applications/` desktop file with `X-KDE-Shortcuts`, `users/mj/plasma.nix` — so a rebind in System Settings sticks.
 
 **KDE packages:**
-kdeconnect-kde, plasma-systemmonitor, filelight, kcalc, ark, kate, kwalletmanager, kwallet, pinentry-qt, karousel (KWin scrolling tiling script, Niri's model; 8 px gaps as every session), krohnkite (installed, disabled). `plasma-browser-integration` comes from the Plasma 6 module. Firefox (system Mozilla manifest) and the Flatpaks on Plasma's own list (Chrome among them) are registered by Plasma; `users/mj/browser-integration.nix` registers Brave, Edge and Opera through a relay that calls Plasma's `FlatpakIntegrator.Link` (bus permission in `modules/packages/flatpak.nix`), and BrowserOS directly. Tor Browser is left out on purpose. The KDE portal is registered by the Plasma 6 module itself; routing is `kde`, `gtk` with FileChooser → `kde`.
+kdeconnect-kde, plasma-systemmonitor, filelight, kcalc, ark, kate, kwalletmanager, kwallet, pinentry-qt, karousel (KWin scrolling tiling script, Niri's model; 8 px gaps as every session), krohnkite (installed, disabled). `plasma-browser-integration` comes from the Plasma 6 module. Firefox (system Mozilla manifest) is registered by Plasma; `users/mj/browser-integration.nix` registers native Chrome, Brave, Edge and BrowserOS directly, and the Opera Flatpak through a relay that calls Plasma's `FlatpakIntegrator.Link` (bus permission in `modules/packages/flatpak.nix`). Tor Browser is left out on purpose. The KDE portal is registered by the Plasma 6 module itself; routing is `kde`, `gtk` with FileChooser → `kde`.
 
 **Excluded packages:** oxygen, elisa, khelpcenter
 
@@ -1417,8 +1418,9 @@ Every bundle below is an opt-in `steelbore.packages.<name>` module (`lib.mkEnabl
 imported by `modules/packages/default.nix` and switched on in `hosts/common.nix`. Package
 lists are taken from the `.nix` files; `modules/packages/flatpak.nix` is the authoritative
 Flatpak list (§11.10). Delivery policy: an app ships from nixpkgs **unless** it is a huge
-source build (Chromium-family browsers, VLC, LibreOffice) or a sandbox-hostile /
-self-updating GUI (VS Code, RustRover) — then Flatpak. Never both, with two deliberate
+source build (VLC, LibreOffice), missing from nixpkgs (Opera) or a sandbox-hostile /
+self-updating GUI (VS Code, RustRover) — then Flatpak. Chrome, Brave and Edge are vendor
+binaries repacked by nixpkgs, never source builds, so they ship from nixpkgs (§11.1). Never both, with two deliberate
 exceptions (VSCodium, §11.2; Ptyxis, §10.1).
 
 ### 11.1 Browsers (`modules/packages/browsers.nix`)
@@ -1436,8 +1438,14 @@ exceptions (VSCodium, §11.2; Ptyxis, §10.1).
 - **Firefox** (`programs.firefox.enable = true`) — from nixpkgs, not Flathub: the march
   level never touches the system nixpkgs, so it substitutes from cache; `programs.firefox`
   also carries the policy and native-messaging-host plumbing
-- **Flatpak browsers** (§11.10): Google Chrome, Microsoft Edge, Opera, Brave. LibreWolf and
-  Zen are commented out — not installed. Their keyring override is in §11.10
+- **Google Chrome, Brave, Microsoft Edge** (`pkgs.google-chrome`, `pkgs.brave`,
+  `pkgs.microsoft-edge`) — from nixpkgs since 2026-12-14, not Flathub: each repacks the
+  vendor's own release and substitutes from cache. Built with `plasmaSupport = true`, so they
+  follow the Qt theme on Plasma, which a Flatpak cannot (the Flathub runtime has no Qt);
+  `commandLineArgs` carries the keyring flag; `inBrowserSlice` runs every launch in
+  `app-browsers.slice`. Edge in nixpkgs can trail Microsoft's release by a version
+- **Flatpak browsers** (§11.10): Opera only — nixpkgs dropped it. LibreWolf and Zen are
+  commented out — not installed. Its keyring override is in §11.10
 
 ### 11.1a Orca computer-use (`modules/packages/orca.nix`)
 
@@ -1555,14 +1563,15 @@ visible keyring fault (hit 2026-09-15). The unsandboxed client talks to
 **Browser extension** — Bitwarden bridges native messaging via the **browser's own
 `NativeMessagingHosts` directory** (proxy copy, manifest, IPC socket), not `flatpak-spawn`:
 
+- **Native browsers** (Chrome, Brave, Edge, Firefox): the client writes the manifest itself
+  and the proxy runs from the store. Bravais must not write those files.
 - **ELF interpreter.** A nixpkgs-built proxy names a `/nix/store` `ld-linux`, and `/nix` is
-  not mounted in a Flatpak browser's sandbox, so the exec fails silently. Ways out, in order:
-  a host-installed browser; `--filesystem=/nix/store:ro` via `services.flatpak.overrides`
-  (widens the sandbox); or desktop-app-only biometrics. **Still an open decision
-  (`TODO.md`)**; until then the bridge does not work with the active browser.
+  not mounted in a Flatpak browser's sandbox; `modules/packages/flatpak.nix` exposes the
+  proxy's glibc and libgcc read-only to the Opera Flatpak, and a build check fails if the
+  proxy ever loads from anywhere else.
 - **Browser map.** The client's Flatpak map knows only Firefox, Chrome, Chromium and Edge,
-  so the Brave and Opera Flatpaks can never drive the bridge (app-side, not a permission).
-  Chrome — the active `browser` role — is in the map.
+  so for the Opera Flatpak and BrowserOS `users/mj/browser-integration.nix` copies the proxy
+  and writes the manifest (and, for Opera, links the client's socket folder).
 
 Once the proxy can execute, enabling it is two runtime toggles, not a rebuild. Bitwarden's
 "browser integration fingerprint validation" is a pairing phrase, not fprintd.
@@ -1808,8 +1817,8 @@ committed **and pushed** before `nix flake update <input>` sees it (§3.1).
 
 Managed declaratively through nix-flatpak (`services.flatpak.packages`).
 
-- **Delivery policy:** as in §11. Never both: nixpkgs Emacs, Vim, Yakuake, Zed and Bitwarden
-  replaced their Flatpak copies; VSCodium (separate state) and Ptyxis (host install keeps
+- **Delivery policy:** as in §11. Never both: nixpkgs Emacs, Vim, Yakuake, Zed, Bitwarden, Chrome,
+  Brave and Edge replaced their Flatpak copies; VSCodium (separate state) and Ptyxis (host install keeps
   distrobox integration) are the two deliberate exceptions.
 - **Remotes:** flathub (`https://dl.flathub.org/repo/flathub.flatpakrepo`) and
   cosmic (`https://apt.pop-os.org/cosmic/cosmic.flatpakrepo`, System76's origin
@@ -1822,7 +1831,7 @@ Managed declaratively through nix-flatpak (`services.flatpak.packages`).
 - **Install resilience:** `flatpak-managed-install` gets an unlimited start timeout and a
   generous restart budget, because multi-GB runtime pulls routinely trip libostree's curl
   timeouts and systemd's default start limit would give up after one retry.
-- **Keyring override:** the Chromium-based Flatpaks (Chrome, Edge, Opera, Brave, Discord,
+- **Keyring override:** the Chromium-based Flatpaks (Opera, Discord,
   Wavebox, Slack, VS Code, VSCodium, GitHub Desktop) get `XDG_CURRENT_DESKTOP=GNOME` inside the
   sandbox only, so Chromium uses the Secret Service instead of plaintext under niri/LeftWM.
 
@@ -1835,7 +1844,7 @@ Managed declaratively through nix-flatpak (`services.flatpak.packages`).
 | Category            | App IDs                                              |
 |---------------------|------------------------------------------------------|
 | COSMIC applets      | io.github.cosmic_utils.cosmic-ext-applet-clipboard-manager, io.github.cosmic_utils.minimon-applet (`cosmic` remote; system-wide to avoid a second, per-user installation that made unqualified `flatpak` commands ambiguous) |
-| Browsers            | com.google.Chrome, com.microsoft.Edge, com.opera.Opera, com.brave.Browser (Zen and LibreWolf parked; Firefox is nixpkgs) |
+| Browsers            | com.opera.Opera (Zen and LibreWolf parked; Firefox, Chrome, Brave and Edge are nixpkgs) |
 | Communication       | com.discordapp.Discord, im.riot.Riot (Element), io.wavebox.Wavebox, com.slack.Slack |
 | Phone connectivity  | io.github.nwxnw.cosmic-ext-connected (front-end for the host KDE Connect daemon), io.github.hepp3n.kdeconnect (a second daemon overlapping `kdePackages.kdeconnect-kde` — if they fight, drop this, never the host daemon). Both `cosmic` remote; the GNOME module opens the shared 1714–1764/tcp+udp ports through `programs.kdeconnect` |
 | Networking / Internet | de.haeckerfelix.Fragments (Rust BitTorrent client) |

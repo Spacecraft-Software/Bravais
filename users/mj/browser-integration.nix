@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Steelbore Bravais — Home Manager: Plasma Browser Integration and GNOME
-# Browser Connector hosts for Flatpak and AppImage browsers
+# Browser Connector hosts for native, Flatpak and AppImage browsers
 #
 # Both desktop browser extensions talk to the host through a native-messaging
 # host manifest in that browser's NativeMessagingHosts folder:
@@ -12,13 +12,18 @@
 # modules. For Chromium-family browsers:
 #   - Plasma's kded FlatpakIntegrator writes manifests for a fixed list of
 #     Flatpaks (Chrome, Chrome Dev, Chromium, Ungoogled Chromium, Firefox,
-#     LibreWolf, Waterfox), leaving Brave, Edge and Opera (Flatpak) and
-#     BrowserOS (AppImage) uncovered.
-#   - GNOME's gnome-browser-connector only writes /etc/opt/chrome and
-#     /etc/chromium on the host and has no FlatpakIntegrator at all, so NONE of
-#     the four Flatpak browsers (Chrome, Brave, Edge, Opera) or BrowserOS find
-#     it ("Although GNOME Shell integration extension is running, native host
-#     connector is not detected").
+#     LibreWolf, Waterfox), leaving the Opera Flatpak and BrowserOS
+#     (AppImage) uncovered.
+#   - GNOME's gnome-browser-connector has no FlatpakIntegrator at all, so
+#     neither Opera nor BrowserOS find it ("Although GNOME Shell integration
+#     extension is running, native host connector is not detected").
+#   - Neither package's NixOS module writes the system folders the native
+#     browsers read (/etc/opt/chrome, /etc/opt/edge, …), so native Chrome,
+#     Brave and Edge find neither host either.
+#
+# Native browsers (Chrome, Brave and Edge from nixpkgs, and BrowserOS, whose
+# FHS sandbox bind-mounts /nix) get manifests in their profile's own
+# NativeMessagingHosts folder, pointing straight at the store paths.
 #
 # Flatpaks: the sandbox cannot run the host binary (and lacks /nix/store and
 # the org.gnome.shell GSettings schema), so the manifest points at a relay
@@ -33,9 +38,10 @@
 #
 # Bitwarden's browser extension unlocks with biometrics through the desktop
 # client, over the same kind of host (com.8bit.bitwarden, `desktop_proxy`).
-# The client writes it itself for the Chrome, Chromium and Edge Flatpaks and
-# for host browsers; this file adds the Brave and Opera Flatpaks and
-# BrowserOS, which it does not know. modules/packages/flatpak.nix lets the
+# The client writes it itself for native Chrome, Brave and Edge (and the
+# Chrome, Chromium and Edge Flatpaks); this file adds the Opera Flatpak and
+# BrowserOS, which it does not know, and must not write the client's own
+# files, which it rewrites at every start. modules/packages/flatpak.nix lets the
 # proxy run inside a sandbox at all.
 #
 # Tor Browser is left out on purpose: desktop integration hands tabs, history
@@ -91,8 +97,6 @@ let
   # config/google-chrome/NativeMessagingHosts itself on first run, which marks
   # Chrome's folder as one it reads, alongside its own `opera` one.
   plasmaFlatpakBrowsers = {
-    "com.brave.Browser" = [ "BraveSoftware/Brave-Browser" ];
-    "com.microsoft.Edge" = [ "microsoft-edge" ];
     "com.opera.Opera" = [
       "opera"
       "google-chrome"
@@ -308,16 +312,8 @@ let
     exec ${pkgs.python3.withPackages (ps: [ ps.pygobject3 ])}/bin/python3 ${gnomeIntegratorPy}
   '';
 
-  # Chrome is included here because GNOME has no kded-style FlatpakIntegrator
-  # writing into ~/.var/app/com.google.Chrome on its own.
   gnomeFlatpakBrowsers = {
-    "com.google.Chrome" = [ "google-chrome" ];
-    "com.brave.Browser" = [ "BraveSoftware/Brave-Browser" ];
-    "com.microsoft.Edge" = [ "microsoft-edge" ];
-    "com.opera.Opera" = [
-      "opera"
-      "google-chrome"
-    ];
+    inherit (plasmaFlatpakBrowsers) "com.opera.Opera";
   };
 
   gnomeFlatpakManifest =
@@ -366,7 +362,7 @@ let
   # Flatpaks the client does not cover; the folders are the ones the Plasma
   # host uses above.
   bitwardenFlatpakBrowsers = {
-    inherit (plasmaFlatpakBrowsers) "com.brave.Browser" "com.opera.Opera";
+    inherit (plasmaFlatpakBrowsers) "com.opera.Opera";
   };
 
   # The client listens on $XDG_CACHE_HOME/com.bitwarden.desktop/s.bw on the
@@ -412,27 +408,47 @@ in
     Exec=${gnomeIntegrator}
   '';
 
+  # Native browsers read the NativeMessagingHosts folder inside their
+  # profile (under ~/.config), and run the hosts from the store directly.
   # BrowserOS runs in a bubblewrap FHS environment that bind-mounts /nix, so
-  # its manifests can point straight at the store paths and stay plain links.
-  # Chromium-family browsers read their user-level NativeMessagingHosts
-  # folder inside the profile. BrowserOS neo (the `browserclaw` builds,
+  # the same holds for it. BrowserOS neo (the `browserclaw` builds,
   # modules/packages/browsers.nix) keeps its profile in
   # ~/.config/browser-claw; the pre-neo ~/.config/browser-os is no longer
   # read, so manifests left only there went unseen (found 2026-12-14: neo's
   # own NativeMessagingHosts folder was empty).
+  #
+  # Bitwarden's manifest is written here for BrowserOS only: the client
+  # writes its own for Chrome, Brave and Edge, and a link here would stop it.
   xdg.configFile =
     let
-      dir = "browser-claw/NativeMessagingHosts";
+      desktopHosts =
+        profile:
+        let
+          dir = "${profile}/NativeMessagingHosts";
+        in
+        {
+          "${dir}/${plasmaHostName}.json".text = plasmaManifest (
+            lib.getExe' pkgs.kdePackages.plasma-browser-integration "plasma-browser-integration-host"
+          );
+        }
+        // lib.listToAttrs (
+          map (
+            name: lib.nameValuePair "${dir}/${name}.json" { text = gnomeManifest name gnomeHostBin; }
+          ) gnomeHostNames
+        );
     in
-    {
-      "${dir}/${plasmaHostName}.json".text = plasmaManifest (
-        lib.getExe' pkgs.kdePackages.plasma-browser-integration "plasma-browser-integration-host"
-      );
-      "${dir}/org.gnome.browser_connector.json".text =
-        gnomeManifest "org.gnome.browser_connector" gnomeHostBin;
-      "${dir}/org.gnome.chrome_gnome_shell.json".text =
-        gnomeManifest "org.gnome.chrome_gnome_shell" gnomeHostBin;
-      # Outside any Flatpak, the proxy finds the client's host socket itself.
-      "${dir}/com.8bit.bitwarden.json".text = bitwardenManifest bitwardenProxy;
-    };
+    lib.mkMerge (
+      map desktopHosts [
+        "google-chrome"
+        "BraveSoftware/Brave-Browser"
+        "microsoft-edge"
+        "browser-claw"
+      ]
+      ++ [
+        # Outside any Flatpak, the proxy finds the client's host socket itself.
+        {
+          "browser-claw/NativeMessagingHosts/com.8bit.bitwarden.json".text = bitwardenManifest bitwardenProxy;
+        }
+      ]
+    );
 }

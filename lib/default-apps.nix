@@ -225,15 +225,23 @@ let
     chrome = {
       name = "Google Chrome";
       role = "browser";
-      desktopId = "com.google.Chrome.desktop";
-      # Flatpak — matches the $BROWSER value this replaced.
-      exec = _: "flatpak run com.google.Chrome";
+      # nixpkgs (modules/packages/browsers.nix). The package also ships a
+      # com.google.Chrome.desktop, the old Flatpak's id; this is the one
+      # matching the window's app id.
+      desktopId = "google-chrome.desktop";
+      exec = _: "google-chrome-stable";
     };
     brave = {
       name = "Brave";
       role = "browser";
-      desktopId = "com.brave.Browser.desktop";
-      exec = _: "flatpak run com.brave.Browser";
+      desktopId = "brave-browser.desktop";
+      exec = _: "brave";
+    };
+    edge = {
+      name = "Microsoft Edge";
+      role = "browser";
+      desktopId = "microsoft-edge.desktop";
+      exec = _: "microsoft-edge-stable";
     };
     opera = {
       name = "Opera";
