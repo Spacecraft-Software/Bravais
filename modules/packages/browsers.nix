@@ -73,7 +73,7 @@ let
         #!${pkgs.runtimeShell}
         if [ -S "\''${XDG_RUNTIME_DIR:-/nonexistent}/systemd/private" ]; then
           exec ${pkgs.systemd}/bin/systemd-run --user --scope --quiet --collect \\
-            --slice=app-browsers.slice --property=OOMPolicy=continue \\
+            --slice=app-browsers.slice --property=OOMPolicy=continue --expand-environment=no \\
             --unit="app-browser-$(basename "$bin")-\$\$" -- "$target" "\$@"
         fi
         exec "$target" "\$@"
