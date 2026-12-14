@@ -387,8 +387,9 @@ in
           // button names, so do not "correct" it on sight; the evdev remap in
           // modules/desktops/mouse-workspace-nav.nix is swapped to match, and
           // the two must move together.
-          // Under GNOME, Plasma, COSMIC and LeftWM the same two buttons
-          // switch workspaces left/right, via an evdev remap
+          // Under GNOME and Plasma the same two buttons move columns too, and
+          // under COSMIC and LeftWM (no column strip) they switch workspaces,
+          // via an evdev remap
           // (modules/desktops/mouse-workspace-nav.nix) because none of those can
           // bind a mouse button natively. Niri CAN, so it is deliberately left
           // out of that module — the remapper grabs the device and re-emits, so

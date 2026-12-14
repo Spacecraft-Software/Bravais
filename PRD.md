@@ -1144,9 +1144,9 @@ sessions while avoiding a competing daemon in GNOME.
 
 **Touchpad swipes (2026-11-16):** the same Escape Pod service reads the touchpads named in `…touchpadNames` (read-only, never grabbed) and sends the shared workspace keys for three- and four-finger swipes, plus Super+W (overview) for a swipe up and Super+G (Plasma's Grid View) for a four-finger swipe down. The desktop still sees every swipe, so the unit picks one of three rendered configurations per session: all swipes on LeftWM (it has none of its own), three-finger left/right only on COSMIC (it swipes on four itself), none on GNOME and Plasma Wayland (constraint #57).
 
-Makes the two thumb buttons (`BTN_SIDE`/`BTN_EXTRA`) switch workspaces under **GNOME, Plasma, COSMIC and LeftWM**. Direction is deliberate: **back goes right, forward goes left** — do not "fix" it; `users/mj/niri.nix` is swapped to match and the two must move together.
+Makes the two thumb buttons (`BTN_SIDE`/`BTN_EXTRA`) move one **column** under **GNOME (PaperWM) and Plasma (Karousel)**, as Niri and Margo do natively, and switch **workspaces** under **COSMIC and LeftWM**, which have no column strip (changed 2026-12-14). Direction is deliberate: **back goes right, forward goes left** — do not "fix" it; `users/mj/niri.nix` is swapped to match and the two must move together.
 
-Niri and Margo bind the mouse buttons natively. Mutter, KWin and cosmic accept keyboard accelerators only, so the other sessions use **Escape Pod** (Rust) below the compositor, emitting **Super+Ctrl+Right/Left**. These shortcuts already exist in Plasma and COSMIC; GNOME adds them beside its stock list in `users/mj/gnome.nix`. LeftWM binds them to `FocusPreviousTag`/`FocusNextTag`. Escape Pod handles device hotplug and Bluetooth reconnection itself. On X11 the unit's `ExecStartPost` waits for the X server to list the daemon's virtual keyboard and fails the start otherwise, so a keyboard X skipped at login is recreated (constraint #56).
+Niri and Margo bind the mouse buttons natively. Mutter, KWin and cosmic accept keyboard accelerators only, so the other sessions use **Escape Pod** (Rust) below the compositor, emitting the shared focus keys **Super+Right/Left** under GNOME and Plasma and **Super+Ctrl+Right/Left** under COSMIC and LeftWM. The workspace shortcuts already exist in COSMIC; GNOME adds them beside its stock list in `users/mj/gnome.nix`. LeftWM binds them to `FocusPreviousTag`/`FocusNextTag`. Escape Pod handles device hotplug and Bluetooth reconnection itself. On X11 the unit's `ExecStartPost` waits for the X server to list the daemon's virtual keyboard and fails the start otherwise, so a keyboard X skipped at login is recreated (constraint #56).
 
 **Native-button sessions are excluded:** the remapper consumes mapped buttons before they reach the compositor. `escapepod-mouse-workspace-nav.service` is wanted only by the GNOME, COSMIC and Plasma session targets, never `graphical-session.target` (CONSTRAINTS.md #29).
 
@@ -2396,7 +2396,7 @@ A `--version` call proves only that a binary is on PATH, not that a session star
 - **Manual:** Lock screen: `Mod+L` (Niri) engages gtklock and `Mod+L` (LeftWM, also `Ctrl+Alt+L`) engages xsecurelock with Gantry's screensaver behind the prompt; unlocking with the password works. LeftWM also locks after 300 s idle unless Caffeine is on.
 - **Manual:** Fingerprint unlocks gtklock and falls through to the password prompt on a failed scan; it is never offered at the greetd login (policy: `modules/hardware/fingerprint.nix`, §6.1).
 - **Manual:** Niri: `Mod+Shift+Slash` opens the hotkey overlay with every primary bind titled.
-- **Manual:** Mouse side buttons switch workspace in every desktop, and the TrackPoint is unaffected.
+- **Manual:** Mouse side buttons move one column in Niri, Margo, GNOME and Plasma and switch workspace in COSMIC and LeftWM, and the TrackPoint is unaffected.
 
 ### 17.3 Spacecraft Software Standard Compliance
 

@@ -862,6 +862,11 @@
             if grep -q 'fingers = 4' ${renderedCosmic}; then echo 'COSMIC config must carry no 4-finger gesture' >&2; exit 1; fi
             if grep -qE 'direction = "(up|down)"' ${renderedCosmic}; then echo 'COSMIC config must carry no vertical gesture' >&2; exit 1; fi
             grep -q 'fingers = 3' ${renderedCosmic}
+            # Thumb buttons: columns (Super+arrow) where the session scrolls
+            # (GNOME, Plasma), workspaces (Super+Ctrl+arrow) on COSMIC and LeftWM.
+            if grep -q KEY_LEFTCTRL ${rendered}; then echo 'base config must move columns, not workspaces' >&2; exit 1; fi
+            grep -q KEY_LEFTCTRL ${renderedX11}
+            grep -q KEY_LEFTCTRL ${renderedCosmic}
             ${checkPkgs.runtimeShell} ${./tests/mouse-workspace-nav.sh} ${theme} ${checkPkgs.runtimeShell}
             touch $out
           '';
