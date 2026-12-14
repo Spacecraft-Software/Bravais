@@ -687,6 +687,8 @@ This document tracks the implementation status of the Bravais NixOS distribution
 - [ ] Verify live on Margo and COSMIC: scroller by default, 8 px gaps
 - [✓] Verified live on Plasma: Karousel and the keys load, gaps 8; a window that opens maximized joins the strip (2026-12-13)
 - [✓] Plasma: `steelbore-plasma-unmax` gives every new Karousel column half the screen (Karousel has no default width); verified live with popups and a terminal (2026-12-13)
+- [✓] Plasma: a window that restores its saved size just after opening (Electron window-state, OpenCode Rune) is put back to a half-screen column within the 3 s grace; verified live with a self-resizing GTK window (2026-12-14)
+- [ ] Verify live on Plasma after a rebuild: OpenCode Rune opens as a half-screen column beside Orca
 - [✓] `lib/tiling.nix`: one gap and new-column width read by Niri, Margo, LeftWM, PaperWM, Karousel and COSMIC; LeftWM's margins halved, since it applies them per window (16 → 8 px) (2026-12-13)
 - [✓] Verified live on COSMIC: globals bind, handles upgrade, state decodes,
       6 pre-existing windows correctly left alone
