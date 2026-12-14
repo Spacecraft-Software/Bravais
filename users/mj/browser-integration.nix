@@ -414,17 +414,25 @@ in
 
   # BrowserOS runs in a bubblewrap FHS environment that bind-mounts /nix, so
   # its manifests can point straight at the store paths and stay plain links.
-  # Its profile is ~/.config/browser-os, which is where Chromium-family
-  # browsers look for their user-level NativeMessagingHosts folder.
-  xdg.configFile = {
-    "browser-os/NativeMessagingHosts/${plasmaHostName}.json".text = plasmaManifest (
-      lib.getExe' pkgs.kdePackages.plasma-browser-integration "plasma-browser-integration-host"
-    );
-    "browser-os/NativeMessagingHosts/org.gnome.browser_connector.json".text =
-      gnomeManifest "org.gnome.browser_connector" gnomeHostBin;
-    "browser-os/NativeMessagingHosts/org.gnome.chrome_gnome_shell.json".text =
-      gnomeManifest "org.gnome.chrome_gnome_shell" gnomeHostBin;
-    # Outside any Flatpak, the proxy finds the client's host socket itself.
-    "browser-os/NativeMessagingHosts/com.8bit.bitwarden.json".text = bitwardenManifest bitwardenProxy;
-  };
+  # Chromium-family browsers read their user-level NativeMessagingHosts
+  # folder inside the profile. BrowserOS neo (the `browserclaw` builds,
+  # modules/packages/browsers.nix) keeps its profile in
+  # ~/.config/browser-claw; the pre-neo ~/.config/browser-os is no longer
+  # read, so manifests left only there went unseen (found 2026-12-14: neo's
+  # own NativeMessagingHosts folder was empty).
+  xdg.configFile =
+    let
+      dir = "browser-claw/NativeMessagingHosts";
+    in
+    {
+      "${dir}/${plasmaHostName}.json".text = plasmaManifest (
+        lib.getExe' pkgs.kdePackages.plasma-browser-integration "plasma-browser-integration-host"
+      );
+      "${dir}/org.gnome.browser_connector.json".text =
+        gnomeManifest "org.gnome.browser_connector" gnomeHostBin;
+      "${dir}/org.gnome.chrome_gnome_shell.json".text =
+        gnomeManifest "org.gnome.chrome_gnome_shell" gnomeHostBin;
+      # Outside any Flatpak, the proxy finds the client's host socket itself.
+      "${dir}/com.8bit.bitwarden.json".text = bitwardenManifest bitwardenProxy;
+    };
 }

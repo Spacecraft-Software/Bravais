@@ -253,6 +253,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **BrowserOS neo finds the Plasma, GNOME and Bitwarden desktop hosts
+  again.** Neo keeps its profile in `~/.config/browser-claw`, but the
+  host files were still written to the old BrowserOS folder, which neo
+  never reads, so Plasma Browser Integration, GNOME Shell integration and
+  Bitwarden's biometric unlock could not reach the desktop.
+
 - **On Plasma, every new window opens as a half-screen column**, as on
   Niri, GNOME and Margo. Karousel kept each window's own size, so a browser
   that opened maximized became a column as wide as the screen and pushed
