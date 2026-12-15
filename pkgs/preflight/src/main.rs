@@ -34,6 +34,7 @@ mod notify;
 mod output;
 mod progress;
 mod scratch;
+mod sleep_lock;
 mod sources;
 mod steps;
 mod term;

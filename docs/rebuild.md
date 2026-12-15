@@ -56,6 +56,26 @@ hours on 2026-12-11 for three reasons, each now handled:
 switch; `--keep-failed` keeps it to fix by hand. The two deprecated scripts
 keep the old order and behaviour.
 
+**No suspend mid-run (`preflight` only, 2026-12-15).** A suspend froze a
+run and resumed it, but downloads in flight broke on the dropped network, the
+scratch drive could drop off on resume (constraint #59), and a sleep inside
+`nixos-rebuild switch` left activation half-done until the lid opened. So a
+run that is not `--dry` holds a logind `block` inhibitor lock from just after
+authentication until the switch, its postflight and the closing disk report
+are over (`pkgs/preflight/src/sleep_lock.rs`); it is released before the
+Flatpak update is followed, which can take hours and survives a suspend. The
+lock is `sleep:handle-lid-switch`: `sleep` refuses suspend requests from a
+desktop's idle timer, a suspend key or `systemctl suspend` (GNOME's and
+Plasma's lid handling end in one too), and `handle-lid-switch` stops logind's
+own lid handling under Niri, Margo and LeftWM, which ignores sleep locks
+(`LidSwitchIgnoreInhibited` defaults to yes). logind re-checks a closed lid,
+so a lid shut during the run suspends the laptop once the lock goes. `idle` is
+left out so the screen still locks during a long build. The holder is a
+`systemd-inhibit ... cat` child reading a pipe Preflight owns, so the lock
+dies with Preflight however it exits, SIGKILL included; `systemd-inhibit
+--list` shows it as `Preflight`. A lock that cannot be taken is a warning,
+never a stopped run. The two deprecated scripts do not carry this.
+
 **Build, then authorize the switch (`preflight` only, 2026-12-11).** The
 startup password covers the early privileged steps (garbage collection,
 journal vacuum), but the updates after them can outlast any credential cache:

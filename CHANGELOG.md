@@ -253,6 +253,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **`preflight` keeps the laptop awake while it rebuilds.** From
+  authentication until the switch is over, it holds a logind lock that refuses
+  suspend and holds off the lid switch, so closing the lid or an idle suspend
+  no longer freezes a build mid-download or an activation half-way; a lid shut
+  during the run suspends the laptop once the run is done. The screen still
+  locks, and following the Flatpak update afterwards does not hold the lock.
+
 - **Super+W opens the window overview in every session, and on GNOME
   the top-left hot corner does too.** Plasma, COSMIC and LeftWM already
   used Super+W; GNOME, Niri (beside Mod+O) and Margo now do, and Margo's

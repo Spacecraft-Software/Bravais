@@ -427,6 +427,10 @@ pub fn run(out: Out, opts: Options) -> Result<(RunReport, Switch), git_sync::Ref
     // The helper owns its cache; do not keep it alive beyond system policy.
     r.authenticate()?;
     let _ui_session = crate::ui::start(out, opts);
+    // Until the switch and its postflight are over; a dry run switches
+    // nothing. Released before the Flatpak update is followed, which can take
+    // hours and survives a suspend (it runs in its own session).
+    let sleep_lock = (!opts.dry).then(|| crate::sleep_lock::SleepLock::hold(out));
     sync_checkout(&mut r, opts)?;
 
     // Asking for the bump is the check the nag exists to prompt, so the nag
@@ -515,6 +519,7 @@ pub fn run(out: Out, opts: Options) -> Result<(RunReport, Switch), git_sync::Ref
         }
         Some(a)
     };
+    drop(sleep_lock);
 
     // Last, after the closing disk report, so that the one wait that can
     // run for hours holds nothing else up and Ctrl-C at it loses no report.
