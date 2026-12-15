@@ -253,6 +253,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **PaperWM shows no focus-mode or open-position icon in GNOME's top
+  bar.** Both are switched off in its settings, as the bars in the other
+  sessions show neither.
+
 - **`preflight` keeps the laptop awake while it rebuilds.** From
   authentication until the switch is over, it holds a logind lock that refuses
   suspend and holds off the lid switch, so closing the lid or an idle suspend

@@ -345,6 +345,10 @@ in
       # Space Bar shows the workspaces, and Niri has no window-position bar.
       show-workspace-indicator = false;
       show-window-position-bar = false;
+      # No focus-mode or open-position icons in the top bar: the bars on the
+      # other sessions show neither.
+      show-focus-mode-icon = false;
+      show-open-position-icon = false;
     };
     # PaperWM's defaults sit on several shared keys; each such action moves
     # to the shared key for the same idea, or loses its key. Everything not
