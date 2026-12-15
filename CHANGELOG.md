@@ -261,6 +261,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **GNOME's Resource Monitor matches the other bars.** Disk activity and
+  disk space are off, and CPU and RAM (with swap and the GPU, if switched
+  on) turn the palette's `warning` colour from 75% and `error` from 90%,
+  the thresholds of the eww bars and Plasma's KVitals.
+
 - **`preflight --help` shows every flag in its examples.** The EXAMPLES
   block now covers each option, grouped into rebuild, updates, maintenance,
   output and subcommands, with every alias (the `--upgrade-*` spellings and

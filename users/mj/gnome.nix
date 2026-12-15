@@ -98,6 +98,20 @@ let
 
   dconf = lib.getExe pkgs.dconf;
 
+  # Resource Monitor's colour rule for a threshold and a palette role:
+  # "<threshold> <r> <g> <b>" with each channel from 0 to 1.
+  usageRule =
+    threshold: hex:
+    let
+      c = steelborePalette.convert.channels hex;
+      unit = n: toString (n / 255.0);
+    in
+    "${toString threshold} ${unit c.r} ${unit c.g} ${unit c.b}";
+  usageColors = [
+    (usageRule 75 steelborePalette.warning)
+    (usageRule 90 steelborePalette.error)
+  ];
+
   digits = lib.range 1 9;
   perDigit = f: lib.listToAttrs (map f digits);
 
@@ -226,17 +240,26 @@ in
       auto-maximize = false;
     };
     "org/gnome/shell/extensions/panel-date-format".format = "%Y-%m-%d %H:%M:%S";
-    # Resource Monitor at its defaults: cpu, ram and the wired and wireless
-    # network rates. Stated rather than left unset because dconf keeps a
-    # written value, so only an explicit `true` restores the network
-    # readings an earlier rebuild switched off. The battery is GNOME's own,
-    # in the system menu at the end.
+    # Resource Monitor shows cpu, ram and the wired and wireless network
+    # rates, as the other bars do. Stated rather than left unset because
+    # dconf keeps a written value, so only an explicit `true` restores the
+    # network readings an earlier rebuild switched off. Disk activity and
+    # disk space are off: no other bar shows them. The battery is GNOME's
+    # own, in the system menu at the end.
     "org/gnome/shell/extensions/resource-monitor" = {
       cpustatus = true;
       ramstatus = true;
       netethstatus = true;
       netwlanstatus = true;
-    };
+      diskstatsstatus = false;
+      diskspacestatus = false;
+    }
+    # Threshold colours at the bars' thresholds (users/mj/eww.nix, and
+    # KVitals in users/mj/plasma.nix): `warning` from 75%, `error` from 90%,
+    # the default colour below. Each rule is "<threshold> <r> <g> <b>",
+    # channels 0–1, matched from the highest threshold down. Set on every
+    # percentage metric, so swap and the GPU match too if switched on.
+    // lib.genAttrs [ "cpucolors" "ramcolors" "swapcolors" "gpucolors" ] (_: usageColors);
 
     "org/gnome/settings-daemon/plugins/media-keys" = {
       # ── Super+D → search, as Mod+D is the launcher everywhere else. This is
