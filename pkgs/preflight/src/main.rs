@@ -69,31 +69,61 @@ const ABOUT: &str = concat!(
     ),
     about = ABOUT,
     after_help = concat!(
-        "EXAMPLES:\n",
-        "  preflight                     Full rebuild: sync with origin, update, switch, mirror, report\n",
-        "  preflight --branch <NAME>     Switch to origin's <NAME> first (testing a PR), then rebuild\n",
-        "  preflight --no-sync           Skip the fetch; build the checkout exactly as it is\n",
-        "  preflight --dry               Dry-build only; no GC, no mirror, no deletion\n",
-        "  preflight --skills-only       Bump `construct` and switch; skip GC and mirror\n",
-        "  preflight --update-all        Also update vendored pins, AI tools, AppImages and Flatpaks (alias: --full-update, --full-upgrade)\n",
-        "  preflight --update-vendored   Also bump pinned upstream binaries (claude-desktop, …)\n",
-        "  preflight --update-ai-tools   Also run the out-of-band AI tools' updaters (claude, codex, …)\n",
-        "  preflight --update-appimages  Also apply the AppImage updates Gear Lever finds\n",
-        "  preflight --update-flatpaks   Also update Flatpaks after the system switch\n",
-        "  preflight --no-commit         Leave the bumps uncommitted instead of committing them\n",
-        "  preflight --reclaim           Reclaim safe caches before the switch\n",
-        "  preflight --repair-scratch    Remount a broken /mnt/nix-tmp (dead build drive) instead of stopping\n",
-        "  preflight --gc-all            Collect every old generation (no rollback)\n",
-        "  preflight --mcp-deploy        Also deploy MCP host configs after the switch\n",
-        "  preflight --cli               Line output with a status bar instead of the full-screen TUI\n",
-        "  preflight --detach-flatpak    Start the Flatpak update and return instead of following it\n",
-        "  preflight flatpak watch       Follow a running Flatpak update with a progress bar\n",
-        "  preflight appimage status     Which AppImages have updates (asks Gear Lever)\n",
-        "  preflight disk report --json  Machine-readable free space and reclaimable bytes\n",
+        "EXAMPLES (rebuild):\n",
+        "  preflight                             Full rebuild: sync with origin, update, switch, mirror, report\n",
+        "  preflight --dry                       Dry-build only; no GC, no mirror, no deletion (alias: --dry-run)\n",
+        "  preflight -b, --branch <NAME>         Switch to origin's <NAME> first (testing a PR), then rebuild\n",
+        "  preflight --no-sync                   Skip the fetch; build the checkout exactly as it is\n",
+        "  preflight --resume                    Finish a run stopped at the switch's password prompt\n",
+        "  preflight --trace                     Pass --show-trace --verbose to the build\n",
+        "\n",
+        "EXAMPLES (updates):\n",
+        "  preflight --no-update                 Skip `nix flake update` (alias: --no-upgrade)\n",
+        "  preflight --update-all                Also vendored pins, AI tools, AppImages and Flatpaks\n",
+        "                                        (aliases: --full-update, --full-upgrade, --upgrade-all)\n",
+        "  preflight --update-vendored           Also bump pinned upstream binaries (alias: --upgrade-vendored)\n",
+        "  preflight --update-ai-tools           Also run the out-of-band AI tools' updaters (alias: --upgrade-ai-tools)\n",
+        "  preflight --update-appimages          Also apply Gear Lever's AppImage updates (alias: --upgrade-appimages)\n",
+        "  preflight --update-all --no-appimages Update everything except AppImages\n",
+        "  preflight --update-flatpaks           Also update Flatpaks after the switch (alias: --upgrade-flatpaks)\n",
+        "  preflight --no-flatpak                Skip the detached Flatpak update\n",
+        "  preflight --detach-flatpak            Start the Flatpak update and return instead of following it\n",
+        "  preflight --skills-only               Bump only `construct` and switch; skip GC and mirror\n",
+        "  preflight --no-commit                 Leave the bumps uncommitted instead of committing them\n",
+        "\n",
+        "EXAMPLES (maintenance):\n",
+        "  preflight --no-gc                     Skip garbage collection and the journal vacuum\n",
+        "  preflight --gc-all                    Collect every old generation (no rollback)\n",
+        "  preflight --journal-days <DAYS>       Keep this many days of journal (default: 7)\n",
+        "  preflight --reclaim                   Reclaim safe caches before the switch\n",
+        "  preflight --repair-scratch            Restart a broken /mnt/nix-tmp (dead build drive) instead of stopping\n",
+        "  preflight --mcp-deploy                Also deploy MCP host configs after the switch\n",
+        "\n",
+        "EXAMPLES (output):\n",
+        "  preflight -E, --tui                   Full-screen TUI, the default at a terminal (alias: --format explore)\n",
+        "  preflight --cli                       Line output with a status bar instead (alias: --format human)\n",
+        "  preflight --json                      Machine-readable JSON (alias: --format json)\n",
+        "  preflight --color <WHEN>              Colour: auto, always or never; --no-color is --color never\n",
+        "  preflight -v, --verbose               Show info lines too; -q, --quiet shows errors only\n",
+        "  preflight --accessible                Linear output for screen readers; --no-accessible overrides hints\n",
+        "  preflight --no-notify                 No desktop, terminal or Zellij alert while a password prompt waits\n",
+        "  preflight --term-protocols <LIST>     Force terminal protocols on (+name) or off (-name)\n",
+        "\n",
+        "EXAMPLES (subcommands):\n",
+        "  preflight flatpak status              Whether a Flatpak update is running, and how far it has got\n",
+        "  preflight flatpak watch               Follow a running Flatpak update with a progress bar\n",
+        "  preflight appimage status             Which AppImages have updates (asks Gear Lever)\n",
+        "  preflight disk report --json          Machine-readable free space and reclaimable bytes\n",
+        "  preflight disk reclaim --yes          Reclaim safe caches now (a dry run without --yes)\n",
+        "  preflight schema                      JSON Schema of the command surface; describe: capability manifest\n",
         "\n",
         "ENVIRONMENT:\n",
-        "  PREFLIGHT_PRIVILEGE_TOOL=auto|sudo|doas|run0 (default: auto)\n",
-        "  Authenticate at startup; credential expiry follows system policy.\n",
+        "  PREFLIGHT_PRIVILEGE_TOOL=auto|sudo|doas|run0   Privilege helper (default: auto); credential\n",
+        "                                                 expiry follows system policy\n",
+        "  SPACECRAFT_A11Y=1                              Accessible mode, as --accessible\n",
+        "  SPACECRAFT_TERM_PROTOCOLS=<LIST>               As --term-protocols, which beats it\n",
+        "  NO_COLOR, TERM=dumb                            No colour, and accessible mode\n",
+        "  AI_AGENT, AGENT, CI                            Plain output for agents: no TUI, bars or spinners\n",
         "\n",
         "Maintained by Mohamed Hammad <Mohamed.Hammad@SpacecraftSoftware.org>\n",
         env!("STEELBORE_OS_URL")
@@ -175,7 +205,7 @@ struct Cli {
     #[arg(long, visible_alias = "upgrade-appimages", conflicts_with_all = ["skills_only", "no_appimages"])]
     update_appimages: bool,
 
-    /// Skip AppImage updates requested by --full-update
+    /// Skip the AppImage updates that --update-all (--full-update) would apply
     #[arg(long)]
     no_appimages: bool,
 
@@ -231,13 +261,13 @@ struct Cli {
     #[arg(long)]
     mcp_deploy: bool,
 
-    /// Full-screen TUI (the default for a rebuild at a terminal); warns when it cannot open
+    /// Full-screen TUI (the default for a rebuild at a terminal; also --format explore); warns when it cannot open
     ///
     /// doas/run0 suspend the TUI for each entire privileged command, including the rebuild.
     #[arg(long, short = 'E', conflicts_with_all = ["json", "accessible", "cli"])]
     tui: bool,
 
-    /// Line output with a status bar at the bottom instead of the full-screen TUI
+    /// Line output with a status bar at the bottom instead of the full-screen TUI (also --format human)
     #[arg(long, conflicts_with = "json")]
     cli: bool,
 
@@ -800,6 +830,35 @@ mod tests {
         // Catches clashing names, dangling `conflicts_with` targets and the
         // like at test time instead of at a user's first invocation.
         Cli::command().debug_assert();
+    }
+
+    #[test]
+    fn the_help_examples_show_every_flag() {
+        // The Options list is generated, so it can never miss a flag; the
+        // EXAMPLES block is written by hand, so this keeps it complete.
+        let cmd = Cli::command();
+        let help = cmd
+            .get_after_help()
+            .map(ToString::to_string)
+            .unwrap_or_default();
+        let missing: Vec<String> = cmd
+            .get_arguments()
+            .filter(|a| !a.is_hide_set())
+            .flat_map(|a| {
+                a.get_long()
+                    .into_iter()
+                    .chain(a.get_visible_aliases().unwrap_or_default())
+                    .map(|l| format!("--{l}"))
+                    .collect::<Vec<_>>()
+            })
+            .filter(|f| f != "--help" && f != "--version")
+            .filter(|f| {
+                !help
+                    .split(|c: char| !(c.is_ascii_alphanumeric() || c == '-'))
+                    .any(|w| w == f)
+            })
+            .collect();
+        assert!(missing.is_empty(), "missing from EXAMPLES: {missing:?}");
     }
 
     #[test]

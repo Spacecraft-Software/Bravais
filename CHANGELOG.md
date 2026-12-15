@@ -253,6 +253,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **`preflight --help` shows every flag in its examples.** The EXAMPLES
+  block now covers each option, grouped into rebuild, updates, maintenance,
+  output and subcommands, with every alias (the `--upgrade-*` spellings and
+  the `--format` equivalents of `--tui`, `--cli` and `--json`). ENVIRONMENT
+  also names `SPACECRAFT_A11Y`, `SPACECRAFT_TERM_PROTOCOLS`, `NO_COLOR` and
+  the agent variables. A test fails if a flag is ever missing from it.
+
 - **PaperWM shows no focus-mode or open-position icon in GNOME's top
   bar.** Both are switched off in its settings, as the bars in the other
   sessions show neither.
