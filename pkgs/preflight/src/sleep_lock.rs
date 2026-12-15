@@ -24,14 +24,18 @@
 // while the user is away from a long build.
 //
 // The lock is held by a `systemd-inhibit ... cat` child whose standard input
-// is a pipe this process owns. Releasing the lock closes the pipe; so does
+// is a pipe this process owns. One byte written there and echoed back by `cat`
+// confirms the lock, since `systemd-inhibit` starts `cat` only after logind
+// has granted it. Releasing the lock closes the pipe; so does
 // the kernel when `preflight` dies in any way, SIGKILL included, so the
 // lock can never outlive the run.
 //
 // Rust guideline compliant 2026-05-18
 
+use std::io::{Read, Write};
 use std::process::{Child, Command, Stdio};
-use std::time::{Duration, Instant};
+use std::sync::mpsc::{self, RecvTimeoutError};
+use std::time::Duration;
 
 use crate::output::{Level, Out};
 
@@ -44,13 +48,12 @@ const WHO: &str = "Preflight";
 /// Why, as `systemd-inhibit --list` and the desktops show it.
 const WHY: &str = "Rebuilding the system";
 
-/// How long to watch the child after spawning it. A refused lock (polkit, no
-/// logind) makes `systemd-inhibit` exit at once; once it has started `cat`, it
-/// stays put. Short enough not to be felt at the start of a rebuild.
-const SETTLE: Duration = Duration::from_millis(300);
-
-/// How often to look at the child while it settles.
-const SETTLE_POLL: Duration = Duration::from_millis(20);
+/// How long to wait for the lock to be confirmed. `systemd-inhibit` takes the
+/// lock before it starts `cat`, and a refusal (polkit, no logind) makes it exit
+/// at once; on this laptop the echo comes back in milliseconds. A lock still
+/// unconfirmed after this is reported, and the child is kept in case logind
+/// grants it late.
+const CONFIRM: Duration = Duration::from_secs(2);
 
 /// A held inhibitor lock. Dropping it releases the lock.
 #[derive(Debug)]
@@ -71,7 +74,7 @@ impl SleepLock {
                 "cat",
             ])
             .stdin(Stdio::piped())
-            .stdout(Stdio::null())
+            .stdout(Stdio::piped())
             .stderr(Stdio::null())
             .spawn();
         let mut child = match spawned {
@@ -81,18 +84,33 @@ impl SleepLock {
                 return Self { child: None };
             }
         };
-        let started = Instant::now();
-        while started.elapsed() < SETTLE {
-            match child.try_wait() {
-                Ok(None) => std::thread::sleep(SETTLE_POLL),
-                Ok(Some(status)) => {
-                    warn(out, &format!("systemd-inhibit exited ({status})"));
-                    return Self { child: None };
-                }
-                Err(e) => {
-                    warn(out, &format!("systemd-inhibit could not be checked: {e}"));
-                    break;
-                }
+        // `cat` exists only once the lock is held, so a byte it echoes back
+        // confirms the lock; EOF instead means `systemd-inhibit` gave up.
+        let echoed = child
+            .stdin
+            .as_mut()
+            .map(|i| i.write_all(b"\n").and_then(|()| i.flush()));
+        if let Some(Err(e)) = echoed {
+            warn(out, &format!("systemd-inhibit did not take input: {e}"));
+        }
+        let (tx, rx) = mpsc::channel();
+        if let Some(mut stdout) = child.stdout.take() {
+            std::thread::spawn(move || {
+                let mut byte = [0_u8; 1];
+                let _ = tx.send(matches!(stdout.read(&mut byte), Ok(1)));
+            });
+        }
+        match rx.recv_timeout(CONFIRM) {
+            Ok(true) => {}
+            Ok(false) | Err(RecvTimeoutError::Disconnected) => {
+                let status = child
+                    .wait()
+                    .map_or_else(|e| e.to_string(), |s| s.to_string());
+                warn(out, &format!("systemd-inhibit exited ({status})"));
+                return Self { child: None };
+            }
+            Err(RecvTimeoutError::Timeout) => {
+                warn(out, "logind has not confirmed the lock");
             }
         }
         Self { child: Some(child) }
