@@ -894,6 +894,31 @@ Plan: `PLAN.md` (M0–M3). Long form: PRD §4.6.
       A previously cached stripped CLI needs replacement even after a same-version rebuild
 - [✓] Removed the broken `kimi-cli` uv tool (superseded by Kimi Code from npm)
 
+## Preflight TUI help (2026-12-15)
+
+A help panel in the full-screen TUI (`pkgs/preflight/src/help.rs`); `--help`
+already lists every flag (#368).
+
+- [✓] One shared table of TUI keys (`help::KEYS`) for the Keys section; the hint
+      line keeps its own short forms per width
+- [✓] Group headings on every flag (Rebuild, Updates, Maintenance, Output);
+      `--help` shows grouped Options
+- [✓] Help open/closed state; `?` and `F1` open it
+- [✓] While help is open, `Esc`, `q` and `?` close it and never stop the run;
+      Ctrl+C still stops it
+- [✓] Centred panel, full-screen below 60x16, colours from palette roles
+- [✓] Keys section from the shared table
+- [✓] This-run section: flags given and active environment overrides
+- [✓] All-flags section built from the flag definitions, under their headings
+- [✓] Tasks legend section
+- [✓] Scrolling and `1`-`4` section jumps inside help
+- [✓] `Help: ?` in every width of the hint line
+- [✓] Tests: `Esc` closes help without stopping the run; every flag appears in
+      All flags; the panel draws at 80x24 and 40x12
+- [✓] Docs: `docs/rebuild.md` (the panel, the stray `f` key, `q`/`Esc` stop
+      without confirmation), AGENTS.md, CHANGELOG
+- [✓] Gates: `cargo test`, clippy, `nix build .#preflight`, toplevel build, REUSE
+
 ## Full-disk encryption (2026-10-21)
 
 Planned in PRD §16.8; analysis in `docs/luks.md`. Not started; the conversion

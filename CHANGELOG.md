@@ -11,6 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **`preflight`'s TUI has a help panel: press `?` or `F1`.** It lists the
+  TUI's keys, the flags and environment of the current run, every flag
+  with what it does (read from the same definitions as `--help`, so it
+  stays complete), and what the task marks mean. `Esc`, `q` or `?` close
+  it without stopping the run; only Ctrl+C stops the run from inside it.
+  `--help` now groups its options under Rebuild, Updates, Maintenance and
+  Output too.
+
 - **Wall-Y (`wall-y`, also `wallpaper`): one command for the wallpaper on
   every desktop.** `wall-y set <image>` copies the image into
   `~/Pictures/Wallpapers/Steelbore`, makes it the login wallpaper of Niri,

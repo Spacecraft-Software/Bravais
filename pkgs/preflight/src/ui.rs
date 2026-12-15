@@ -53,7 +53,7 @@ use ratatui::backend::CrosstermBackend;
 use ratatui::layout::{Constraint, Direction, Layout, Rect};
 use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
-use ratatui::widgets::{Block, Borders, Gauge, List, ListItem, Paragraph};
+use ratatui::widgets::{Block, Borders, Clear, Gauge, List, ListItem, Paragraph};
 use ratatui::Terminal;
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
@@ -123,6 +123,8 @@ struct State {
     /// Every log line of a TUI run, unbuffered so a crash or a signal
     /// loses nothing; `None` outside the TUI or when it cannot be opened.
     log_file: Option<(PathBuf, File)>,
+    /// The `?` panel; while it is open it takes every key but Ctrl+C.
+    help: crate::help::Help,
 }
 
 static ACTIVE: AtomicBool = AtomicBool::new(false);
@@ -341,6 +343,14 @@ pub fn start(out: Out, opts: Options<'_>) -> Option<Session> {
         return None;
     }
 
+    let log_file = out.tui.then(open_run_log).flatten();
+    let help = crate::help::Help::new(
+        crate::help::flags(&crate::cli_command()),
+        crate::help::RunFacts::from_process(
+            log_file.as_ref().map(|(p, _)| p.display().to_string()),
+            out.ascii,
+        ),
+    );
     let st = State {
         out,
         started: Instant::now(),
@@ -360,7 +370,8 @@ pub fn start(out: Out, opts: Options<'_>) -> Option<Session> {
         focus_tasks: true,
         suspended: false,
         abort_requested: false,
-        log_file: out.tui.then(open_run_log).flatten(),
+        log_file,
+        help,
     };
 
     if let Ok(mut guard) = state_lock().lock() {
@@ -1445,7 +1456,19 @@ fn handle_key(code: KeyCode, mods: KeyModifiers) -> bool {
     let Some(st) = guard.as_mut() else {
         return false;
     };
+    apply_key(st, code, mods)
+}
+
+/// [`handle_key`] on a given state, so tests need not touch the shared one.
+fn apply_key(st: &mut State, code: KeyCode, mods: KeyModifiers) -> bool {
+    if st.help.open {
+        return help_key(st, code, mods);
+    }
     match code {
+        KeyCode::Char('?') | KeyCode::F(1) => {
+            st.help.open = true;
+            st.help.scroll = 0;
+        }
         KeyCode::Char('l') if mods.contains(KeyModifiers::CONTROL) => {
             REDRAW.store(true, Ordering::Release);
         }
@@ -1508,6 +1531,35 @@ fn handle_key(code: KeyCode, mods: KeyModifiers) -> bool {
             // pane's right edge; further would only show blank rows.
             let limit = pan_limit(&st.logs, st.out_size.0);
             st.hscroll = (st.hscroll + PAN_STEP).min(limit);
+        }
+        _ => {}
+    }
+    false
+}
+
+/// A key while the help panel is open. `Esc` and `q` close it here instead
+/// of stopping the run, so closing help can never kill a build; only Ctrl+C
+/// still stops the run. Returns `true` for that abort, as [`handle_key`].
+fn help_key(st: &mut State, code: KeyCode, mods: KeyModifiers) -> bool {
+    let ctrl = mods.contains(KeyModifiers::CONTROL);
+    let page = isize::try_from(st.help.height.saturating_sub(1).max(1)).unwrap_or(10);
+    match code {
+        KeyCode::Char('c') if ctrl => {
+            st.abort_requested = true;
+            return true;
+        }
+        KeyCode::Char('l') if ctrl => REDRAW.store(true, Ordering::Release),
+        KeyCode::Char('?' | 'q') | KeyCode::Esc | KeyCode::F(1) => st.help.open = false,
+        KeyCode::Up | KeyCode::Char('k') => st.help.scroll_by(-1),
+        KeyCode::Down | KeyCode::Char('j') => st.help.scroll_by(1),
+        KeyCode::PageUp => st.help.scroll_by(-page),
+        KeyCode::Char('b') if ctrl => st.help.scroll_by(-page),
+        KeyCode::PageDown | KeyCode::Char(' ') => st.help.scroll_by(page),
+        KeyCode::Char('f') if ctrl => st.help.scroll_by(page),
+        KeyCode::Home | KeyCode::Char('g') => st.help.scroll = 0,
+        KeyCode::End | KeyCode::Char('G') => st.help.scroll = st.help.max_scroll(),
+        KeyCode::Char(c @ '1'..='4') => {
+            st.help.jump(usize::from(c as u8 - b'1'));
         }
         _ => {}
     }
@@ -1614,6 +1666,93 @@ fn draw_tui(f: &mut ratatui::Frame<'_>, st: &mut State) {
     draw_logs(f, logs_area, st, &pal);
     draw_footer(f, root[1], st, &pal);
     draw_header(f, root[2], st, &pal);
+    if st.help.open {
+        draw_help(f, area, st, &pal);
+    }
+}
+
+/// Smallest terminal that gets a framed panel; below it help takes the
+/// whole screen.
+const HELP_MIN: (u16, u16) = (60, 16);
+
+/// The `?` panel: centred over the TUI (about 80% of it), or the whole
+/// screen on a small terminal. The run goes on underneath; the gauge stays
+/// visible around a framed panel.
+fn draw_help(f: &mut ratatui::Frame<'_>, area: Rect, st: &mut State, pal: &Palette) {
+    use crate::help::Kind;
+
+    let rect = if area.width < HELP_MIN.0 || area.height < HELP_MIN.1 {
+        area
+    } else {
+        let w = area.width * 4 / 5;
+        let h = area.height * 4 / 5;
+        Rect::new(
+            area.x + (area.width - w) / 2,
+            area.y + (area.height - h) / 2,
+            w,
+            h,
+        )
+    };
+    let inner_w = usize::from(rect.width.saturating_sub(4)).max(1);
+    let inner_h = usize::from(rect.height.saturating_sub(2)).max(1);
+    let (rows, starts) = crate::help::layout(&st.help.flags, &st.help.facts, inner_w);
+    st.help.rows = rows.len();
+    st.help.height = inner_h;
+    st.help.starts = starts;
+    st.help.scroll = st.help.scroll.min(st.help.max_scroll());
+
+    let lines: Vec<Line<'_>> = rows
+        .iter()
+        .skip(st.help.scroll)
+        .take(inner_h)
+        .map(|r| match r.kind {
+            Kind::Section => Line::from(Span::styled(
+                r.text.clone(),
+                Style::default().fg(pal.accent).add_modifier(Modifier::BOLD),
+            )),
+            Kind::Group => Line::from(Span::styled(
+                r.text.clone(),
+                Style::default().fg(pal.fg).add_modifier(Modifier::BOLD),
+            )),
+            Kind::Name => {
+                let split = r
+                    .text
+                    .char_indices()
+                    .scan(0, |w, (i, c)| {
+                        let at = (*w, i);
+                        *w += c.width().unwrap_or(0);
+                        Some(at)
+                    })
+                    .find(|(w, _)| *w >= r.name_width)
+                    .map_or(r.text.len(), |(_, i)| i);
+                let (label, desc) = r.text.split_at(split);
+                Line::from(vec![
+                    Span::styled(label.to_owned(), Style::default().fg(pal.focus)),
+                    Span::styled(desc.to_owned(), Style::default().fg(pal.fg)),
+                ])
+            }
+            Kind::Text => Line::from(Span::styled(r.text.clone(), Style::default().fg(pal.fg))),
+            Kind::Note => Line::from(Span::styled(
+                r.text.clone(),
+                Style::default().fg(pal.structure),
+            )),
+            Kind::Blank => Line::default(),
+        })
+        .collect();
+
+    let more = if st.help.max_scroll() == 0 {
+        String::new()
+    } else {
+        format!(" {}/{} ", st.help.scroll + 1, st.help.max_scroll() + 1)
+    };
+    let block = Block::default()
+        .title(" Help · ? or Esc to close · 1-4 sections ")
+        .title_bottom(Line::from(more).right_aligned())
+        .borders(Borders::ALL)
+        .border_style(Style::default().fg(pal.focus))
+        .padding(ratatui::widgets::Padding::horizontal(1));
+    f.render_widget(Clear, rect);
+    f.render_widget(Paragraph::new(lines).block(block), rect);
 }
 
 fn draw_header(f: &mut ratatui::Frame<'_>, area: Rect, st: &State, pal: &Palette) {
@@ -1987,11 +2126,11 @@ fn draw_footer(f: &mut ratatui::Frame<'_>, area: Rect, st: &State, pal: &Palette
     // `Abort: q` survive an 80-column terminal instead of being cut off.
     let variants = [
         format!(
-            " Focus: {focus} (Tab) | Scroll: ↑/↓ or j/k, PgUp/PgDn or Ctrl+B/F, Home/End or g/G | Pan: ←/→ or h/l | Copy: y | Redraw: Ctrl+L | Abort: q / Esc / Ctrl+C"
+            " Help: ? | Focus: {focus} (Tab) | Scroll: ↑/↓ or j/k, PgUp/PgDn or Ctrl+B/F, Home/End or g/G | Pan: ←/→ or h/l | Copy: y | Redraw: Ctrl+L | Abort: q / Esc / Ctrl+C"
         ),
-        format!(" Focus: {focus} (Tab) | Scroll: ↑/↓ j/k PgUp/PgDn g/G | Pan: ←/→ | Copy: y | Abort: q / Esc"),
-        format!(" {focus} (Tab) | ↑/↓ scroll | y copy | q abort"),
-        " y copy | q abort".to_owned(),
+        format!(" Help: ? | Focus: {focus} (Tab) | Scroll: ↑/↓ j/k PgUp/PgDn g/G | Pan: ←/→ | Copy: y | Abort: q / Esc"),
+        format!(" ? help | {focus} (Tab) | ↑/↓ scroll | y copy | q abort"),
+        " ? help | y copy | q abort".to_owned(),
     ];
     let width = usize::from(area.width);
     let text = variants
@@ -2028,6 +2167,7 @@ mod tests {
             suspended: false,
             abort_requested: false,
             log_file: None,
+            help: crate::help::Help::default(),
         }
     }
 
@@ -2071,6 +2211,88 @@ mod tests {
         assert!(row(5).starts_with("│  0 │ claude-desktop"));
         assert!(row(4).starts_with("╭────┬"));
         assert!(row(1).chars().all(|c| c == 'x'));
+    }
+
+    fn state_with_help() -> State {
+        let mut st = state_with(vec![task("sync", TaskStatus::Running)], &["line"]);
+        st.help = crate::help::Help::new(
+            crate::help::flags(&crate::cli_command()),
+            crate::help::RunFacts::from_process(None, false),
+        );
+        st
+    }
+
+    /// The whole screen as text, one string per row.
+    fn screen(st: &mut State, w: u16, h: u16) -> Vec<String> {
+        let mut term = Terminal::new(ratatui::backend::TestBackend::new(w, h)).unwrap();
+        term.draw(|f| draw_tui(f, st)).unwrap();
+        let buf = term.backend().buffer();
+        (0..h)
+            .map(|y| (0..w).map(|x| buf[(x, y)].symbol().to_owned()).collect())
+            .collect()
+    }
+
+    #[test]
+    fn question_mark_opens_help_and_esc_closes_it_without_stopping() {
+        let mut st = state_with_help();
+        assert!(!apply_key(&mut st, KeyCode::Char('?'), KeyModifiers::NONE));
+        assert!(st.help.open);
+        for close in [
+            KeyCode::Esc,
+            KeyCode::Char('q'),
+            KeyCode::Char('?'),
+            KeyCode::F(1),
+        ] {
+            st.help.open = true;
+            assert!(
+                !apply_key(&mut st, close, KeyModifiers::NONE),
+                "{close:?} aborted"
+            );
+            assert!(!st.help.open, "{close:?} left help open");
+            assert!(!st.abort_requested, "{close:?} stopped the run");
+        }
+        // Outside help, Esc still stops the run.
+        assert!(apply_key(&mut st, KeyCode::Esc, KeyModifiers::NONE));
+    }
+
+    #[test]
+    fn ctrl_c_stops_the_run_even_from_help() {
+        let mut st = state_with_help();
+        st.help.open = true;
+        assert!(apply_key(
+            &mut st,
+            KeyCode::Char('c'),
+            KeyModifiers::CONTROL
+        ));
+        assert!(st.abort_requested);
+    }
+
+    #[test]
+    fn help_draws_framed_at_80x24_and_full_screen_at_40x12() {
+        let mut st = state_with_help();
+        st.help.open = true;
+        let big = screen(&mut st, 80, 24);
+        assert!(
+            big.iter().any(|r| r.contains("Help · ? or Esc to close")),
+            "{big:#?}"
+        );
+        assert!(big.iter().any(|r| r.contains("1  Keys")), "{big:#?}");
+        // Framed: the progress bar still shows below the panel.
+        assert!(
+            big[23].contains("steps") || big[22].contains("steps"),
+            "{big:#?}"
+        );
+
+        let small = screen(&mut st, 40, 12);
+        assert!(small[0].contains("Help"), "{small:#?}");
+        assert!(st.help.max_scroll() > 0, "a 40x12 panel must scroll");
+        // Section 3 jumps to All flags.
+        apply_key(&mut st, KeyCode::Char('3'), KeyModifiers::NONE);
+        let flags = screen(&mut st, 40, 12);
+        assert!(
+            flags.iter().any(|r| r.contains("3  All flags")),
+            "{flags:#?}"
+        );
     }
 
     /// The rows the Output pane shows for `st`, drawn `w` x `h` inside its
