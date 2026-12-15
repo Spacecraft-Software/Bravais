@@ -632,6 +632,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`preflight`'s TUI comes back whole after a password prompt.** After
+  the authorization before the switch (or any `sudo` / `gitway-add` prompt),
+  the TUI redrew only what changed, so borders, finished tasks and parts of
+  the status line went missing until something forced a repaint. It now
+  repaints the whole screen every time it returns from a prompt.
+
 - **On Plasma, a window that opens maximized now joins the tiles every
   time.** A browser opened beside other windows could be un-maximized but
   left out of the layout, at its old size, until maximized and restored by

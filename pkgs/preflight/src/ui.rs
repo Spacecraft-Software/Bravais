@@ -701,6 +701,12 @@ pub fn suspend_for<T>(f: impl FnOnce() -> T) -> T {
 
     if is_tui {
         enter_terminal();
+        // The alternate screen comes back blank, but ratatui still holds the
+        // last frame and would draw only the cells that changed since: no
+        // borders, no finished tasks. The stall repaint misses a short
+        // prompt (a 2 s password before the switch), so always repaint here,
+        // before the drawer is let back in.
+        REDRAW.store(true, Ordering::Release);
     }
     if let Ok(mut g) = state_lock().lock() {
         if let Some(st) = g.as_mut() {
