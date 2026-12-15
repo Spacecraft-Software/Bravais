@@ -50,6 +50,10 @@ let
   # (InputSources) to just after the tray (StatusArea), in that order. The
   # clipboard applet is added there when the panel lacks it and has a tray:
   # GNOME's Clipboard Indicator and Plasma's Klipper sit beside the tray too.
+  # It also drops the Launcher, App Library and Workspaces buttons from the
+  # top panel, as no other bar carries them: the banner already opens the
+  # App Library, and the launcher and the workspace overview keep their keys
+  # (docs/keybindings.md). The workspace list (CosmicAppletWorkspaces) stays.
   # On the dock ("dock") it drops minimon and Connected, since the panel
   # already shows them, and the clipboard applet only when the panel has it
   # (`panelClip`), so a dock's only copy is never lost. Every other applet keeps its place,
@@ -59,7 +63,10 @@ let
             con = "\"io.github.nwxnw.cosmic-ext-connected\""
             tray = "\"com.system76.CosmicAppletStatusArea\""
             kbd = "\"com.system76.CosmicAppletInputSources\""
-            clip = "\"io.github.cosmic_utils.cosmic-ext-applet-clipboard-manager\"" }
+            clip = "\"io.github.cosmic_utils.cosmic-ext-applet-clipboard-manager\""
+            btn["\"com.system76.CosmicPanelLauncherButton\""] = 1
+            btn["\"com.system76.CosmicPanelAppButton\""] = 1
+            btn["\"com.system76.CosmicPanelWorkspacesButton\""] = 1 }
     { raw[NR] = $0 }
     NR == 1 { ok = ($0 == "Some(([") ; side = "L"; next }
     /^    "[^"]+",$/ { id = $0; sub(/^    /, "", id); sub(/,$/, "", id)
@@ -82,6 +89,7 @@ let
       moveClip = ((mode == "panel" && hasTray) || (mode == "dock" && panelClip == 1))
       for (i = 1; i <= nl; i++) {
         if (L[i] == mon || L[i] == con || (L[i] == clip && moveClip)) continue
+        if (mode == "panel" && (L[i] in btn)) continue
         print "    " L[i] ","
       }
       n = 0
@@ -90,6 +98,7 @@ let
       for (i = 1; i <= nr; i++) {
         if (R[i] == mon || R[i] == con || (R[i] == clip && moveClip)) continue
         if (R[i] == kbd && moveKbd) continue
+        if (mode == "panel" && (R[i] in btn)) continue
         out[++n] = R[i]
         if (mode == "panel" && R[i] == tray) {
           out[++n] = clip
@@ -121,7 +130,7 @@ let
         stbMode=''${stbWings%%:*}
         stbFile="${cosmicConfig}/com.system76.CosmicPanel.''${stbWings#*:}/v1/plugins_wings"
         [ -f "$stbFile" ] || continue
-        stbNew=$(${lib.getExe pkgs.gawk} -v mode="$stbMode" -v panelClip="$stbPanelClip" -f ${wingsAwk} "$stbFile")
+        stbNew=$(${lib.getExe pkgs.gawk} -v mode="$stbMode" -v panelClip="$stbPanelClip" -f ${wingsAwk} "$stbFile") || continue
         if [ "$stbMode" = panel ] && printf '%s\n' "$stbNew" \
           | ${lib.getExe pkgs.gnugrep} -qF '"io.github.cosmic_utils.cosmic-ext-applet-clipboard-manager"'; then
           stbPanelClip=1
@@ -141,29 +150,67 @@ let
         $DRY_RUN_CMD ${pkgs.coreutils}/bin/printf '%s' '"%Y-%m-%d %H:%M:%S"' > "$stbTime/format_strftime"
       fi
 
-      # minimon on the panel shows cpu, ram and network, the monitors the
-      # other bars show: the temperature and disk readings are hidden (their
-      # four *_visible switches off), not removed, so they come back from the
-      # applet's settings. Only the top-level switches, at four spaces, are
-      # touched; colours and the rest stay the user's.
+      # minimon on the panel reads like the other bars: CPU, then RAM, then
+      # the network, left to right — the CPU and RAM icons with their
+      # percentages, then the network's download and upload rates, as text
+      # rather than rings and a chart. The temperature and disk readings are
+      # hidden (their four *_visible switches off), not removed, so they come
+      # back from the applet's settings. Only top-level fields, at four
+      # spaces, are touched; colours and the rest stay the user's. minimon
+      # has no thresholds of its own, so its values keep the panel's text
+      # colour rather than the other bars' warning and error colours.
       stbMon="${cosmicConfig}/io.github.cosmic_utils.minimon-applet-panel/v1"
+      # stbSet FILE FIELD VALUE: rewrite one top-level field, when it differs.
+      stbSet() {
+        [ -f "$stbMon/$1" ] || return 0
+        if ${lib.getExe pkgs.gnugrep} -qE "^    $2: " "$stbMon/$1" \
+          && ! ${lib.getExe pkgs.gnugrep} -qxF "    $2: $3," "$stbMon/$1"; then
+          $DRY_RUN_CMD ${lib.getExe pkgs.gnused} -E -i "s/^(    $2): .*,$/\1: $3,/" "$stbMon/$1"
+        fi
+      }
       for stbMetric in cputemp disks1 disks2; do
-        [ -f "$stbMon/$stbMetric" ] || continue
-        if ${lib.getExe pkgs.gnugrep} -qE '^    (chart|value|label|icon)_visible: true,$' "$stbMon/$stbMetric"; then
-          $DRY_RUN_CMD ${lib.getExe pkgs.gnused} -E -i \
-            's/^(    (chart|value|label|icon)_visible): true,$/\1: false,/' "$stbMon/$stbMetric"
-        fi
+        for stbSwitch in chart value label icon; do
+          stbSet "$stbMetric" "''${stbSwitch}_visible" false
+        done
       done
-      # Network is minimon's own default — the chart, nothing else — which an
-      # earlier rebuild hid. A network entry with all four switches off gets
-      # its chart back; one showing anything is the user's choice and is left.
-      for stbMetric in network1 network2; do
-        [ -f "$stbMon/$stbMetric" ] || continue
-        if ! ${lib.getExe pkgs.gnugrep} -qE '^    (chart|value|label|icon)_visible: true,$' "$stbMon/$stbMetric"; then
-          $DRY_RUN_CMD ${lib.getExe pkgs.gnused} -E -i \
-            's/^(    chart_visible): false,$/\1: true,/' "$stbMon/$stbMetric"
-        fi
+      # Icon and value, no chart and no text label. CPU as a whole
+      # percentage, as the other bars print it; RAM as a percentage, not GB.
+      for stbMetric in cpu memory; do
+        stbSet "$stbMetric" chart_visible false
+        stbSet "$stbMetric" value_visible true
+        stbSet "$stbMetric" label_visible false
+        stbSet "$stbMetric" icon_visible true
       done
+      stbSet cpu no_decimals true
+      stbSet memory percentage true
+      # One combined entry, download above upload; network2 is read only
+      # when the two are split.
+      stbSet network1 variant Combined
+      stbSet network1 chart_visible false
+      stbSet network1 value_visible true
+      stbSet network1 label_visible false
+      # CPU, RAM and the network lead the order; the rest keep theirs after.
+      stbOrder="$stbMon/content_order"
+      if [ -f "$stbOrder" ]; then
+        stbNewOrder=$(${lib.getExe pkgs.gawk} '
+          BEGIN { lead["CpuUsage"] = 1; lead["MemoryUsage"] = 2; lead["NetworkUsage"] = 3 }
+          { raw[NR] = $0 }
+          /^        [A-Za-z]+,$/ { id = $0; gsub(/[ ,]/, "", id); ids[++n] = id; idx[n] = NR; next }
+          END {
+            for (i = 1; i <= n; i++) if (ids[i] in lead) { slot[lead[ids[i]]] = ids[i]; has[lead[ids[i]]] = 1 }
+            if (n == 0) { for (i = 1; i <= NR; i++) print raw[i]; exit }
+            m = 0
+            for (k = 1; k <= 3; k++) if (has[k]) out[++m] = slot[k]
+            for (i = 1; i <= n; i++) if (!(ids[i] in lead)) out[++m] = ids[i]
+            first = idx[1]; last = idx[n]
+            for (i = 1; i < first; i++) print raw[i]
+            for (i = 1; i <= m; i++) print "        " out[i] ","
+            for (i = last + 1; i <= NR; i++) print raw[i]
+          }' "$stbOrder") || stbNewOrder=""
+        if [ -n "$stbNewOrder" ] && [ "$stbNewOrder" != "$(${pkgs.coreutils}/bin/cat "$stbOrder")" ]; then
+          $DRY_RUN_CMD ${pkgs.coreutils}/bin/printf '%s\n' "$stbNewOrder" > "$stbOrder"
+        fi
+      fi
     '';
   };
 

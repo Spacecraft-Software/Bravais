@@ -261,6 +261,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **COSMIC's panel matches the other bars.** minimon shows CPU and RAM
+  as an icon and a percentage, then the network's download and upload
+  rates, left to right, in place of rings and a chart. The Launcher, App
+  Library and Workspaces buttons are gone from the panel; the Steelbore OS
+  banner, which opens the App Library, and the workspace list stay.
+  minimon has no thresholds, so its values do not change colour.
+
 - **GNOME's Resource Monitor matches the other bars.** Disk activity and
   disk space are off, and CPU and RAM (with swap and the GPU, if switched
   on) turn the palette's `warning` colour from 75% and `error` from 90%,
