@@ -30,6 +30,7 @@ mod auth;
 mod deps_commit;
 mod disk;
 mod git_sync;
+mod help;
 mod notify;
 mod output;
 mod progress;
@@ -138,43 +139,55 @@ struct Cli {
     command: Option<Cmd>,
 
     /// Emit machine-readable JSON (alias for --format json)
-    #[arg(long, global = true)]
+    #[arg(help_heading = "Output", long, global = true)]
     json: bool,
 
     /// Output format
-    #[arg(long, global = true, value_enum)]
+    #[arg(help_heading = "Output", long, global = true, value_enum)]
     format: Option<Format>,
 
     /// Colour policy
-    #[arg(long, global = true, value_enum, default_value = "auto")]
+    #[arg(
+        help_heading = "Output",
+        long,
+        global = true,
+        value_enum,
+        default_value = "auto"
+    )]
     color: ColorWhen,
 
     /// Disable colour (equivalent to --color never)
-    #[arg(long, global = true)]
+    #[arg(help_heading = "Output", long, global = true)]
     no_color: bool,
 
     /// Lower the severity floor to info
-    #[arg(long, short, global = true, conflicts_with = "quiet")]
+    #[arg(
+        help_heading = "Output",
+        long,
+        short,
+        global = true,
+        conflicts_with = "quiet"
+    )]
     verbose: bool,
 
     /// Raise the severity floor to errors only
-    #[arg(long, short, global = true)]
+    #[arg(help_heading = "Output", long, short, global = true)]
     quiet: bool,
 
     /// Dry-build; make no changes
-    #[arg(long, visible_alias = "dry-run")]
+    #[arg(help_heading = "Rebuild", long, visible_alias = "dry-run")]
     dry: bool,
 
     /// Build the checkout as it is: skip the git fetch and fast-forward
-    #[arg(long)]
+    #[arg(help_heading = "Rebuild", long)]
     no_sync: bool,
 
     /// Switch the checkout to this branch from origin before building (e.g. a PR branch)
-    #[arg(long, short = 'b', value_name = "NAME", value_parser = git_sync::parse_branch, conflicts_with = "no_sync")]
+    #[arg(help_heading = "Rebuild", long, short = 'b', value_name = "NAME", value_parser = git_sync::parse_branch, conflicts_with = "no_sync")]
     branch: Option<String>,
 
     /// Skip `nix flake update`
-    #[arg(long, visible_alias = "no-upgrade")]
+    #[arg(help_heading = "Updates", long, visible_alias = "no-upgrade")]
     no_update: bool,
 
     /// Update everything: every flake input (as always), vendored pins, out-of-band AI tools, AppImages and Flatpaks; implies --update-vendored, --update-ai-tools, --update-appimages and --update-flatpaks
@@ -182,11 +195,12 @@ struct Cli {
     // clap's did-you-mean answered it with `--no-update` -- the opposite
     // request, which a user following the tip would have run. Every update
     // flag also takes `upgrade`, the word apt, dnf and pacman users type.
-    #[arg(long, visible_aliases = ["full-update", "full-upgrade", "upgrade-all"], conflicts_with_all = ["no_update", "skills_only"])]
+    #[arg(help_heading = "Updates", long, visible_aliases = ["full-update", "full-upgrade", "upgrade-all"], conflicts_with_all = ["no_update", "skills_only"])]
     update_all: bool,
 
     /// Also bump the version+hash-pinned upstream binaries (`nix run .#update-vendored`)
     #[arg(
+        help_heading = "Updates",
         long,
         visible_alias = "upgrade-vendored",
         conflicts_with = "skills_only"
@@ -195,6 +209,7 @@ struct Cli {
 
     /// Also run the self-updaters of the AI tools installed outside Nix (claude update, opencode upgrade, …)
     #[arg(
+        help_heading = "Updates",
         long,
         visible_alias = "upgrade-ai-tools",
         conflicts_with = "skills_only"
@@ -202,85 +217,100 @@ struct Cli {
     update_ai_tools: bool,
 
     /// Check for and apply the AppImage updates Gear Lever finds
-    #[arg(long, visible_alias = "upgrade-appimages", conflicts_with_all = ["skills_only", "no_appimages"])]
+    #[arg(help_heading = "Updates", long, visible_alias = "upgrade-appimages", conflicts_with_all = ["skills_only", "no_appimages"])]
     update_appimages: bool,
 
     /// Skip the AppImage updates that --update-all (--full-update) would apply
-    #[arg(long)]
+    #[arg(help_heading = "Updates", long)]
     no_appimages: bool,
 
     /// Leave the bumped flake.lock and vendored pins uncommitted (default: commit them on a chore/deps-bump-<date> branch after a successful switch)
-    #[arg(long)]
+    #[arg(help_heading = "Updates", long)]
     no_commit: bool,
 
     /// Finish a run stopped at the switch's password prompt: switch the system it built and commit the bumps it recorded
-    #[arg(long, conflicts_with_all = ["dry", "branch", "update_all", "update_vendored", "update_ai_tools", "skills_only", "update_appimages"])]
+    #[arg(help_heading = "Rebuild", long, conflicts_with_all = ["dry", "branch", "update_all", "update_vendored", "update_ai_tools", "skills_only", "update_appimages"])]
     resume: bool,
 
     /// Skip garbage collection and journal vacuum
-    #[arg(long)]
+    #[arg(help_heading = "Maintenance", long)]
     no_gc: bool,
 
     /// Pass --show-trace --verbose to nixos-rebuild
-    #[arg(long)]
+    #[arg(help_heading = "Rebuild", long)]
     trace: bool,
 
     /// Bump only `construct`; skip GC, the /etc/nixos mirror and the mcpctl probe
-    #[arg(long)]
+    #[arg(help_heading = "Updates", long)]
     skills_only: bool,
 
     /// Skip the detached Flatpak update
-    #[arg(long)]
+    #[arg(help_heading = "Updates", long)]
     no_flatpak: bool,
 
     /// Also update Flatpaks after a successful system switch
-    #[arg(long, visible_alias = "upgrade-flatpaks", conflicts_with_all = ["skills_only", "no_flatpak"])]
+    #[arg(help_heading = "Updates", long, visible_alias = "upgrade-flatpaks", conflicts_with_all = ["skills_only", "no_flatpak"])]
     update_flatpaks: bool,
 
     /// Start a requested Flatpak update and return instead of following its progress (always the case off a terminal)
-    #[arg(long, conflicts_with = "no_flatpak")]
+    #[arg(help_heading = "Updates", long, conflicts_with = "no_flatpak")]
     detach_flatpak: bool,
 
     /// Reclaim safe caches before the switch (implied when /nix is low)
-    #[arg(long)]
+    #[arg(help_heading = "Maintenance", long)]
     reclaim: bool,
 
     /// When /mnt/nix-tmp is unusable (read-only, or its drive gone), restart nix-tmp-loop.service instead of stopping before the switch
-    #[arg(long)]
+    #[arg(help_heading = "Maintenance", long)]
     repair_scratch: bool,
 
     /// Collect every old generation (nix-collect-garbage -d) instead of keeping a week
-    #[arg(long)]
+    #[arg(help_heading = "Maintenance", long)]
     gc_all: bool,
 
     /// Journal retention for journalctl --vacuum-time, in days
-    #[arg(long, value_name = "DAYS", default_value_t = 7)]
+    #[arg(
+        help_heading = "Maintenance",
+        long,
+        value_name = "DAYS",
+        default_value_t = 7
+    )]
     journal_days: u32,
 
     /// Deploy MCP host configs after the switch (default: report drift only)
-    #[arg(long)]
+    #[arg(help_heading = "Maintenance", long)]
     mcp_deploy: bool,
 
     /// Full-screen TUI (the default for a rebuild at a terminal; also --format explore); warns when it cannot open
     ///
     /// doas/run0 suspend the TUI for each entire privileged command, including the rebuild.
-    #[arg(long, short = 'E', conflicts_with_all = ["json", "accessible", "cli"])]
+    #[arg(help_heading = "Output", long, short = 'E', conflicts_with_all = ["json", "accessible", "cli"])]
     tui: bool,
 
     /// Line output with a status bar at the bottom instead of the full-screen TUI (also --format human)
-    #[arg(long, conflicts_with = "json")]
+    #[arg(help_heading = "Output", long, conflicts_with = "json")]
     cli: bool,
 
     /// Accessible mode (Standard §18): linear append-only output, no spinners, no TUI redraws
-    #[arg(long, global = true, conflicts_with = "no_accessible")]
+    #[arg(
+        help_heading = "Output",
+        long,
+        global = true,
+        conflicts_with = "no_accessible"
+    )]
     accessible: bool,
 
     /// Explicitly disable accessible mode, overriding `SPACECRAFT_A11Y` and environment hints
-    #[arg(long, global = true, conflicts_with = "accessible")]
+    #[arg(
+        help_heading = "Output",
+        long,
+        global = true,
+        conflicts_with = "accessible"
+    )]
     no_accessible: bool,
 
     /// Skip desktop/terminal/Zellij notifications when waiting on sudo or SSH authorization
-    #[arg(long)]
+    #[arg(help_heading = "Output", long)]
     no_notify: bool,
 
     /// Force terminal protocols on (+name) or off (-name), comma-separated; beats `SPACECRAFT_TERM_PROTOCOLS`
@@ -288,7 +318,13 @@ struct Cli {
     /// Names: keyboard, graphics, animation, clipboard, clipboard-rich, progress, pointer, all.
     /// preflight uses keyboard (the TUI), clipboard (`y` in the TUI) and progress (OSC 9;4).
     /// Never sends anything to an agent, CI or a pipe, whatever this says.
-    #[arg(long, global = true, value_name = "LIST", allow_hyphen_values = true)]
+    #[arg(
+        help_heading = "Output",
+        long,
+        global = true,
+        value_name = "LIST",
+        allow_hyphen_values = true
+    )]
     term_protocols: Option<String>,
 }
 
@@ -820,6 +856,12 @@ fn external_tools() -> Vec<&'static str> {
     tools
 }
 
+/// The flag surface, for the TUI's help panel (`help::flags`).
+pub(crate) fn cli_command() -> clap::Command {
+    use clap::CommandFactory;
+    Cli::command()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -837,10 +879,12 @@ mod tests {
         // The Options list is generated, so it can never miss a flag; the
         // EXAMPLES block is written by hand, so this keeps it complete.
         let cmd = Cli::command();
-        let help = cmd
+        let after = cmd
             .get_after_help()
             .map(ToString::to_string)
             .unwrap_or_default();
+        // Only EXAMPLES counts: a flag named in ENVIRONMENT has no example.
+        let help = after.split("ENVIRONMENT:").next().unwrap_or_default();
         let missing: Vec<String> = cmd
             .get_arguments()
             .filter(|a| !a.is_hide_set())
