@@ -59,6 +59,10 @@ const CONFIRM: Duration = Duration::from_secs(2);
 #[derive(Debug)]
 pub struct SleepLock {
     child: Option<Child>,
+    /// Whether `cat` echoed the byte back, i.e. logind granted the lock. An
+    /// unconfirmed `systemd-inhibit` may still be waiting on logind, and EOF on
+    /// its input does not end that wait, so dropping it kills it instead.
+    confirmed: bool,
 }
 
 impl SleepLock {
@@ -81,7 +85,7 @@ impl SleepLock {
             Ok(child) => child,
             Err(e) => {
                 warn(out, &format!("systemd-inhibit did not start: {e}"));
-                return Self { child: None };
+                return Self::nothing();
             }
         };
         // `cat` exists only once the lock is held, so a byte it echoes back
@@ -100,20 +104,34 @@ impl SleepLock {
                 let _ = tx.send(matches!(stdout.read(&mut byte), Ok(1)));
             });
         }
-        match rx.recv_timeout(CONFIRM) {
-            Ok(true) => {}
+        let confirmed = match rx.recv_timeout(CONFIRM) {
+            Ok(true) => true,
             Ok(false) | Err(RecvTimeoutError::Disconnected) => {
+                // EOF: it is exiting, or about to; kill so the wait is bounded.
+                let _ = child.kill();
                 let status = child
                     .wait()
                     .map_or_else(|e| e.to_string(), |s| s.to_string());
                 warn(out, &format!("systemd-inhibit exited ({status})"));
-                return Self { child: None };
+                return Self::nothing();
             }
             Err(RecvTimeoutError::Timeout) => {
                 warn(out, "logind has not confirmed the lock");
+                false
             }
+        };
+        Self {
+            child: Some(child),
+            confirmed,
         }
-        Self { child: Some(child) }
+    }
+
+    /// A value that holds no lock, for when it could not be taken.
+    const fn nothing() -> Self {
+        Self {
+            child: None,
+            confirmed: false,
+        }
     }
 }
 
@@ -123,6 +141,9 @@ impl Drop for SleepLock {
             // EOF on its input ends `cat`, and `systemd-inhibit` releases the
             // lock as its command exits.
             drop(child.stdin.take());
+            if !self.confirmed {
+                let _ = child.kill();
+            }
             let _ = child.wait();
         }
     }
