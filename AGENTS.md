@@ -87,6 +87,7 @@ default-apps.nix           # THE ACTIVE HANDLERS — one word per role; `app set
 apps/<slug>.nix            # app drop-ins (filename = slug); may shadow a built-in entry
 CONSTRAINTS.md             # Long form of "Known constraints" — read one `### N.` entry at a time
 docs/                      # Long form of AGENTS.md sections: rebuild, skill-pointer, vendored-binaries, ai-delegation;
+                           #   tiling-scrolling.md records the scrolling setup (tag tiling/scrolling-2026-12-18) to switch back to;
                            #   keybindings.md is THE cross-desktop key scheme (PRD §9)
 ```
 
