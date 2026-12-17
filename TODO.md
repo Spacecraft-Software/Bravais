@@ -919,6 +919,43 @@ already lists every flag (#368).
       without confirmation), AGENTS.md, CHANGELOG
 - [✓] Gates: `cargo test`, clippy, `nix build .#preflight`, toplevel build, REUSE
 
+## Desktop round, 2026-12-18
+
+- [✓] Merge #372: Minimon shows CPU, RAM, then network; the Launcher, App
+      Library and Workspaces buttons leave the COSMIC panel
+- [ ] COSMIC: put the Workspaces button back right after the banner, until
+      the hot corner works
+- [ ] COSMIC hot corner: a small Rust layer-shell program with a 1-pixel
+      top-left target that opens the workspace overview; then take the
+      Workspaces button out again
+- [ ] Fingerprint at the COSMIC lock screen: cosmic-greeter arms
+      pam_fprintd before suspend, the reader resets on resume ("device was
+      disconnected"), and the one attempt falls to the password. Try a
+      second pam_fprintd attempt in the cosmic-greeter stack; test across
+      `rtcwake -m mem` (constraint #39: never stop fprintd from a sleep
+      hook)
+- [ ] COSMIC Bluetooth applet shows "off": the Intel adapter comes back
+      from resume as hci1 while the applet still follows hci0. Restart the
+      applet when bluez adds an adapter
+- [ ] Steelbore system-monitor applet for COSMIC in place of Minimon: CPU
+      and RAM with the eww glyphs and 75%/90% warning and error colours,
+      then download and upload rates
+- [ ] Dwindle (COSMIC-style) tiling wherever possible, Niri excepted:
+      Margo and LeftWM layouts, Plasma Krohnkite or Polonium instead of
+      Karousel, GNOME O-Tiling instead of PaperWM; new popups keep focus
+      under focus-follows-mouse; 3-finger left/right switch workspaces
+      in every session
+- [✓] Record the scrolling setup before the switch
+      (`docs/tiling-scrolling.md`, tag `tiling/scrolling-2026-12-18`)
+- [ ] GSConnect in Chrome, Brave and Edge: as a system extension GSConnect
+      never writes its `org.gnome.shell.extensions.gsconnect.json`
+      native-messaging manifest; ship it from
+      `users/mj/browser-integration.nix`
+- [✓] Disk space: Pathfinder `target/` and `fuzz/target/`, the
+      pre-Flatpak browser profiles, stale appimage-run extractions and
+      unreferenced store paths removed (6.6 → 23 GB free); system
+      generations older than 3 days handed to the maintainer
+
 ## Full-disk encryption (2026-10-21)
 
 Planned in PRD §16.8; analysis in `docs/luks.md`. Not started; the conversion
