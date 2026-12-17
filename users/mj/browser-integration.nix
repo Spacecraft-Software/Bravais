@@ -48,12 +48,30 @@
 # and media to the desktop, which is what Tor Browser exists to prevent.
 {
   config,
+  osConfig,
   lib,
   pkgs,
   ...
 }:
 
 let
+  # ── GSConnect ──────────────────────────────────────────────────────────────
+  # GSConnect writes its browser manifest only when installed as a USER
+  # extension (utils/setup.js, `Config.IS_USER`); Bravais installs it system-
+  # wide (modules/desktops/gnome.nix), so Chrome, Brave and Edge never found
+  # the host and the GSConnect browser extension could not reach the phone.
+  # The manifest below is its own `.google.in` template, filled in. Only
+  # with GNOME, where GSConnect runs.
+  gsconnectEnabled = osConfig.steelbore.desktops.gnome.enable or false;
+  gsconnectHostName = "org.gnome.shell.extensions.gsconnect";
+  gsconnectManifest = builtins.toJSON {
+    name = gsconnectHostName;
+    description = "Native messaging host for GSConnect WebExtension";
+    path = "${pkgs.gnomeExtensions.gsconnect}/share/gnome-shell/extensions/${pkgs.gnomeExtensions.gsconnect.extensionUuid}/service/nativeMessagingHost.js";
+    type = "stdio";
+    allowed_origins = [ "chrome-extension://jfnifeihccihocjbfcfhicmmgpjicaec/" ];
+  };
+
   # ── KDE Plasma Browser Integration ─────────────────────────────────────────
   plasmaHostName = "org.kde.plasma.browser_integration";
 
@@ -435,7 +453,10 @@ in
           map (
             name: lib.nameValuePair "${dir}/${name}.json" { text = gnomeManifest name gnomeHostBin; }
           ) gnomeHostNames
-        );
+        )
+        // lib.optionalAttrs gsconnectEnabled {
+          "${dir}/${gsconnectHostName}.json".text = gsconnectManifest;
+        };
     in
     lib.mkMerge (
       map desktopHosts [

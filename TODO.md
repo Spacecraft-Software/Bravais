@@ -923,7 +923,7 @@ already lists every flag (#368).
 
 - [✓] Merge #372: Minimon shows CPU, RAM, then network; the Launcher, App
       Library and Workspaces buttons leave the COSMIC panel
-- [ ] COSMIC: put the Workspaces button back right after the banner, until
+- [✓] COSMIC: put the Workspaces button back right after the banner, until
       the hot corner works
 - [ ] COSMIC hot corner: a small Rust layer-shell program with a 1-pixel
       top-left target that opens the workspace overview; then take the
@@ -934,7 +934,7 @@ already lists every flag (#368).
       second pam_fprintd attempt in the cosmic-greeter stack; test across
       `rtcwake -m mem` (constraint #39: never stop fprintd from a sleep
       hook)
-- [ ] COSMIC Bluetooth applet shows "off": the Intel adapter comes back
+- [✓] COSMIC Bluetooth applet shows "off": the Intel adapter comes back
       from resume as hci1 while the applet still follows hci0. Restart the
       applet when bluez adds an adapter
 - [ ] Steelbore system-monitor applet for COSMIC in place of Minimon: CPU
@@ -947,7 +947,7 @@ already lists every flag (#368).
       in every session
 - [✓] Record the scrolling setup before the switch
       (`docs/tiling-scrolling.md`, tag `tiling/scrolling-2026-12-18`)
-- [ ] GSConnect in Chrome, Brave and Edge: as a system extension GSConnect
+- [✓] GSConnect in Chrome, Brave and Edge: as a system extension GSConnect
       never writes its `org.gnome.shell.extensions.gsconnect.json`
       native-messaging manifest; ship it from
       `users/mj/browser-integration.nix`

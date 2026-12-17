@@ -261,6 +261,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **COSMIC's Workspaces button is back, right after the Steelbore OS
+  banner,** in place of the top-left hot corner the other sessions have and
+  COSMIC lacks.
+
 - **COSMIC's panel matches the other bars.** minimon shows CPU and RAM
   as an icon and a percentage, then the network's download and upload
   rates, left to right, in place of rings and a chart. The Launcher, App
@@ -651,6 +655,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   flagged them with an error. Forge's key overrides went with it.
 
 ### Fixed
+
+- **COSMIC's Bluetooth applet no longer shows Bluetooth as off after a
+  suspend.** The ThinkPad's adapter returns from resume as a new
+  controller, which the applet did not follow; a small watcher restarts
+  the applet when bluez announces an adapter.
+
+- **GSConnect's browser extension works in Chrome, Brave and Edge.**
+  GSConnect installed system-wide never wrote its native-messaging
+  manifest; Bravais now ships it on GNOME.
 
 - **`preflight`'s TUI comes back whole after a password prompt.** After
   the authorization before the switch (or any `sudo` / `gitway-add` prompt),
