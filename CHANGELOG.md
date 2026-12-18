@@ -274,6 +274,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The desktop theme is Hanzo Steel.** `theme.nix` names
+  `steelbore-hanzosteel` in place of BlackPinkPanther, so every session,
+  the boot splash and the Gantry login screen draw in it.
+
 - **Margo and LeftWM tile like COSMIC.** The first window fills the
   workspace, the second takes half, the third splits that half, and so on
   (dwindle), in place of Margo's scrolling columns and LeftWM's
