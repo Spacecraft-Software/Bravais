@@ -50,10 +50,12 @@ let
   # (InputSources) to just after the tray (StatusArea), in that order. The
   # clipboard applet is added there when the panel lacks it and has a tray:
   # GNOME's Clipboard Indicator and Plasma's Klipper sit beside the tray too.
-  # It also drops the Launcher, App Library and Workspaces buttons from the
-  # top panel, as no other bar carries them: the banner already opens the
-  # App Library, and the launcher and the workspace overview keep their keys
-  # (docs/keybindings.md). The workspace list (CosmicAppletWorkspaces) stays.
+  # It also drops the Launcher and App Library buttons from the top panel,
+  # as no other bar carries them: the banner already opens the App Library
+  # and the launcher keeps its key (docs/keybindings.md). The Workspaces
+  # button goes right after the banner (first, without one), standing in
+  # for the top-left hot corner the other sessions have and COSMIC lacks.
+  # The workspace list (CosmicAppletWorkspaces) stays.
   # On the dock ("dock") it drops minimon and Connected, since the panel
   # already shows them, and the clipboard applet only when the panel has it
   # (`panelClip`), so a dock's only copy is never lost. Every other applet keeps its place,
@@ -66,7 +68,8 @@ let
             clip = "\"io.github.cosmic_utils.cosmic-ext-applet-clipboard-manager\""
             btn["\"com.system76.CosmicPanelLauncherButton\""] = 1
             btn["\"com.system76.CosmicPanelAppButton\""] = 1
-            btn["\"com.system76.CosmicPanelWorkspacesButton\""] = 1 }
+            wsb = "\"com.system76.CosmicPanelWorkspacesButton\""
+            ban = "\"${banner.appletId}\"" }
     { raw[NR] = $0 }
     NR == 1 { ok = ($0 == "Some(([") ; side = "L"; next }
     /^    "[^"]+",$/ { id = $0; sub(/^    /, "", id); sub(/,$/, "", id)
@@ -87,10 +90,14 @@ let
       print "Some((["
       # Without a tray the clipboard applet stays where it is, or absent.
       moveClip = ((mode == "panel" && hasTray) || (mode == "dock" && panelClip == 1))
+      hasBan = 0
+      for (i = 1; i <= nl; i++) if (L[i] == ban) hasBan = 1
+      if (mode == "panel" && !hasBan) print "    " wsb ","
       for (i = 1; i <= nl; i++) {
         if (L[i] == mon || L[i] == con || (L[i] == clip && moveClip)) continue
-        if (mode == "panel" && (L[i] in btn)) continue
+        if (mode == "panel" && ((L[i] in btn) || L[i] == wsb)) continue
         print "    " L[i] ","
+        if (mode == "panel" && L[i] == ban) print "    " wsb ","
       }
       n = 0
       if (mode == "panel" && hasMon) out[++n] = mon
@@ -98,7 +105,7 @@ let
       for (i = 1; i <= nr; i++) {
         if (R[i] == mon || R[i] == con || (R[i] == clip && moveClip)) continue
         if (R[i] == kbd && moveKbd) continue
-        if (mode == "panel" && (R[i] in btn)) continue
+        if (mode == "panel" && ((R[i] in btn) || R[i] == wsb)) continue
         out[++n] = R[i]
         if (mode == "panel" && R[i] == tray) {
           out[++n] = clip
@@ -323,6 +330,42 @@ in
     # instead — that stops suspend but not cosmic-idle's screen-off and lock.
     # Upstream is archived; its known gap is that each monitor's panel holds
     # its own toggle state.
+    # The Bluetooth applet follows the adapter it found at login. The
+    # ThinkPad's Intel adapter reloads its firmware on resume and comes back
+    # as a new controller (hci0 at boot, hci1 after a suspend), so the
+    # applet kept showing Bluetooth as off, its toggle dead, while bluez had
+    # it on and devices connected. When bluez announces an adapter
+    # (InterfacesAdded with org.bluez.Adapter1), this watcher ends the
+    # applet; cosmic-panel restarts an applet that exits, and the new one
+    # finds the live adapter. gdbus subscribes to the signal as a client,
+    # which the system bus allows any user (a dbus-monitor would need root).
+    systemd.user.services.steelbore-cosmic-bluetooth-follow = {
+      description = "Restart COSMIC's Bluetooth applet when the adapter returns";
+      partOf = [ "cosmic-session.target" ];
+      after = [ "cosmic-session.target" ];
+      wantedBy = [ "cosmic-session.target" ];
+      path = [
+        pkgs.glib
+        pkgs.gnugrep
+        pkgs.procps
+        pkgs.coreutils
+      ];
+      script = ''
+        gdbus monitor --system --dest org.bluez \
+          | grep --line-buffered -F 'InterfacesAdded' \
+          | grep --line-buffered -F "'org.bluez.Adapter1'" \
+          | while read -r _; do
+              # Let bluez finish registering the adapter first.
+              sleep 2
+              pkill -x -u "$(id -u)" cosmic-applet-bluetooth || true
+            done
+      '';
+      serviceConfig = {
+        Restart = "on-failure";
+        RestartSec = 5;
+      };
+    };
+
     environment.systemPackages = [
       pkgs.cosmic-ext-applet-caffeine # Rust -- keep-awake panel applet
       banner # Rust -- identity banner panel applet (logo + "STEELBORE OS")
