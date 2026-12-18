@@ -656,6 +656,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The COSMIC lock screen takes a fingerprint after a suspend.** The
+  reader loses power in S3, so the scan the lock screen started before
+  the suspend failed on resume and fell through to the password. A
+  reader error now gets one more fingerprint attempt; a finger that does
+  not match still reaches the password as before.
+
 - **COSMIC's Bluetooth applet no longer shows Bluetooth as off after a
   suspend.** The ThinkPad's adapter returns from resume as a new
   controller, which the applet did not follow; a small watcher restarts

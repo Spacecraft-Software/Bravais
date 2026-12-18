@@ -933,7 +933,8 @@ already lists every flag (#368).
       disconnected"), and the one attempt falls to the password. Try a
       second pam_fprintd attempt in the cosmic-greeter stack; test across
       `rtcwake -m mem` (constraint #39: never stop fprintd from a sleep
-      hook)
+      hook). Retry on `PAM_AUTHINFO_UNAVAIL` only is in; tick after a real
+      suspend unlocks by fingerprint
 - [✓] COSMIC Bluetooth applet shows "off": the Intel adapter comes back
       from resume as hci1 while the applet still follows hci0. Restart the
       applet when bluez adds an adapter

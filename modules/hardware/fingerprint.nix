@@ -304,12 +304,44 @@ in
     # `passwd` appears in fprintDeny; its companion `enableGnomeKeyring = true`
     # lives in modules/core/security.nix, because that is a keyring concern
     # rather than a fingerprint one. The two merge cleanly.
-    security.pam.services =
-      lib.genAttrs fprintAllow (_: {
-        fprintAuth = true;
+    security.pam.services = lib.mkMerge [
+      (
+        lib.genAttrs fprintAllow (_: {
+          fprintAuth = true;
+        })
+        // lib.genAttrs fprintDeny (_: {
+          fprintAuth = false;
+        })
+      )
+
+      # ONE RETRY AFTER A RESUME, cosmic-greeter only.
+      #
+      # The reader loses power in S3 even with power/persist=1. cosmic-greeter
+      # arms pam_fprintd when it locks, BEFORE the suspend, so its one identify
+      # dies on resume with "device was disconnected" and pam_fprintd returns
+      # PAM_AUTHINFO_UNAVAIL ("ReleaseDevice failed: ... Power down failed:
+      # 101" in the journal) -- the prompt shows for a second and gives way to
+      # the password. A wrong password restarted PAM and the reader worked,
+      # which is exactly what the retry below does without the wrong password.
+      #
+      # Only that code retries: a finger that does not match (PAM_AUTH_ERR,
+      # PAM_MAXTRIES) skips the retry, so failed scans still reach the password
+      # after the usual three tries.
+      #
+      # The jump (`default=1`) skips only the retry. Checked on Linux-PAM with
+      # pam_debug standing in for each module: a correct password is still
+      # accepted after a skipped retry, and the retry never runs after a
+      # mismatch.
+      (lib.optionalAttrs cosmicGreeterIsLockScreen {
+        cosmic-greeter.rules.auth = {
+          fprintd.control = lib.mkForce "[success=done authinfo_unavail=ignore default=1]";
+          fprintd-retry = {
+            order = config.security.pam.services.cosmic-greeter.rules.auth.fprintd.order + 10;
+            control = "sufficient";
+            modulePath = "${config.services.fprintd.package}/lib/security/pam_fprintd.so";
+          };
+        };
       })
-      // lib.genAttrs fprintDeny (_: {
-        fprintAuth = false;
-      });
+    ];
   };
 }
