@@ -690,6 +690,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **GSConnect's browser extension reaches the phone from Chrome and Brave
+  again.** GSConnect, installed for the whole system, deletes its own
+  connector from the Chrome and Brave profile folders each time it
+  starts, so the extension showed a red badge there. Those two browsers
+  now read the connector from the system folders they also search, which
+  GSConnect leaves alone. Edge and BrowserOS keep theirs.
+
 - **The Gantry login screen is sharp again.** When the text console took
   over the screen just before greetd started, the boot set the larger
   Terminus 24 console font on the login VT, and Gantry drew on a coarse
