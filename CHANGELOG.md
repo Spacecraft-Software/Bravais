@@ -274,6 +274,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Margo and LeftWM tile like COSMIC.** The first window fills the
+  workspace, the second takes half, the third splits that half, and so on
+  (dwindle), in place of Margo's scrolling columns and LeftWM's
+  main-and-stack. The other layouts stay a key away. Margo's thumb
+  buttons now switch workspaces, as on COSMIC and LeftWM. GNOME and
+  Plasma follow in their own changes; Niri keeps scrolling.
+
 - **COSMIC's panel matches the other bars.** minimon shows CPU and RAM
   as an icon and a percentage, then the network's download and upload
   rates, left to right, in place of rings and a chart. The Launcher, App

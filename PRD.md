@@ -1104,7 +1104,7 @@ All desktop modules are imported by `modules/desktops/default.nix` and toggled u
 
 **Keybindings:** one scheme across GNOME, Plasma, Niri, LeftWM and Margo (Super+D launcher, Super+Return terminal, Super+` drop-down terminal (on COSMIC a toggled floating window, not top-anchored), Super+Q close, Super+F fullscreen, Super+V float, Super+1…9 workspaces, Super+Space keyboard layout, Super+L lock, Super+Shift+E exit (the logout screen on GNOME, Plasma and COSMIC), Super+Shift+U keyring rescue, Super+Shift+/ cheat-sheet (the shortcut settings on GNOME, Plasma and COSMIC), Super+Shift+C Caffeine), added to GNOME and Plasma next to their stock keys. The full table, where each session writes its keys and the per-session extras are in **[`docs/keybindings.md`](docs/keybindings.md)**; change one session, change all five.
 
-Margo's top-left hot corner opens the overview (`hot_corner_top_left = toggle_overview`).
+Margo's top-left hot corner opens the overview (`hot_corner_top_left = toggle_overview`). Margo tiles by **dwindle** (`default_layout = dwindle`, COSMIC's model: the first window fills the tag, each new one splits the newest), with the scroller, master-stack tile, monocle and grid one key away (`circle_layout`, Super+S / Shift+T / M / Ctrl+G).
 
 **Portal routing:** each full DE adds an explicit `xdg.portal.config.<de>` block so that, with several DEs installed, interfaces resolve deterministically for the active session instead of spilling over from another DE's `configPackages`. Niri keeps the upstream module default (`gnome;gtk`); LeftWM gets `gtk` plus Secret → `gnome-keyring` in `modules/theme/dark-mode.nix`.
 
@@ -1144,7 +1144,7 @@ sessions while avoiding a competing daemon in GNOME.
 
 **Touchpad swipes (2026-11-16):** the same Escape Pod service reads the touchpads named in `…touchpadNames` (read-only, never grabbed) and sends the shared workspace keys for three- and four-finger swipes, plus Super+W (overview) for a swipe up and Super+G (Plasma's Grid View) for a four-finger swipe down. The desktop still sees every swipe, so the unit picks one of three rendered configurations per session: all swipes on LeftWM (it has none of its own), three-finger left/right only on COSMIC (it swipes on four itself), none on GNOME and Plasma Wayland (constraint #57).
 
-Makes the two thumb buttons (`BTN_SIDE`/`BTN_EXTRA`) move one **column** under **GNOME (PaperWM) and Plasma (Karousel)**, as Niri and Margo do natively, and switch **workspaces** under **COSMIC and LeftWM**, which have no column strip (changed 2026-12-14). Direction is deliberate: **back goes right, forward goes left** — do not "fix" it; `users/mj/niri.nix` is swapped to match and the two must move together.
+Makes the two thumb buttons (`BTN_SIDE`/`BTN_EXTRA`) move one **column** under **GNOME (PaperWM) and Plasma (Karousel)**, as Niri does natively, and switch **workspaces** under **COSMIC and LeftWM**, which have no column strip (changed 2026-12-14), and under Margo, which binds them natively and tiles by dwindle since 2026-12-18. Direction is deliberate: **back goes right, forward goes left** — do not "fix" it; `users/mj/niri.nix` is swapped to match and the two must move together.
 
 Niri and Margo bind the mouse buttons natively. Mutter, KWin and cosmic accept keyboard accelerators only, so the other sessions use **Escape Pod** (Rust) below the compositor, emitting the shared focus keys **Super+Right/Left** under GNOME and Plasma and **Super+Ctrl+Right/Left** under COSMIC and LeftWM. The workspace shortcuts already exist in COSMIC; GNOME adds them beside its stock list in `users/mj/gnome.nix`. LeftWM binds them to `FocusPreviousTag`/`FocusNextTag`. Escape Pod handles device hotplug and Bluetooth reconnection itself. On X11 the unit's `ExecStartPost` waits for the X server to list the daemon's virtual keyboard and fails the start otherwise, so a keyboard X skipped at login is recreated (constraint #56).
 
@@ -1263,8 +1263,8 @@ leftwm, leftwm-theme, leftwm-config, rlaunch, rofi, dmenu, eww, picom, dunst, xs
 
 **LeftWM Configuration** (`~/.config/leftwm/config.ron`, written by Home Manager from `modules/desktops/leftwm.nix`):
 
-- Modkey and mousekey Mod4 (Super); tags 1-9; layout mode Tag, insert Bottom; sloppy focus; scratchpad "Terminal" (WezTerm)
-- `layouts` is **intentionally omitted**: lefthk-core and leftwm-core expect incompatible schemas, and a lefthk parse failure silently falls back to a default keymap that turns every Mod-only bind into a no-op.
+- Modkey and mousekey Mod4 (Super); tags 1-9; layout mode Tag, insert Bottom; sloppy focus (a new window gets the pointer, `sloppy_mouse_follows_focus`, so a popup keeps focus); scratchpad "Terminal" (WezTerm)
+- `layouts` starts with **Dwindle**, the COSMIC-style layout every session but Niri uses; LeftWM's other built-in layouts follow, cycled with Mod+Ctrl+Space. (It was left out under 0.5.4, whose bundled lefthk-core parsed the config with a clashing schema; since 0.5.5 the lefthk worker uses leftwm's own parser.)
 
 Key bindings:
 

@@ -402,17 +402,30 @@
               workspaces: [],
               tags: ["1", "2", "3", "4", "5", "6", "7", "8", "9"],
               max_window_width: None,
-              // `layouts` intentionally omitted. lefthk-core 0.2.2 (bundled
-              // inside leftwm 0.5.4) ships its own config parser whose schema
-              // expects layouts as Vec<String>, while leftwm-core expects bare
-              // enum variants. Including the field in either form breaks one
-              // of the two parsers — when lefthk's parse fails, it silently
-              // falls back to a Mod+Shift+* default keymap, making every
-              // user-defined Mod-only binding (Mod+Return, Mod+D, Mod+Q…) a
-              // no-op. Omitting the field lets lefthk parse the rest of the
-              // config; leftwm still gets a working layout set from its
-              // built-in defaults. Re-add the explicit list once leftwm and
-              // lefthk-core ship a unified config schema.
+              // Dwindle first: the layout every tag starts in, COSMIC's model
+              // and the one every Bravais session but Niri follows (main
+              // window half the screen, the rest split recursively). The
+              // rest cycle on Mod+Ctrl+Space, in LeftWM's own default order.
+              // The field was left out under leftwm 0.5.4, whose bundled
+              // lefthk-core 0.2 parsed the config with a schema of its own
+              // and fell back to a default keymap when `layouts` did not
+              // fit it; since 0.5.5 the lefthk worker reads the config with
+              // leftwm's own parser (`leftwm::load`), so there is one schema.
+              layouts: [
+                  "Dwindle",
+                  "MainAndVertStack",
+                  "MainAndHorizontalStack",
+                  "RightMainAndVertStack",
+                  "Fibonacci",
+                  "EvenHorizontal",
+                  "EvenVertical",
+                  "Grid",
+                  "MainAndDeck",
+                  "CenterMain",
+                  "CenterMainBalanced",
+                  "CenterMainFluid",
+                  "Monocle",
+              ],
               layout_mode: Tag,
               insert_behavior: Bottom,
               scratchpad: [

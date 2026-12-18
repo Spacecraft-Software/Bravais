@@ -127,12 +127,16 @@ in
       animation_clock_layer = bezier
 
       # ── Layout ────────────────────────────────────────────────────────────
-      # Scrolling columns, the model every Bravais session that has one
-      # uses (Niri, GNOME's PaperWM, Plasma's Karousel): a new window opens
-      # as a column to the right, half the screen wide, and Super+R cycles
-      # Niri's preset widths. Super+T / Super+M still switch the current tag
-      # to master-stack or monocle; the tile settings below apply there.
-      default_layout              = scroller
+      # Dwindle, COSMIC's model and the one every Bravais session but Niri
+      # follows (docs/tiling-scrolling.md records the scrolling setup it
+      # replaced): the first window fills the tag, the second takes half,
+      # the third splits that half, and so on. new_is_master = 0 puts a new
+      # window in the last, smallest slot, so it splits the newest window
+      # as COSMIC does. Super+Ctrl+Space cycles circle_layout; the scroller
+      # settings below still apply when a tag is switched to the scroller
+      # (Super+S), and the tile settings to master-stack.
+      default_layout              = dwindle
+      circle_layout               = dwindle, scroller, tile, monocle, grid
       new_is_master               = 0
       default_mfact               = 0.55
       default_nmaster             = 1
@@ -205,7 +209,7 @@ in
       bind = super,q,killclient
       bind = super,f,togglefullscreen
       # margo has no maximize action; Super+Shift+F is monocle (one window
-      # fills the tag), and Super+T goes back to tile.
+      # fills the tag), and Super+T goes back to dwindle.
       bind = super+shift,f,setlayout,monocle
       # Margo turns a client's maximize request into fullscreen, and browsers
       # restore a saved maximized state on every new window, so they opened
@@ -280,21 +284,23 @@ in
       gesturebind = NONE,up,3,toggle_overview
       gesturebind = NONE,up,4,toggle_overview
       gesturebind = NONE,down,4,toggle_overview
-      # Thumb buttons move one column in the scroller, as in Niri, GNOME and
-      # Plasma: back (BTN_SIDE, mouse:275) goes RIGHT and forward (BTN_EXTRA,
-      # mouse:276) goes LEFT, the direction
-      # modules/desktops/mouse-workspace-nav.nix uses; keep them in step.
-      # Bound without a modifier, so apps lose back/forward on these buttons
-      # (the same trade niri makes). Super+wheel still switches tags.
-      mousebind = NONE,mouse:275,focusdir,right
-      mousebind = NONE,mouse:276,focusdir,left
+      # Thumb buttons switch tags, as on COSMIC and in every dwindle
+      # session (Niri, which scrolls, moves a column instead): back
+      # (BTN_SIDE, mouse:275) goes RIGHT and forward (BTN_EXTRA, mouse:276)
+      # goes LEFT, the direction modules/desktops/mouse-workspace-nav.nix
+      # uses; keep them in step. Bound without a modifier, so apps lose
+      # back/forward on these buttons (the same trade niri makes).
+      # Super+wheel switches tags too.
+      mousebind = NONE,mouse:275,viewtoright
+      mousebind = NONE,mouse:276,viewtoleft
       axisbind = super,UP,viewtoleft
       axisbind = super,DOWN,viewtoright
 
       # ── Layout ────────────────────────────────────────────────────────────
       bind = super,space,cyclekblayout
       bind = super+ctrl,space,switch_layout
-      bind = super,t,setlayout,tile
+      bind = super,t,setlayout,dwindle
+      bind = super+shift,t,setlayout,tile
       bind = super,s,setlayout,scroller
       bind = super,m,setlayout,monocle
       bind = super+ctrl,g,setlayout,grid

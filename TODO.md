@@ -941,11 +941,16 @@ already lists every flag (#368).
 - [✓] Steelbore system-monitor applet for COSMIC in place of Minimon: CPU
       and RAM with the eww glyphs and 75%/90% warning and error colours,
       then download and upload rates (`pkgs/steelbore-cosmic-monitor`)
-- [ ] Dwindle (COSMIC-style) tiling wherever possible, Niri excepted:
-      Margo and LeftWM layouts, Plasma Krohnkite or Polonium instead of
-      Karousel, GNOME O-Tiling instead of PaperWM; new popups keep focus
-      under focus-follows-mouse; 3-finger left/right switch workspaces
-      in every session
+- [✓] Dwindle tiling on Margo (`default_layout = dwindle`, thumb buttons
+      switch tags) and LeftWM (`layouts` back, Dwindle first); popups keep
+      focus there already (Margo moves focus on pointer motion only,
+      LeftWM warps the pointer to a new window)
+- [ ] Dwindle tiling on Plasma: Krohnkite (Spiral) instead of Karousel,
+      `steelbore-plasma-unmax` adapted, thumb buttons to workspaces; check
+      that a popup keeps focus under KWin's focus-follows-mouse
+- [ ] Dwindle tiling on GNOME: Pop Shell (COSMIC's ancestor) instead of
+      PaperWM, keys on the shared scheme, GNOME's own 3-finger workspace
+      swipe back once PaperWM's is gone, thumb buttons to workspaces
 - [✓] Record the scrolling setup before the switch
       (`docs/tiling-scrolling.md`, tag `tiling/scrolling-2026-12-18`)
 - [✓] GSConnect in Chrome, Brave and Edge: as a system extension GSConnect
