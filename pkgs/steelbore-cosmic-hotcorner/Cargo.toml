@@ -1,0 +1,45 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+[package]
+name = "steelbore-cosmic-hotcorner"
+version = "0.1.0"
+edition = "2021"
+description = "A top-left hot corner for the COSMIC desktop: opens the workspace overview."
+license = "GPL-3.0-or-later"
+authors = ["Mohamed Hammad <Mohamed.Hammad@SpacecraftSoftware.org>"]
+
+[dependencies]
+anyhow = "1"
+# memfd_create + ftruncate for the one-pixel shared-memory buffer.
+rustix = { version = "1", features = ["fs"] }
+wayland-client = "0.31"
+# zwlr_layer_shell_v1, which cosmic-comp implements (the panel uses it too).
+wayland-protocols-wlr = { version = "0.3", features = ["client"] }
+
+# Release tuning (Standard §3.2.1). LTO + one codegen unit shrink this tiny
+# binary at no cost. `-C target-cpu=native` is deliberately NOT set: it would
+# break Nix reproducibility and binary-cache reuse for an idle event loop.
+# No mimalloc (M-MIMALLOC-APPS): the daemon allocates a handful of objects at
+# start and nothing on its hot path, so an allocator swap buys nothing.
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+
+[lints.rust]
+ambiguous_negative_literals = "warn"
+missing_debug_implementations = "warn"
+redundant_imports = "warn"
+redundant_lifetimes = "warn"
+trivial_numeric_casts = "warn"
+unsafe_code = "forbid"
+unsafe_op_in_unsafe_fn = "warn"
+unused_lifetimes = "warn"
+
+[lints.clippy]
+complexity = { level = "warn", priority = -1 }
+correctness = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+perf = { level = "warn", priority = -1 }
+style = { level = "warn", priority = -1 }
+suspicious = { level = "warn", priority = -1 }
