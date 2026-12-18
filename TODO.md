@@ -938,9 +938,9 @@ already lists every flag (#368).
 - [✓] COSMIC Bluetooth applet shows "off": the Intel adapter comes back
       from resume as hci1 while the applet still follows hci0. Restart the
       applet when bluez adds an adapter
-- [ ] Steelbore system-monitor applet for COSMIC in place of Minimon: CPU
+- [✓] Steelbore system-monitor applet for COSMIC in place of Minimon: CPU
       and RAM with the eww glyphs and 75%/90% warning and error colours,
-      then download and upload rates
+      then download and upload rates (`pkgs/steelbore-cosmic-monitor`)
 - [ ] Dwindle (COSMIC-style) tiling wherever possible, Niri excepted:
       Margo and LeftWM layouts, Plasma Krohnkite or Polonium instead of
       Karousel, GNOME O-Tiling instead of PaperWM; new popups keep focus

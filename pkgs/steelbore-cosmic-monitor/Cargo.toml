@@ -1,0 +1,44 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+[package]
+name = "steelbore-cosmic-monitor"
+version = "0.1.0"
+edition = "2024"
+description = "COSMIC panel applet: CPU, RAM and network rates as the other Steelbore bars show them"
+license = "GPL-3.0-or-later"
+publish = false
+
+[dependencies]
+# Pinned through Cargo.lock to the same libcosmic revision as
+# steelbore-cosmic-banner (the lock was copied from it), which tracks the
+# revision nixpkgs' COSMIC applets build against. Bump the two together with
+# `cargo update -p libcosmic`, never alone.
+libcosmic = { git = "https://github.com/pop-os/libcosmic", default-features = false, features = [
+    "applet",
+    "tokio",
+    "wayland",
+] }
+
+# libcosmic's iced fork names sctk by git; the released crate is the same code.
+[patch."https://github.com/smithay/client-toolkit.git"]
+sctk = { package = "smithay-client-toolkit", version = "0.20.0" }
+
+# Release tuning (Standard §3.2.1), as steelbore-cosmic-banner: thin LTO
+# (full LTO over libcosmic's tree costs minutes for no measurable gain in an
+# applet that wakes every two seconds), panic = "abort" for a smaller binary.
+# `-C target-cpu=native` is deliberately NOT set: it would break Nix
+# reproducibility and binary-cache reuse.
+[profile.release]
+opt-level = 3
+panic = "abort"
+lto = "thin"
+
+[lints.rust]
+missing_debug_implementations = "warn"
+unsafe_code = "forbid"
+
+[lints.clippy]
+correctness = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+perf = { level = "warn", priority = -1 }
+style = { level = "warn", priority = -1 }
+suspicious = { level = "warn", priority = -1 }

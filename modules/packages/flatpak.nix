@@ -125,7 +125,7 @@ in
     # Never both: nixpkgs Emacs/Vim/Yakuake replaced the Flatpak copies here.
     services.flatpak.packages = [
       # ── COSMIC applets ─────────────────────────────────────────────────────
-      # Declared here to collapse a SECOND Flatpak installation. These two were
+      # Declared here to collapse a SECOND Flatpak installation. These two (Minimon since replaced) were
       # hand-installed into the per-user scope (~/.local/share/flatpak), which
       # brought its own `cosmic` remote along and left flathub configured
       # twice — so every unqualified `flatpak` command became ambiguous
@@ -139,10 +139,9 @@ in
         appId = "io.github.cosmic_utils.cosmic-ext-applet-clipboard-manager";
         origin = "cosmic";
       }
-      {
-        appId = "io.github.cosmic_utils.minimon-applet";
-        origin = "cosmic";
-      }
+      # Minimon gave way to pkgs/steelbore-cosmic-monitor (modules/desktops/
+      # cosmic.nix). uninstallUnmanaged is off, so an installed copy stays
+      # until `flatpak uninstall io.github.cosmic_utils.minimon-applet`.
 
       # ── Browsers ───────────────────────────────────────────────────────────
       # { appId = "app.zen_browser.zen";               origin = "flathub"; }

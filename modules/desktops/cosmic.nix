@@ -19,6 +19,8 @@ let
   banner = (import ../../pkgs { inherit pkgs; }).steelbore-cosmic-banner;
   # The top-left hot corner (pkgs/steelbore-cosmic-hotcorner).
   hotCorner = (import ../../pkgs { inherit pkgs; }).steelbore-cosmic-hotcorner;
+  # The system monitor applet, in Minimon's place (pkgs/steelbore-cosmic-monitor).
+  monitor = (import ../../pkgs { inherit pkgs; }).steelbore-cosmic-monitor;
   # Builds the theme applications read from the Builder written below
   # (pkgs/steelbore-cosmic-theme).
   themeBuilder = (import ../../pkgs { inherit pkgs; }).steelbore-cosmic-theme;
@@ -47,7 +49,9 @@ let
   # writes it: `Some(([` on the first line, one quoted id per line, `], [`
   # between the left and right wings and `]))` (or `], []))`) to close. This
   # awk rewrites one such file. On the top panel ("panel") it moves the
-  # minimon system monitor to the head of the right wing, and the clipboard
+  # Steelbore system monitor (pkgs/steelbore-cosmic-monitor) to the head of
+  # the right wing -- in Minimon's place where the panel still carries
+  # Minimon, which it replaces and drops -- and the clipboard
   # history applet, the Connected applet and the keyboard layout
   # (InputSources) to just after the tray (StatusArea), in that order. The
   # clipboard applet is added there when the panel lacks it and has a tray:
@@ -57,12 +61,13 @@ let
   # App Library, the launcher keeps its key (docs/keybindings.md), and the
   # top-left hot corner (steelbore-cosmic-hotcorner, below) opens the
   # overview. The workspace list (CosmicAppletWorkspaces) stays.
-  # On the dock ("dock") it drops minimon and Connected, since the panel
+  # On the dock ("dock") it drops the monitor (and Minimon) and Connected, since the panel
   # already shows them, and the clipboard applet only when the panel has it
   # (`panelClip`), so a dock's only copy is never lost. Every other applet keeps its place,
   # and a file of any other shape is printed unchanged.
   wingsAwk = pkgs.writeText "steelbore-cosmic-wings.awk" ''
-    BEGIN { mon = "\"io.github.cosmic_utils.minimon-applet\""
+    BEGIN { mon = "\"${monitor.appletId}\""
+            old = "\"io.github.cosmic_utils.minimon-applet\""
             con = "\"io.github.nwxnw.cosmic-ext-connected\""
             tray = "\"com.system76.CosmicAppletStatusArea\""
             kbd = "\"com.system76.CosmicAppletInputSources\""
@@ -80,8 +85,8 @@ let
     END {
       if (!ok || !closed) { for (i = 1; i <= NR; i++) print raw[i]; exit }
       hasMon = 0; hasCon = 0; hasKbd = 0
-      for (i = 1; i <= nl; i++) { if (L[i] == mon) hasMon = 1; if (L[i] == con) hasCon = 1 }
-      for (i = 1; i <= nr; i++) { if (R[i] == mon) hasMon = 1; if (R[i] == con) hasCon = 1
+      for (i = 1; i <= nl; i++) { if (L[i] == mon || L[i] == old) hasMon = 1; if (L[i] == con) hasCon = 1 }
+      for (i = 1; i <= nr; i++) { if (R[i] == mon || R[i] == old) hasMon = 1; if (R[i] == con) hasCon = 1
                                   if (R[i] == kbd) hasKbd = 1 }
       hasTray = 0
       for (i = 1; i <= nr; i++) if (R[i] == tray) hasTray = 1
@@ -91,7 +96,7 @@ let
       # Without a tray the clipboard applet stays where it is, or absent.
       moveClip = ((mode == "panel" && hasTray) || (mode == "dock" && panelClip == 1))
       for (i = 1; i <= nl; i++) {
-        if (L[i] == mon || L[i] == con || (L[i] == clip && moveClip)) continue
+        if (L[i] == mon || L[i] == old || L[i] == con || (L[i] == clip && moveClip)) continue
         if (mode == "panel" && (L[i] in btn)) continue
         print "    " L[i] ","
       }
@@ -99,7 +104,7 @@ let
       if (mode == "panel" && hasMon) out[++n] = mon
       placed = 0
       for (i = 1; i <= nr; i++) {
-        if (R[i] == mon || R[i] == con || (R[i] == clip && moveClip)) continue
+        if (R[i] == mon || R[i] == old || R[i] == con || (R[i] == clip && moveClip)) continue
         if (R[i] == kbd && moveKbd) continue
         if (mode == "panel" && (R[i] in btn)) continue
         out[++n] = R[i]
@@ -151,68 +156,6 @@ let
       $DRY_RUN_CMD ${pkgs.coreutils}/bin/mkdir -p "$stbTime"
       if [ "$(${pkgs.coreutils}/bin/cat "$stbTime/format_strftime" 2>/dev/null)" != '"%Y-%m-%d %H:%M:%S"' ]; then
         $DRY_RUN_CMD ${pkgs.coreutils}/bin/printf '%s' '"%Y-%m-%d %H:%M:%S"' > "$stbTime/format_strftime"
-      fi
-
-      # minimon on the panel reads like the other bars: CPU, then RAM, then
-      # the network, left to right — the CPU and RAM icons with their
-      # percentages, then the network's download and upload rates, as text
-      # rather than rings and a chart. The temperature and disk readings are
-      # hidden (their four *_visible switches off), not removed, so they come
-      # back from the applet's settings. Only top-level fields, at four
-      # spaces, are touched; colours and the rest stay the user's. minimon
-      # has no thresholds of its own, so its values keep the panel's text
-      # colour rather than the other bars' warning and error colours.
-      stbMon="${cosmicConfig}/io.github.cosmic_utils.minimon-applet-panel/v1"
-      # stbSet FILE FIELD VALUE: rewrite one top-level field, when it differs.
-      stbSet() {
-        [ -f "$stbMon/$1" ] || return 0
-        if ${lib.getExe pkgs.gnugrep} -qE "^    $2: " "$stbMon/$1" \
-          && ! ${lib.getExe pkgs.gnugrep} -qxF "    $2: $3," "$stbMon/$1"; then
-          $DRY_RUN_CMD ${lib.getExe pkgs.gnused} -E -i "s/^(    $2): .*,$/\1: $3,/" "$stbMon/$1"
-        fi
-      }
-      for stbMetric in cputemp disks1 disks2; do
-        for stbSwitch in chart value label icon; do
-          stbSet "$stbMetric" "''${stbSwitch}_visible" false
-        done
-      done
-      # Icon and value, no chart and no text label. CPU as a whole
-      # percentage, as the other bars print it; RAM as a percentage, not GB.
-      for stbMetric in cpu memory; do
-        stbSet "$stbMetric" chart_visible false
-        stbSet "$stbMetric" value_visible true
-        stbSet "$stbMetric" label_visible false
-        stbSet "$stbMetric" icon_visible true
-      done
-      stbSet cpu no_decimals true
-      stbSet memory percentage true
-      # One combined entry, download above upload; network2 is read only
-      # when the two are split.
-      stbSet network1 variant Combined
-      stbSet network1 chart_visible false
-      stbSet network1 value_visible true
-      stbSet network1 label_visible false
-      # CPU, RAM and the network lead the order; the rest keep theirs after.
-      stbOrder="$stbMon/content_order"
-      if [ -f "$stbOrder" ]; then
-        stbNewOrder=$(${lib.getExe pkgs.gawk} '
-          BEGIN { lead["CpuUsage"] = 1; lead["MemoryUsage"] = 2; lead["NetworkUsage"] = 3 }
-          { raw[NR] = $0 }
-          /^        [A-Za-z]+,$/ { id = $0; gsub(/[ ,]/, "", id); ids[++n] = id; idx[n] = NR; next }
-          END {
-            for (i = 1; i <= n; i++) if (ids[i] in lead) { slot[lead[ids[i]]] = ids[i]; has[lead[ids[i]]] = 1 }
-            if (n == 0) { for (i = 1; i <= NR; i++) print raw[i]; exit }
-            m = 0
-            for (k = 1; k <= 3; k++) if (has[k]) out[++m] = slot[k]
-            for (i = 1; i <= n; i++) if (!(ids[i] in lead)) out[++m] = ids[i]
-            first = idx[1]; last = idx[n]
-            for (i = 1; i < first; i++) print raw[i]
-            for (i = 1; i <= m; i++) print "        " out[i] ","
-            for (i = last + 1; i <= NR; i++) print raw[i]
-          }' "$stbOrder") || stbNewOrder=""
-        if [ -n "$stbNewOrder" ] && [ "$stbNewOrder" != "$(${pkgs.coreutils}/bin/cat "$stbOrder")" ]; then
-          $DRY_RUN_CMD ${pkgs.coreutils}/bin/printf '%s\n' "$stbNewOrder" > "$stbOrder"
-        fi
       fi
     '';
   };
@@ -383,6 +326,7 @@ in
     environment.systemPackages = [
       pkgs.cosmic-ext-applet-caffeine # Rust -- keep-awake panel applet
       banner # Rust -- identity banner panel applet (logo + "STEELBORE OS")
+      monitor # Rust -- system monitor panel applet (cpu, ram, network rates)
     ];
 
     # The identity banner opens the panel, as the title opens the eww bars and

@@ -11,6 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **COSMIC's panel has a Steelbore system monitor in place of Minimon.**
+  CPU and RAM show with the same glyphs as the other bars and turn the
+  warning colour at 75 % and the error colour at 90 %, which Minimon could
+  not do; then come the download and upload rates. A click opens bottom
+  or rustnet, as on the other bars. The colours follow COSMIC's dark and
+  light themes. The Minimon Flatpak is no longer installed for new
+  systems; an existing copy stays until removed.
+
 - **COSMIC has a top-left hot corner.** Pushing the pointer into the
   top-left corner of any screen opens the workspace overview, and doing it
   again closes it, as in the other sessions. A small Steelbore daemon

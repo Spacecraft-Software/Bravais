@@ -147,7 +147,7 @@ bravais/
 |                                  #   rebuild-classic.nu (deprecated in favour of preflight)
 +-- pkgs/                          # In-tree packages; default.nix is the index (also packages.*)
 |   +-- preflight/                 # Rust rebuild orchestrator (§16)
-|   +-- steelbore-*/               # First-party Rust tools (audio-led, beacon, niri-unmax, cosmic-unmax, cosmic-hotcorner, vpn, quantize)
+|   +-- steelbore-*/               # First-party Rust tools (audio-led, beacon, niri-unmax, cosmic-unmax, cosmic-hotcorner, cosmic-monitor, vpn, quantize)
 |   +-- steelbore-plymouth/        # Plymouth theme: splash.mp4 + shutdown.mp4 as strip frames, quantized
 |   +-- steelbore-ksplash/         # Plasma splash (Look-and-Feel package) playing steelbore-plymouth's frames
 |   +-- steelbore-branding/        # Steelbore OS emblem + wordmark as hicolor/pixmaps icons (§4.6)
@@ -883,7 +883,7 @@ no module.
 | 14 | Right | Battery | Charge %; warning at 30 %, error at 15 % |
 | 15 | Right | Power | Always last. Lock, log out, suspend, restart, power off: `steelbore-power-menu` (rofi) on the eww bars, lock and the Leave screen on Plasma (Lock/Logout applet), the system menu on GNOME, the power applet on COSMIC |
 
-Items 5–7 come from the system monitor each desktop already carries: KVitals on Plasma (with the eww bars' own cpu, ram, download and upload glyphs, `lib/bar-glyphs.nix`), Resource Monitor on GNOME and minimon on COSMIC. On those desktops items 10–14 sit in the shell's own status area or system menu, which keeps its internal order; the bar places that area after the layout, then the battery and the power button. On the eww bars every icon sits 3 px from its value and items 10 px apart. A new bar item takes its place in this table before it is added to any session, and is added to every session ([`docs/keybindings.md`](docs/keybindings.md), *Bars*).
+Items 5–7 come from the system monitor each desktop already carries: KVitals on Plasma (with the eww bars' own cpu, ram, download and upload glyphs, `lib/bar-glyphs.nix`), Resource Monitor on GNOME and the Steelbore system monitor on COSMIC (`pkgs/steelbore-cosmic-monitor`, in place of Minimon, which had no thresholds). On those desktops items 10–14 sit in the shell's own status area or system menu, which keeps its internal order; the bar places that area after the layout, then the battery and the power button. On the eww bars every icon sits 3 px from its value and items 10 px apart. A new bar item takes its place in this table before it is added to any session, and is added to every session ([`docs/keybindings.md`](docs/keybindings.md), *Bars*).
 
 The eww bar carries live **audio**, **microphone**, **backlight** and
 **lock-key** indicators from one daemon, **steelbore-beacon** (Rust,
@@ -1845,7 +1845,7 @@ Managed declaratively through nix-flatpak (`services.flatpak.packages`).
 
 | Category            | App IDs                                              |
 |---------------------|------------------------------------------------------|
-| COSMIC applets      | io.github.cosmic_utils.cosmic-ext-applet-clipboard-manager, io.github.cosmic_utils.minimon-applet (`cosmic` remote; system-wide to avoid a second, per-user installation that made unqualified `flatpak` commands ambiguous) |
+| COSMIC applets      | io.github.cosmic_utils.cosmic-ext-applet-clipboard-manager (`cosmic` remote; Minimon gave way to `pkgs/steelbore-cosmic-monitor`; system-wide to avoid a second, per-user installation that made unqualified `flatpak` commands ambiguous) |
 | Browsers            | com.opera.Opera (Zen and LibreWolf parked; Firefox, Chrome, Brave and Edge are nixpkgs) |
 | Communication       | com.discordapp.Discord, im.riot.Riot (Element), io.wavebox.Wavebox, com.slack.Slack |
 | Phone connectivity  | io.github.nwxnw.cosmic-ext-connected (front-end for the host KDE Connect daemon), io.github.hepp3n.kdeconnect (a second daemon overlapping `kdePackages.kdeconnect-kde` — if they fight, drop this, never the host daemon). Both `cosmic` remote; the GNOME module opens the shared 1714–1764/tcp+udp ports through `programs.kdeconnect` |
