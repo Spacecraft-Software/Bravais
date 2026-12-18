@@ -2305,8 +2305,8 @@ change. `preflight` deploys MCP config only with `--mcp-deploy`.
 
 ### 16.6 Documentation Map
 
-`AGENTS.md` is the agent single source of truth (Standard §5.7; `CLAUDE.md`
-imports it); `CONSTRAINTS.md` and `docs/*.md` are its long form; `TODO.md`,
+`AGENTS.md` is the agent single source of truth and the only agent context
+file (Standard §5.7; there is no `CLAUDE.md`); `CONSTRAINTS.md` and `docs/*.md` are its long form; `TODO.md`,
 `CHANGELOG.md`, `Packages.md` and this PRD track change; `.claude/skills/` holds
 the project procedures; `README.md`, `CONTRIBUTING.md` and `NOTICE.md` face users.
 
