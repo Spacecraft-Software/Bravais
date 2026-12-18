@@ -26,8 +26,10 @@
 # Gantry loaded its katakana copy of the console font, wiping the katakana
 # and shrinking the grid from 240x67 to 160x45 under the running UI (seen
 # 2026-10-25: Gantry's font load at 18:15:31, the re-run at 18:15:33). The
-# service therefore skips itself while greetd is up; the VTs a user switches
-# to still get the font from the getty hook above.
+# service therefore skips itself while greetd is up, or still waiting to
+# start: on 2026-12-18 fbcon bound 0.8 s before greetd started, the re-run
+# set Terminus 24 on the greeter's VT, and Gantry drew on a 160x45 grid. The VTs a user switches to still get the
+# font from the getty hook above.
 { config, pkgs, ... }:
 
 {
@@ -41,12 +43,17 @@
     "-${config.systemd.package}/lib/systemd/systemd-vconsole-setup /dev/%I"
   ];
 
-  # ExecCondition: exit 1 means "skip, not a failure". Runs at boot before
-  # greetd exists (keymap applies, font fails harmlessly), and is skipped for
-  # the takeover re-run and for `reload-systemd-vconsole-setup` on a switch.
+  # ExecCondition: exit 1 means "skip, not a failure". Skipped while greetd
+  # is active, activating, or has a start job queued, which covers the
+  # stage-2 run (the keymap is `us`, the kernel's own, and the font cannot
+  # apply yet), the takeover re-run, and
+  # `reload-systemd-vconsole-setup` on a switch.
   systemd.services.systemd-vconsole-setup.serviceConfig.ExecCondition =
     pkgs.writeShellScript "vconsole-not-under-greeter" ''
-      state=$(${config.systemd.package}/bin/systemctl is-active greetd.service)
-      [ "$state" != active ] && [ "$state" != activating ]
+      systemctl=${config.systemd.package}/bin/systemctl
+      case $($systemctl is-active greetd.service) in
+        active | activating) exit 1 ;;
+      esac
+      [ -z "$($systemctl list-jobs --no-legend greetd.service)" ]
     '';
 }

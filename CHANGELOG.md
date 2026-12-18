@@ -686,6 +686,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The Gantry login screen is sharp again.** When the text console took
+  over the screen just before greetd started, the boot set the larger
+  Terminus 24 console font on the login VT, and Gantry drew on a coarse
+  160x45 grid. The console font now waits whenever greetd is about to
+  start, so Gantry keeps its fine 240x67 grid.
+
 - **The COSMIC lock screen takes a fingerprint after a suspend.** The
   reader loses power in S3, so the scan the lock screen started before
   the suspend failed on resume and fell through to the password. A
