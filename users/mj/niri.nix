@@ -136,7 +136,7 @@ in
       // set, so nothing on screen falls outside the palette. Focus is the
       // `focus` role (Acid Lime, the Standard's focus indicator), unfocused
       // windows the `border` role, urgent the `error` role: the same roles
-      // as Margo's borders and GNOME's PaperWM.
+      // as Margo's borders and GNOME's Pop Shell hint.
       layout {
           gaps ${toString tiling.gap}
           // Shown behind windows before the wallpaper loads.

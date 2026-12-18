@@ -31,11 +31,16 @@ let
   # modules/desktops/gnome.nix.
   bannerUuid = (import ../../pkgs { inherit pkgs; }).steelbore-gnome-banner.extensionUuid;
   overviewUuid = (import ../../pkgs { inherit pkgs; }).steelbore-gnome-overview.extensionUuid;
-  # The tiling extension (installed by modules/desktops/gnome.nix, from
-  # nixpkgs-unstable — the only channel that packages it).
+  # The tiler in use: Pop Shell, COSMIC's ancestor, which tiles the way
+  # COSMIC, Plasma, Margo and LeftWM do (each new window splits the focused
+  # one). Installed by modules/desktops/gnome.nix.
+  popShellUuid = pkgs.gnomeExtensions.pop-shell.extensionUuid;
+  # O-Tiling (from nixpkgs-unstable, the only channel that packages it) and
+  # PaperWM (Niri's scrolling model, built from its GitHub release,
+  # pkgs/paperwm; the tiler until 2026-12-18, docs/tiling-scrolling.md) stay
+  # installed but switched off. Their settings below are kept, so turning
+  # either back on in Extension Manager finds its keys off the shared ones.
   tilingUuid = unstablePkgs.gnomeExtensions.o-tiling.extensionUuid;
-  # The tiler in use: PaperWM, Niri's scrolling model, built from its GitHub
-  # release (pkgs/paperwm; installed by modules/desktops/gnome.nix).
   inTree = import ../../pkgs {
     inherit pkgs;
     paperwm = paperwmSrc;
@@ -48,16 +53,8 @@ let
   # started by its desktop entry (users/mj/terminals.nix) from the top edge.
   dropdown = import ../../lib/dropdown-terminal.nix;
   quakeUuid = pkgs.gnomeExtensions.quake-terminal.extensionUuid;
-  # Whether this PaperWM build declares the channel's GNOME: the shell
-  # refuses an extension whose metadata.json does not list its major
-  # version. Read from the release's own list (pkgs/paperwm), so a GNOME
-  # newer than the pinned PaperWM falls back to O-Tiling by itself until the
-  # tag is bumped. This `pkgs` is the channel's own (useGlobalPkgs), so each
-  # build chooses for itself.
-  paperwmLoads = lib.elem (lib.versions.major pkgs.gnome-shell.version) paperwm.shellVersions;
-
-  # A PaperWM key list. `none` clears an action whose default sits on a
-  # shared key; GNOME and PaperWM read `as` for every binding.
+  # A Pop Shell or PaperWM key list. `none` clears an action whose default sits on a
+  # shared key; GNOME, Pop Shell and PaperWM read `as` for every binding.
   keys = list: if list == [ ] then lib.hm.gvariant.mkEmptyArray lib.hm.gvariant.type.string else list;
   # Tray, clipboard history, workspace buttons, the ISO clock and the cpu/ram
   # monitor (modules/desktops/gnome.nix).
@@ -159,6 +156,25 @@ let
     wm_class = dropdown.appId;
     scratch_layer = true;
   };
+
+  # Pop Shell's focus hint: the palette's `focus` role, as Niri's focus
+  # ring and Margo's focused border. Pop Shell reads a CSS rgba() string.
+  popShellHint =
+    let
+      c = steelborePalette.convert.channels steelborePalette.focus;
+    in
+    "rgba(${toString c.r}, ${toString c.g}, ${toString c.b}, 1)";
+  # Pop Shell counts gaps in units of 4 logical pixels (it multiplies the
+  # setting by 4 and the scale factor), so the shared gap is divided here.
+  popShellGap =
+    assert lib.assertMsg (
+      lib.mod tiling.gap 4 == 0
+    ) "lib/tiling.nix: gap must be a multiple of 4 for Pop Shell";
+    tiling.gap / 4;
+  # Pop Shell's float rule for the drop-down terminal, which the Quake
+  # Terminal extension places at the top edge. Pop Shell matches `class` as a
+  # case-insensitive regular expression against WM_CLASS.
+  popShellDropdownClass = "^${lib.escapeRegex dropdown.appId}$";
 
   # Appends ITEM to the string-list key KEY unless it is already there,
   # leaving every other entry alone.
@@ -320,8 +336,95 @@ in
       binding = "<Super><Shift>b";
     };
 
-    # O-Tiling (installed by this flake; switched off while PaperWM tiles,
-    # on where PaperWM cannot load — see paperwmLoads) ships
+    # ── Pop Shell, tiled like COSMIC, on the shared keys (docs/keybindings.md) ──
+    # Every new window is tiled, splitting the focused one along its longer
+    # side, as COSMIC's auto-tiler (which grew out of this extension) does.
+    # Gaps are the shared gap (lib/tiling.nix, in Pop Shell's 4 px units:
+    # popShellGap), inside and at the edge; the
+    # focused window gets a border in the palette's `focus` role.
+    "org/gnome/shell/extensions/pop-shell" = {
+      tile-by-default = true;
+      gap-inner = lib.hm.gvariant.mkUint32 popShellGap;
+      gap-outer = lib.hm.gvariant.mkUint32 popShellGap;
+      smart-gaps = false;
+      active-hint = true;
+      hint-color-rgba = popShellHint;
+      # The pointer follows keyboard focus (stated, though it is the
+      # default): under sloppy focus a pointer left behind would hand focus
+      # back to the window under it, and it keeps a new popup focused, as
+      # LeftWM's pointer warp does.
+      mouse-cursor-follows-active-window = true;
+      # Focus: Super+arrows and Super+Alt+H/J/K/L. Plain Super+H/J/K/L give
+      # way to GNOME's minimize and the shared Super+L lock.
+      focus-left = keys [
+        "<Super>Left"
+        "<Super><Alt>h"
+      ];
+      focus-down = keys [
+        "<Super>Down"
+        "<Super><Alt>j"
+      ];
+      focus-up = keys [
+        "<Super>Up"
+        "<Super><Alt>k"
+      ];
+      focus-right = keys [
+        "<Super>Right"
+        "<Super><Alt>l"
+      ];
+      # Move: Super+Shift+arrows and Super+Shift+H/J/K/L, the global move,
+      # which Pop Shell ships unbound. Its own Super+Shift+arrows (window to
+      # the next workspace or monitor) give them up; the monitor move keeps
+      # Super+Ctrl+Shift+arrows.
+      tile-move-left-global = keys [
+        "<Super><Shift>Left"
+        "<Super><Shift>h"
+      ];
+      tile-move-down-global = keys [
+        "<Super><Shift>Down"
+        "<Super><Shift>j"
+      ];
+      tile-move-up-global = keys [
+        "<Super><Shift>Up"
+        "<Super><Shift>k"
+      ];
+      tile-move-right-global = keys [
+        "<Super><Shift>Right"
+        "<Super><Shift>l"
+      ];
+      pop-workspace-up = keys [ ];
+      pop-workspace-down = keys [ ];
+      pop-monitor-left = keys [ "<Super><Shift><Primary>Left" ];
+      pop-monitor-right = keys [ "<Super><Shift><Primary>Right" ];
+      pop-monitor-up = keys [ "<Super><Shift><Primary>Up" ];
+      pop-monitor-down = keys [ "<Super><Shift><Primary>Down" ];
+      # Super+V toggles floating everywhere (its Super+G goes); Super+R
+      # rotates the split, as on Plasma, beside Pop Shell's Super+O.
+      toggle-floating = keys [ "<Super>v" ];
+      tile-orientation = keys [
+        "<Super>r"
+        "<Super>o"
+      ];
+      # Super+Return is the terminal everywhere, so the adjust mode (resize
+      # and swap with the arrows, Return to accept) moves to
+      # Super+Shift+Return. Super+S stays GNOME's quick settings, so
+      # stacking has no key; Super+/ opened pop-launcher, which Bravais does
+      # not ship. Super+Y (auto-tiling on/off) stays.
+      tile-enter = keys [ "<Super><Shift>Return" ];
+      toggle-stacking-global = keys [ ];
+      activate-launcher = keys [ ];
+    };
+
+    # Mutter's half-tiling (Super+←/→) and GNOME's maximize / unmaximize
+    # (Super+Up, Super+Down) and move-to-monitor (Super+Shift+arrows) keys
+    # sit on Pop Shell's focus and move keys; with both bound, whichever
+    # grabbed first would win. They give way; Alt+F5 still unmaximizes.
+    "org/gnome/mutter/keybindings" = {
+      toggle-tiled-left = keys [ ];
+      toggle-tiled-right = keys [ ];
+    };
+
+    # O-Tiling (installed by this flake, switched off) ships
     # "enter tiling mode" on Super+Return and Super+KP_Enter and
     # "toggle floating" on Super+F. Its grab wins over gnome-settings-daemon's,
     # so Super+Return never reached WezTerm and Super+F never went
@@ -332,7 +435,9 @@ in
       toggle-floating = lib.hm.gvariant.mkEmptyArray lib.hm.gvariant.type.string;
     };
 
-    # ── PaperWM, shaped like Niri and the shared keys (docs/keybindings.md) ──
+    # ── PaperWM (switched off since 2026-12-18), shaped like Niri ──
+    # Kept so that turning PaperWM back on finds it on the shared keys
+    # (docs/tiling-scrolling.md); none of it acts while it is off.
     # Geometry as Niri's layout block (users/mj/niri.nix): 8 px gaps and
     # margins, a 2 px border on the focused window, the ⅓ / ½ / ⅔ widths
     # Super+R cycles and Niri's default ⅓ / ½ / ⅔ heights, new windows half
@@ -558,8 +663,8 @@ in
         value = lib.hm.gvariant.mkEmptyArray lib.hm.gvariant.type.string;
       })
       // {
-        # Super+V is PaperWM's floating (scratch) layer, the shared toggle-
-        # floating key; the notification list keeps its other stock key.
+        # Super+V is Pop Shell's toggle floating, the shared key; the
+        # notification list keeps its other stock key.
         toggle-message-tray = [ "<Super>m" ];
         # Super+Print captures the focused window, as under Niri and Plasma;
         # Alt+Print (stock) still does.
@@ -612,19 +717,20 @@ in
           "<Alt>F4"
         ];
         toggle-fullscreen = [ "<Super>f" ];
-        # Super+Shift+F maximizes, beside the stock Super+Up and Alt+F10.
-        # Under PaperWM those two keys are its own (focus up, full-width
-        # column), and a collision makes it drop this whole key, so only
-        # Alt+F10 is left here then.
-        toggle-maximized =
-          if paperwmLoads then
-            [ "<Alt>F10" ]
-          else
-            [
-              "<Super>Up"
-              "<Alt>F10"
-              "<Super><Shift>f"
-            ];
+        # Super+Shift+F maximizes, beside the stock Alt+F10. Super+Up is
+        # Pop Shell's focus-up, so it leaves this key and `maximize`, and
+        # Super+Down leaves `unmaximize` (Alt+F5 stays).
+        toggle-maximized = [
+          "<Alt>F10"
+          "<Super><Shift>f"
+        ];
+        maximize = keys [ ];
+        unmaximize = [ "<Alt>F5" ];
+        # Super+Shift+arrows move a window within the tiling (Pop Shell).
+        move-to-monitor-left = keys [ ];
+        move-to-monitor-right = keys [ ];
+        move-to-monitor-up = keys [ ];
+        move-to-monitor-down = keys [ ];
 
         # ── Accept the combo the side-button remap emits ───────────────────
         # modules/desktops/mouse-workspace-nav.nix turns BTN_SIDE/BTN_EXTRA
@@ -650,7 +756,8 @@ in
       };
   };
 
-  # The app-grid, tiling (PaperWM; O-Tiling is switched off), banner, tray,
+  # The app-grid, tiling (Pop Shell; PaperWM and O-Tiling are switched off),
+  # banner, tray,
   # clipboard and workspace-bar extensions have to be listed in
   # `enabled-extensions` to load,
   # and the custom shortcuts (terminal, keyring, shortcuts page, wiremix,
@@ -675,6 +782,7 @@ in
     stbAside="${config.xdg.dataHome}/gnome-shell/extensions-shadowed"
     for stbUuid in ${
       lib.escapeShellArgs [
+        popShellUuid
         paperwmUuid
         tilingUuid
         inTree.gnome-resource-monitor.extensionUuid
@@ -695,6 +803,33 @@ in
     done
   '';
 
+  # Pop Shell floats the drop-down terminal: a rule in its own
+  # ~/.config/pop-shell/config.json, which also holds the exceptions added
+  # in its Floating Window Exceptions dialog, so the file is never replaced:
+  # the rule is appended when missing and everything else is kept.
+  home.activation.popShellFloatRules = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    stbPop="${config.xdg.configHome}/pop-shell/config.json"
+    stbRule=${lib.escapeShellArg (builtins.toJSON { class = popShellDropdownClass; })}
+    if [ ! -s "$stbPop" ]; then
+      $DRY_RUN_CMD ${pkgs.coreutils}/bin/mkdir -p "$(${pkgs.coreutils}/bin/dirname "$stbPop")"
+      if [ -z "''${DRY_RUN_CMD:-}" ]; then
+        printf '{"float":[%s],"skiptaskbarhidden":[],"log_on_focus":false}\n' "$stbRule" > "$stbPop"
+      fi
+    elif ! ${lib.getExe pkgs.jaq} -e --argjson r "$stbRule" '(.float // []) | any(.[]; . == $r)' "$stbPop" >/dev/null 2>&1; then
+      if stbNew=$(${lib.getExe pkgs.jaq} --argjson r "$stbRule" '.float = ((.float // []) + [$r])' "$stbPop"); then
+        # Written beside the file and moved over it, so a failed write
+        # (a full disk) never leaves the user's exceptions truncated.
+        if [ -z "''${DRY_RUN_CMD:-}" ]; then
+          printf '%s\n' "$stbNew" > "$stbPop.tmp" && ${pkgs.coreutils}/bin/mv -f "$stbPop.tmp" "$stbPop" ||
+            { ${pkgs.coreutils}/bin/rm -f "$stbPop.tmp"; echo "gnome: could not update $stbPop" >&2; }
+        fi
+      else
+        echo "gnome: $stbPop is not valid JSON; the drop-down terminal float rule was not added" >&2
+      fi
+    fi
+    unset stbPop stbRule stbNew
+  '';
+
   home.activation.gnomeListEntries = lib.hm.dag.entryAfter [ "dconfSettings" ] ''
     if [[ -v DBUS_SESSION_BUS_ADDRESS ]]; then
       stbDbus=""
@@ -704,12 +839,9 @@ in
     ${enableExtension appGridUuid}
     ${enableExtension bannerUuid}
     ${enableExtension overviewUuid}
-    ${
-      if paperwmLoads then
-        enableExtension paperwmUuid + disableExtension tilingUuid
-      else
-        enableExtension tilingUuid + disableExtension paperwmUuid
-    }
+    ${enableExtension popShellUuid}
+    ${disableExtension paperwmUuid}
+    ${disableExtension tilingUuid}
     ${lib.concatMapStrings enableExtension parityUuids}
     ${enableExtension quakeUuid}
     # PaperWM's catch-all winprop (new windows lib/tiling.nix's share of the

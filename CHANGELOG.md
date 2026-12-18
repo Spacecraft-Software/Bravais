@@ -288,6 +288,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The thumb buttons switch desktops, and a window that opens maximized
   joins the tiling again. Karousel stays installed, switched off.
 
+- **GNOME tiles like COSMIC.** Pop Shell replaces PaperWM: every new
+  window splits the focused one, with the shared gaps and a focus border
+  in the theme's colour. Its keys follow the shared scheme (Super+V
+  float, Super+R rotate, Super+Shift+Return resize mode). GNOME's own
+  three-finger workspace swipe is back, and the thumb buttons switch
+  workspaces. PaperWM stays installed, switched off.
+
 - **COSMIC's panel matches the other bars.** minimon shows CPU and RAM
   as an icon and a percentage, then the network's download and upload
   rates, left to right, in place of rings and a chart. The Launcher, App

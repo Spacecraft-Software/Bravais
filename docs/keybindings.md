@@ -35,17 +35,17 @@ WezTerm).
 | Drop-down terminal | Super+` | A WezTerm window that slides from the top edge: the full width, the top half (see below). COSMIC places and sizes it itself |
 | Close window | Super+Q | Alt+F4 still works in GNOME and Plasma |
 | Fullscreen | Super+F | |
-| Maximize | Super+Shift+F | Niri: maximize column. GNOME: PaperWM's full-width column. Margo: monocle layout (Super+T returns to dwindle). Plasma keeps Meta+PgUp too (Krohnkite's Monocle layout is Meta+M); GNOME keeps Alt+F10 (Super+Up is PaperWM's focus-up). LeftWM has none |
-| Toggle floating | Super+V | Niri, LeftWM, Margo, and Plasma (Krohnkite; Klipper's clipboard popup moved to Meta+Ctrl+V). GNOME: PaperWM moves the focused window into or out of its scratch (floating) layer (Super+Ctrl+Escape too; Super+Escape shows the last scratch window); GNOME's notification list keeps only its other stock key, Super+M |
-| Focus | Super+arrows, Super+Alt+H/J/K/L | WMs, GNOME (PaperWM; GNOME's Super+←/→ half-tile goes) and Plasma (Krohnkite; KWin's Meta+arrows quick tile goes). LeftWM has up/down only (lefthk limit). Plain Super+H/J/K/L no longer focus: Super+L locks |
-| Move / swap window | Super+Shift+arrows, Super+Shift+H/J/K/L | Left/right move the column, up/down the window within it, in Niri. WMs, Plasma (Krohnkite swaps the window with its neighbour) and GNOME (PaperWM, which gives up its monitor-focus keys for this; GNOME's Super+Shift+arrows move-to-monitor goes — Super+Ctrl+Shift+arrows still moves between monitors). LeftWM has up/down only |
+| Maximize | Super+Shift+F | Niri: maximize column. Margo: monocle layout (Super+T returns to dwindle). Plasma keeps Meta+PgUp too (Krohnkite's Monocle layout is Meta+M); GNOME keeps Alt+F10 (Super+Up is Pop Shell's focus-up). LeftWM has none |
+| Toggle floating | Super+V | Niri, LeftWM, Margo, Plasma (Krohnkite; Klipper's clipboard popup moved to Meta+Ctrl+V) and GNOME (Pop Shell, whose Super+G gives it up; GNOME's notification list keeps only its other stock key, Super+M) |
+| Focus | Super+arrows, Super+Alt+H/J/K/L | WMs, GNOME (Pop Shell; GNOME's Super+←/→ half-tile and Super+Up/Down maximize / unmaximize go) and Plasma (Krohnkite; KWin's Meta+arrows quick tile goes). LeftWM has up/down only (lefthk limit). Plain Super+H/J/K/L no longer focus: Super+L locks |
+| Move / swap window | Super+Shift+arrows, Super+Shift+H/J/K/L | Left/right move the column, up/down the window within it, in Niri. WMs, Plasma (Krohnkite swaps the window with its neighbour) and GNOME (Pop Shell's global move; its own window-to-workspace keys and GNOME's Super+Shift+arrows move-to-monitor go — Super+Ctrl+Shift+arrows moves between monitors). LeftWM has up/down only |
 | Workspace 1–9 | Super+1…9 | GNOME and Plasma give up "open the Nth dock / task-bar app" for this |
 | Send window to 1–9 | Super+Shift+1…9 | |
-| Previous / next workspace | Super+Ctrl+←/→ | Niri's workspaces are vertical: Mod+PgUp/PgDn there. GNOME keeps its own workspace keys under PaperWM (which binds none), Super+PgUp/PgDn included |
+| Previous / next workspace | Super+Ctrl+←/→ | Niri's workspaces are vertical: Mod+PgUp/PgDn there. GNOME keeps its own workspace keys beside it, Super+PgUp/PgDn included |
 | Workspace overview | Super+W, top-left hot corner | GNOME: the window overview (Super and Activities open the app grid; `pkgs/steelbore-gnome-overview` binds both). Plasma: Overview. Niri: overview (Mod+O too). COSMIC: workspace overview (its stock key; the hot corner is `pkgs/steelbore-cosmic-hotcorner`, as COSMIC has none). Margo: `toggle_overview` (its window groups moved to Super+Ctrl+W). LeftWM: skippy-xd paging |
-| Mouse thumb buttons | column or workspace ←/→ (back goes right) | Niri and GNOME (PaperWM) move one column. COSMIC, LeftWM, Margo and Plasma (dwindle) switch workspaces. Niri and Margo bind them natively, so apps lose back/forward there |
+| Mouse thumb buttons | column or workspace ←/→ (back goes right) | Niri moves one column. COSMIC, LeftWM, Margo, Plasma and GNOME (dwindle) switch workspaces. Niri and Margo bind them natively, so apps lose back/forward there |
 | Keyboard layout (us/ara) | Super+Space | Ctrl+Space too in Plasma, LeftWM and Margo |
-| Next tiling layout | Super+Ctrl+Space | LeftWM and Plasma (Krohnkite; Super+Ctrl+Shift+Space: previous) and Margo. Super+T returns to dwindle and Super+Shift+T is master-stack on Margo and Plasma. Niri and GNOME (PaperWM) scroll columns and have no layouts |
+| Next tiling layout | Super+Ctrl+Space | LeftWM and Plasma (Krohnkite; Super+Ctrl+Shift+Space: previous) and Margo. Super+T returns to dwindle and Super+Shift+T is master-stack on Margo and Plasma. GNOME (Pop Shell) has one layout, Super+Y turning its tiling off and on. Niri scrolls columns and has no layouts |
 | Lock | Super+L | LeftWM keeps Ctrl+Alt+L too; COSMIC keeps Super+Escape |
 | Exit session | Super+Shift+E | WMs. GNOME, Plasma and COSMIC open their logout screen (GNOME and Plasma keep Ctrl+Alt+Del, COSMIC Super+Shift+Escape) |
 | Caffeine | Super+Shift+C | |
@@ -65,7 +65,7 @@ so each session supplies one:
 |---|---|
 | LeftWM | Its scratchpad (`modules/desktops/leftwm.nix`), the one Mod+` already toggled |
 | Margo | Its named scratchpad (`users/mj/margo.nix`); Super+Ctrl+Return toggles it too. `pkgs/margo/dropdown-scratchpad.patch` keeps it at the top edge, which margo 4.1.0 re-centred on every show |
-| GNOME | The Quake Terminal extension (`users/mj/gnome.nix`), above other windows and kept out of PaperWM's strip. GNOME's switch-windows-of-an-app keeps only Alt+`. The extension declares GNOME 45–51 |
+| GNOME | The Quake Terminal extension (`users/mj/gnome.nix`), above other windows and floated by a Pop Shell rule (`~/.config/pop-shell/config.json`, appended, never replaced). GNOME's switch-windows-of-an-app keeps only Alt+`. The extension declares GNOME 45–51 |
 | Niri | `steelbore-dropdown` (`modules/desktops/dropdown-terminal.nix`) over `niri msg`. A window rule floats it at the top. Niri cannot hide a window, so the script parks it on the empty workspace at the bottom of its output; Super+1…9 are unaffected |
 | Plasma | `steelbore-dropdown` over kdotool: on top, borderless, off the task bar, on the current desktop. Krohnkite's `ignoreClass` leaves it untiled (`users/mj/desktop-theme.nix`) |
 | COSMIC | `steelbore-dropdown` over `steelbore-cosmic-dropdown` (`pkgs/steelbore-cosmic-unmax`), a `zcosmic_toplevel_manager_v1` client: it minimizes the window to hide it, and to show it unminimizes it, pins it to every workspace (which floats it) and focuses it. The protocol cannot move or resize a window, so it opens where COSMIC puts a floating window, at WezTerm's own size; the key is in the custom-shortcut RON (`users/mj/desktop-theme.nix`) |
@@ -110,8 +110,8 @@ so a left swipe goes to the next workspace on the right.
 
 | Gesture | Action | Where it comes from |
 |---|---|---|
-| 3-finger left/right | Next / previous workspace | Niri and GNOME under PaperWM (both scroll the column strip instead), Margo (`gesturebind`, `users/mj/margo.nix`) and Plasma Wayland (KWin) natively; Escape Pod on LeftWM and COSMIC |
-| 3-finger up | Overview | GNOME natively (Activities) while PaperWM is off. Under PaperWM, an upward 3-finger swipe with the workspace preview closed still opens Activities; otherwise 3-finger vertical switches workspaces, as in Niri; Margo `gesturebind`; Plasma Wayland through the `steelbore-gestures` KWin script (`users/mj/plasma.nix`); Escape Pod (Super+W) on LeftWM. Niri has none (3-finger vertical switches workspaces) |
+| 3-finger left/right | Next / previous workspace | GNOME, Margo (`gesturebind`, `users/mj/margo.nix`) and Plasma Wayland (KWin) natively (Niri scrolls the column strip instead); Escape Pod on LeftWM and COSMIC |
+| 3-finger up | Overview | GNOME natively (Activities); Margo `gesturebind`; Plasma Wayland through the `steelbore-gestures` KWin script (`users/mj/plasma.nix`); Escape Pod (Super+W) on LeftWM. Niri has none (3-finger vertical switches workspaces) |
 | 4-finger up/down | Overview (Plasma: down is Grid View) | Niri, Plasma Wayland (KWin) and Margo natively; Escape Pod on LeftWM (up only). COSMIC and GNOME have none |
 | 4-finger left/right | Next / previous workspace | COSMIC (`cosmic-comp` handles only 4 fingers) and Plasma Wayland (KWin) natively; Escape Pod on LeftWM |
 
@@ -149,25 +149,16 @@ These are kept as they are; they do not collide with the shared keys.
   the Nth dock app, Alt+Tab / Super+Tab app switcher, Alt+` an app's windows, Alt+F2 run,
   Super+Ctrl+V clipboard history (Clipboard Indicator, as Plasma's
   Meta+Ctrl+V; its own Ctrl+F9 stays).
-  The PaperWM tiling extension (Niri's scrolling model, built from its GitHub
-  release and enabled by Bravais on GNOME 50 and 51; on a GNOME newer than
-  the pinned release declares, O-Tiling tiles instead) keeps its own keys — Super+,/. neighbours, Super+R widths,
-  Super+C centre, Super+T take window, Super+I/O and Super+[/] slurp/barf
-  (Niri's consume/expel), Super+Minus / Super+Equal width, Super+Backspace
-  close, the 3-finger strip swipe — except those on shared or kept GNOME
-  keys: *new window* (Super+Return, Super+N), *focus mode* (Super+Shift+C),
-  *toggle bars* (Super+Ctrl+B), *first / last window* (Super+Home / End),
-  the *live switcher* (Alt+Tab, Super+Tab), *previous workspace* (Super+`),
-  its *workspace switching*, *swap monitor* (Super+Alt+arrows), *move
-  space to monitor* (Ctrl+Alt+Shift+arrows), *scratch switcher*
-  (Ctrl+Alt+Tab) and *toggle scratch layer* (Super+Shift+Escape, mutter's
-  cancel-input-capture) have no key. Because PaperWM drops a whole
-  GNOME key when any of its accelerators collides, its Super+←/→ and
-  Super+Shift+arrows end GNOME's half-tile and move-to-monitor keys, its
-  Super+Up/Down focus ends GNOME's Super+Down unmaximize, and GNOME's
-  maximize keeps only Alt+F10.
-  When O-Tiling tiles instead: *enter tiling mode* (Super+Return,
-  Super+KP_Enter) and *toggle floating* (Super+F) have no key.
+  The Pop Shell tiling extension (COSMIC's ancestor; each new window splits
+  the focused one) keeps Super+O (rotate the split, beside the shared
+  Super+R) and Super+Y (tiling off / on); its adjust mode (resize and swap
+  with the arrows, Return to accept) moves from Super+Return to
+  Super+Shift+Return. Its other keys on shared or kept GNOME keys —
+  *stacking* (Super+S, quick settings), the *launcher* (Super+/, needs
+  pop-launcher) and *window to workspace above / below*
+  (Super+Shift+Up/Down) — have no key. PaperWM (the scrolling tiler until
+  2026-12-18) and O-Tiling are installed but switched off; their keys stay
+  cleared off the shared ones in case either is turned back on.
 - **Plasma:** Meta+W overview, Meta+G desktop grid, Meta+PgDown minimize,
   Meta+arrows quick tile, Meta+Alt+arrows focus, Meta+Ctrl+Shift+←/→ window to
   desktop, Meta+F1–F4 and Ctrl+F1–F4 desktops 1–4, Meta+Ctrl+V clipboard,
