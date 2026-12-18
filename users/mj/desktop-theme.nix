@@ -13,71 +13,6 @@
 let
   dropdownAppId = (import ../../lib/dropdown-terminal.nix).appId;
   tiling = import ../../lib/tiling.nix;
-  # Karousel's built-in window rules (0.17), plus the drop-down terminal.
-  # See the KWIN section below.
-  karouselWindowRules = builtins.toJSON [
-    {
-      class = "(org[.]kde[.])?plasmashell";
-      tile = false;
-    }
-    {
-      class = "(org[.]kde[.])?polkit-kde-authentication-agent-1";
-      tile = false;
-    }
-    {
-      class = "(org[.]kde[.])?kded6";
-      tile = false;
-    }
-    {
-      class = "(org[.]kde[.])?kcalc";
-      tile = false;
-    }
-    {
-      class = "(org[.]kde[.])?kfind";
-      tile = true;
-    }
-    {
-      class = "(org[.]kde[.])?kruler";
-      tile = false;
-    }
-    {
-      class = "(org[.]kde[.])?krunner";
-      tile = false;
-    }
-    {
-      class = "(org[.]kde[.])?yakuake";
-      tile = false;
-    }
-    {
-      class = "wl-copy|wl-paste";
-      caption = "wl-clipboard";
-      tile = false;
-    }
-    {
-      class = "steam";
-      caption = "Steam Big Picture Mode";
-      tile = false;
-    }
-    {
-      class = "zoom";
-      caption = "Zoom Cloud Meetings|zoom|zoom <2>";
-      tile = false;
-    }
-    {
-      class = "jetbrains-.*";
-      caption = "splash";
-      tile = false;
-    }
-    {
-      class = "jetbrains-.*";
-      caption = "Unstash Changes|Paths Affected by stash@.*";
-      tile = true;
-    }
-    {
-      class = dropdownAppId;
-      tile = false;
-    }
-  ];
   # ── §11.6.5: the platform preference must agree with the palette ──────────
   # Standard §11.6.5 requires an OS to keep the platform's color-scheme
   # preference in agreement with the declared palette's polarity. These keys
@@ -341,31 +276,28 @@ in
     '';
 
     # ═══════════════════════════════════════════════════════════════════════════
-    # KWIN — Karousel, scrolling tiling
+    # KWIN — Krohnkite, dwindle tiling
     # ═══════════════════════════════════════════════════════════════════════════
-    # Karousel tiles Plasma the way Niri, GNOME's PaperWM and Margo's
-    # scroller do: windows are columns on a strip that scrolls sideways, and
-    # Super+R cycles Niri's preset widths (1/3, 1/2, 2/3). Its keys are
-    # pinned to the shared scheme in plasma.nix. Krohnkite, the master-stack
-    # tiler used until 2026-12-13, stays installed but disabled.
+    # Krohnkite tiles Plasma the way COSMIC does, and Margo and LeftWM since
+    # 2026-12-18: its Spiral layout splits the screen in half, then the
+    # second half, and so on, and a new window goes last (newWindowPosition
+    # 0), into the newest, smallest slot. Spiral is first in the layout
+    # order, so every screen starts in it; Tile (master-stack) takes Spiral's
+    # default place, and the rest keep theirs. Its keys are pinned to the
+    # shared scheme in plasma.nix. Karousel, the scrolling tiler from
+    # 2026-12-13 (docs/tiling-scrolling.md), stays installed but disabled.
     #
     # Gaps are the shared gap (lib/tiling.nix) at the screen edge and between
-    # columns, as in every Bravais session (Karousel's defaults are 16
-    # outside, 8 inside).
+    # tiles, as in every Bravais session.
     #
-    # Karousel's windowRules replace its built-in list wholesale, so the list
-    # below is that list plus the drop-down terminal (lib/dropdown-terminal.nix),
-    # which steelbore-dropdown places at the top of the screen and must never
-    # be pulled into the strip. The upstream regexes are respelled with [.]
-    # for \. so no backslash has to survive both KConfig and JSON escaping.
-    # Karousel has no default column width: a new column takes the size the
-    # window appears with, so a browser that opens maximized became a
-    # screen-wide column. steelbore-plasma-unmax (plasma.nix) gives every new
-    # tiled window the shared column width instead, as Niri does.
+    # Krohnkite ignores the drop-down terminal (lib/dropdown-terminal.nix),
+    # which steelbore-dropdown places at the top of the screen; `ignoreClass`
+    # leaves it wholly to KWin. (Krohnkite 0.9.11 no longer reads the
+    # `floatingClass` key once used for this.)
     #
-    # Karousel, like Krohnkite, learns that a window stopped being maximized
-    # only from maximizedAboutToChange, which is why steelbore-plasma-unmax
-    # restores with a maximize-then-restore bounce (plasma.nix).
+    # Krohnkite learns that a window stopped being maximized only from
+    # maximizedAboutToChange, which is why steelbore-plasma-unmax restores
+    # with a maximize-then-restore bounce (plasma.nix).
     #
     # Focus follows the pointer, as on GNOME (`sloppy`), COSMIC, Margo and
     # LeftWM: a window takes focus when the pointer enters it and keeps it
@@ -380,23 +312,21 @@ in
       DelayFocusInterval=0
 
       [Plugins]
-      karouselEnabled=true
-      krohnkiteEnabled=false
+      karouselEnabled=false
+      krohnkiteEnabled=true
       steelbore-gesturesEnabled=true
       steelbore-plasma-unmaxEnabled=true
 
-      [Script-karousel]
-      gapsOuterTop=${toString tiling.gap}
-      gapsOuterBottom=${toString tiling.gap}
-      gapsOuterLeft=${toString tiling.gap}
-      gapsOuterRight=${toString tiling.gap}
-      gapsInnerHorizontal=${toString tiling.gap}
-      gapsInnerVertical=${toString tiling.gap}
-      presetWidths=33.333%, 50%, 66.667%
-      windowRules=${karouselWindowRules}
-
       [Script-krohnkite]
       ignoreClass=${dropdownAppId}
+      spiralLayoutOrder=1
+      tileLayoutOrder=4
+      newWindowPosition=0
+      screenGapLeft=${toString tiling.gap}
+      screenGapRight=${toString tiling.gap}
+      screenGapTop=${toString tiling.gap}
+      screenGapBottom=${toString tiling.gap}
+      screenGapBetween=${toString tiling.gap}
     '';
 
     # ═══════════════════════════════════════════════════════════════════════════

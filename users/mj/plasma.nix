@@ -137,8 +137,8 @@ let
 
   # Terminal: Meta+Return, as Mod+Return under Niri, LeftWM and Margo. Shipped
   # the same way as Caffeine above, but also pinned in kglobalshortcutsrc
-  # (plasmaSharedShortcuts below): Krohnkite, the tiler before Karousel,
-  # claimed Meta+Return for "Set master", and once kglobalaccel has recorded
+  # (plasmaSharedShortcuts below): Krohnkite claims Meta+Return for "Set
+  # master" by default (cleared there), and once kglobalaccel has recorded
   # this entry with no key, the desktop-file default is never applied again. Plasma's own Konsole key,
   # Ctrl+Alt+T, is left as it is.
   terminalShortcut = ''
@@ -264,87 +264,67 @@ let
     ''
   ) (lib.range 1 9);
 
-  # Karousel's keys (plasmaSharedShortcuts explains the mapping). Each is
-  # "active,default,description", the default being Karousel 0.17's own, so
-  # kglobalaccel's record matches what the script registers; \t separates
-  # two keys. Karousel's actions live under [kwin] as karousel-<action>.
+  # Krohnkite's keys (plasmaSharedShortcuts explains the mapping). Each is
+  # "active,default,description", the default being Krohnkite 0.9.11's own
+  # (contents/ui/shortcuts.qml), so kglobalaccel's record matches what the
+  # script registers; \t separates two keys. Krohnkite's actions live under
+  # [kwin], keyed by their action name.
   pinKwin = key: value: ''
     $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
       --group kwin --key "${key}" "$(printf '%b' '${value}')"
   '';
-  karouselPins = {
-    "karousel-window-toggle-floating" = "Meta+V,Meta+Space,Toggle floating";
-    "karousel-focus-left" = "Meta+Left\\tMeta+Alt+H,Meta+A,Move focus left";
-    "karousel-focus-right" = "Meta+Right\\tMeta+Alt+L,Meta+D,Move focus right";
-    "karousel-focus-up" = "Meta+Up\\tMeta+Alt+K,Meta+W,Move focus up";
-    "karousel-focus-down" = "Meta+Down\\tMeta+Alt+J,Meta+S,Move focus down";
-    "karousel-window-move-left" = "Meta+[,Meta+Shift+A,Move window left";
-    "karousel-window-move-right" = "Meta+],Meta+Shift+D,Move window right";
-    "karousel-window-move-up" = "Meta+Shift+Up\\tMeta+Shift+K,Meta+Shift+W,Move window up";
-    "karousel-window-move-down" = "Meta+Shift+Down\\tMeta+Shift+J,Meta+Shift+S,Move window down";
-    "karousel-column-move-left" = "Meta+Shift+Left\\tMeta+Shift+H,Meta+Ctrl+Shift+A,Move column left";
-    "karousel-column-move-right" =
-      "Meta+Shift+Right\\tMeta+Shift+L,Meta+Ctrl+Shift+D,Move column right";
-    "karousel-column-width-increase" = "Meta+=,Meta+Ctrl++,Increase column width";
-    "karousel-column-width-decrease" = "Meta+-,Meta+Ctrl+-,Decrease column width";
-    "karousel-columns-width-equalize" = "none,Meta+Ctrl+X,Equalize widths of visible columns";
-    "karousel-columns-squeeze-left" = "none,Meta+Ctrl+A,Squeeze left column onto the screen";
-    "karousel-columns-squeeze-right" = "none,Meta+Ctrl+D,Squeeze right column onto the screen";
-    # KWin's own keys that Karousel takes over.
+  krohnkitePins = {
+    "KrohnkiteFocusLeft" = "Meta+Left\\tMeta+Alt+H,Meta+H,Krohnkite: Focus Left";
+    "KrohnkiteFocusRight" = "Meta+Right\\tMeta+Alt+L,Meta+L,Krohnkite: Focus Right";
+    "KrohnkiteFocusUp" = "Meta+Up\\tMeta+Alt+K,Meta+K,Krohnkite: Focus Up";
+    "KrohnkiteFocusDown" = "Meta+Down\\tMeta+Alt+J,Meta+J,Krohnkite: Focus Down";
+    "KrohnkiteShiftLeft" = "Meta+Shift+Left\\tMeta+Shift+H,Meta+Shift+H,Krohnkite: Move Left";
+    "KrohnkiteShiftRight" = "Meta+Shift+Right\\tMeta+Shift+L,Meta+Shift+L,Krohnkite: Move Right";
+    "KrohnkiteShiftUp" = "Meta+Shift+Up\\tMeta+Shift+K,Meta+Shift+K,Krohnkite: Move Up/Prev";
+    "KrohnkiteShiftDown" = "Meta+Shift+Down\\tMeta+Shift+J,Meta+Shift+J,Krohnkite: Move Down/Next";
+    "KrohnkitegrowWidth" = "Meta+=,Meta+Ctrl+L,Krohnkite: Grow Width";
+    "KrohnkiteShrinkWidth" = "Meta+-,Meta+Ctrl+H,Krohnkite: Shrink Width";
+    "KrohnkiteGrowHeight" = "none,Meta+Ctrl+J,Krohnkite: Grow Height";
+    "KrohnkiteShrinkHeight" = "none,Meta+Ctrl+K,Krohnkite: Shrink Height";
+    "KrohnkiteIncrease" = "none,Meta+I,Krohnkite: Increase";
+    "KrohnkiteDecrease" = "none,Meta+D,Krohnkite: Decrease";
+    "KrohnkiteToggleFloat" = "Meta+V,Meta+F,Krohnkite: Toggle Float";
+    "KrohnkiteFloatAll" = "none,Meta+Shift+F,Krohnkite: Toggle Float All";
+    "KrohnkiteNextLayout" = "Meta+Ctrl+Space,Meta+\\\\,Krohnkite: Next Layout";
+    "KrohnkitePreviousLayout" = "Meta+Ctrl+Shift+Space,Meta+|,Krohnkite: Previous Layout";
+    "KrohnkiteRotate" = "Meta+R,Meta+R,Krohnkite: Rotate";
+    "KrohnkiteRotatePart" = "none,Meta+Shift+R,Krohnkite: Rotate Part";
+    "KrohnkiteSetMaster" = "none,Meta+Return,Krohnkite: Set master";
+    "KrohnkiteSpiralLayout" = "Meta+T,none,Krohnkite: Select Layout - Spiral";
+    "KrohnkiteTileLayout" = "Meta+Shift+T,Meta+T,Krohnkite: Select Layout - Tile";
+    "KrohnkiteMonocleLayout" = "Meta+M,Meta+M,Krohnkite: Select Layout - Monocle";
+    # Meta+. / Meta+, (Plasma's emoji picker sits on Meta+.). Default and
+    # description are none and the name: FocusPrev's default Meta+, would
+    # split the comma-separated value.
+    "KrohnkiteFocusNext" = "none,none,KrohnkiteFocusNext";
+    "KrohnkiteFocusPrev" = "none,none,KrohnkiteFocusPrev";
+    # KWin's own keys that the tiler takes over.
     "Window Quick Tile Left" = "none,Meta+Left,Quick Tile Window to the Left";
     "Window Quick Tile Right" = "none,Meta+Right,Quick Tile Window to the Right";
     "Window Quick Tile Top" = "none,Meta+Up,Quick Tile Window to the Top";
     "Window Quick Tile Bottom" = "none,Meta+Down,Quick Tile Window to the Bottom";
     "view_zoom_in" = "Meta+Ctrl+=,Meta++\\tMeta+=,Zoom In";
     "view_zoom_out" = "Meta+Ctrl+-,Meta+-,Zoom Out";
-  }
-  # Meta+N and Meta+Shift+N switch desktops and send windows there.
-  // lib.listToAttrs (
-    lib.concatMap (
-      n:
-      let
-        i = toString n;
-      in
-      [
-        (lib.nameValuePair "karousel-focus-${i}" "none,Meta+${i},Move focus to column ${i}")
-        (lib.nameValuePair "karousel-window-move-to-column-${i}" "none,Meta+Shift+${i},Move window to column ${i}")
-      ]
-    ) (lib.range 1 9)
-  );
-  # Every Krohnkite action that ever held a key, cleared (Krohnkite is
-  # disabled; see plasmaSharedShortcuts).
-  # Default and description are left as none and the action name: one
-  # default (FocusPrev's Meta+,) would split the comma-separated value.
-  krohnkiteCleared = [
-    "KrohnkiteFocusNext"
-    "KrohnkiteFocusPrev"
-    "KrohnkiteFocusLeft"
-    "KrohnkiteFocusRight"
-    "KrohnkiteFocusDown"
-    "KrohnkiteFocusUp"
-    "KrohnkiteShiftDown"
-    "KrohnkiteShiftUp"
-    "KrohnkiteShiftLeft"
-    "KrohnkiteShiftRight"
-    "KrohnkiteGrowHeight"
-    "KrohnkiteShrinkHeight"
-    "KrohnkiteShrinkWidth"
-    "KrohnkitegrowWidth"
-    "KrohnkiteIncrease"
-    "KrohnkiteDecrease"
-    "KrohnkiteToggleFloat"
-    "KrohnkiteFloatAll"
-    "KrohnkiteNextLayout"
-    "KrohnkitePreviousLayout"
-    "KrohnkiteRotate"
-    "KrohnkiteRotatePart"
-    "KrohnkiteSetMaster"
-    "KrohnkiteTileLayout"
-    "KrohnkiteMonocleLayout"
-  ];
-  karouselKeys =
-    lib.concatStrings (lib.mapAttrsToList pinKwin karouselPins)
-    + lib.concatStrings (map (key: pinKwin key "none,none,${key}") krohnkiteCleared);
+  };
+  # Karousel (the tiler from 2026-12-13 to 2026-12-18) is no longer enabled,
+  # but kglobalaccel keeps every key it recorded -- 105 actions, Meta+R,
+  # Meta+X and Meta+Home among them -- and a key still recorded there is not
+  # handed to Krohnkite. Every karousel-* action in [kwin] is set to no key,
+  # in place: only the active field (before the first comma) changes, so
+  # its default and description stay and a second run changes nothing.
+  karouselCleared = ''
+    stbShortcuts="${config.xdg.configHome}/kglobalshortcutsrc"
+    if [ -f "$stbShortcuts" ]; then
+      $DRY_RUN_CMD ${lib.getExe pkgs.gnused} -i \
+        '/^\[kwin\]$/,/^\[/{s/^\(karousel-[^=]*\)=[^,]*,/\1=none,/}' "$stbShortcuts"
+    fi
+  '';
+  tilerKeys = lib.concatStrings (lib.mapAttrsToList pinKwin krohnkitePins) + karouselCleared;
 
   # KWin ships 3- and 4-finger left/right swipes for desktops and a 4-finger
   # up/down swipe for Overview / Grid View (virtualdesktops.cpp,
@@ -388,8 +368,9 @@ let
   };
 
   # Browsers and Electron apps save "was maximized" and ask for it again on
-  # every new window. The tiler -- Karousel since 2026-12-13, Krohnkite
-  # before it -- leaves a window KWin has maximized out of the layout
+  # every new window. The tiler -- Krohnkite, as again since 2026-12-18
+  # (Karousel from 2026-12-13, whose column sizing this script also did:
+  # docs/tiling-scrolling.md) -- leaves a window KWin has maximized out of the layout
   # (Karousel stops arranging it; Krohnkite filed it as NativeMaximized), so
   # such a window covered the screen instead of tiling. The history below
   # was measured under Krohnkite. KWin has no setting for this: a window rule with
@@ -422,16 +403,15 @@ let
   # with maximizeMode 3, restored 72 ms later with no aboutToChange).
   # Asking for maximize first makes the restore a real change, so both
   # signals fire in one call and KWin sends the client one configure.
-  tiling = import ../../lib/tiling.nix;
   unmaxScript = {
     "kwin/scripts/steelbore-plasma-unmax/metadata.json".text = builtins.toJSON {
       KPackageStructure = "KWin/Script";
       KPlugin = {
         Id = "steelbore-plasma-unmax";
-        Name = "Steelbore Plasma new-window placement";
-        Description = "Restores windows that maximize themselves as they open and gives each new column half the screen";
+        Name = "Steelbore Plasma open-maximize reverter";
+        Description = "Restores windows that maximize themselves as they open";
         License = "GPL-3.0-or-later";
-        Version = "1.4";
+        Version = "1.5";
       };
       X-Plasma-API = "declarativescript";
       X-Plasma-MainScript = "ui/main.qml";
@@ -448,15 +428,11 @@ let
           readonly property int graceMs: 3000
           // The drop-down terminal places itself; never touch it.
           readonly property var ignored: [${builtins.toJSON (import ../../lib/dropdown-terminal.nix).appId}]
-          // lib/tiling.nix: the gap Karousel is set to, and the share of the
-          // screen a new column opens at.
-          readonly property int gap: ${toString tiling.gap}
-          readonly property real proportion: ${toString tiling.columnProportion}
 
           function unmaximize(w) {
               if (!w.deleted && !w.fullScreen && w.maximizeMode !== 0) {
                   // Bounce, so the restore is always a requested-mode
-                  // change the tiler hears (see plasma.nix).
+                  // change Krohnkite hears (see plasma.nix).
                   w.setMaximize(true, true);
                   w.setMaximize(false, false);
               }
@@ -468,71 +444,20 @@ let
               Qt.callLater(function () { unmaximize(w); });
           }
 
-          // Karousel keeps a tiled window below the floating ones
-          // (tiledKeepBelow), so keepBelow tells a column from a window it
-          // floats (its window rules, dialogs). The width is Karousel's own
-          // preset formula for this proportion, so Meta+R lands on the same
-          // value; Karousel adopts a width set from outside as the column's.
-          // Returns the width it set, or 0 when it left the window alone.
-          function sizeColumn(w) {
-              if (w.deleted || w.fullScreen || w.maximizeMode !== 0 || !w.keepBelow) {
-                  return 0;
-              }
-              const desk = w.desktops.length === 1 ? w.desktops[0] : Workspace.currentDesktop;
-              const area = Workspace.clientArea(KWin.PlacementArea, w.output, desk);
-              const width = Math.floor((area.width - gap) * proportion - gap);
-              const g = w.frameGeometry;
-              w.frameGeometry = Qt.rect(g.x, g.y, width, g.height);
-              return width;
-          }
-
           function watch(w) {
               if (!w.normalWindow || ignored.indexOf(String(w.resourceClass)) !== -1) {
                   return;
               }
               const opened = Date.now();
-              // Sized once, as soon as the window is not maximized: at once
-              // for most, after the revert for one that opened maximized.
-              let sized = w.transient || !w.resizeable;
-              let target = 0;
-              const sizeNow = function () { target = sizeColumn(w); };
-              const sizeOnce = function () {
-                  if (!sized && w.maximizeMode === 0) {
-                      sized = true;
-                      Qt.callLater(sizeNow);
-                  }
-              };
               later(w);
-              sizeOnce();
               const onChange = function () {
                   if (Date.now() - opened > graceMs) {
                       w.maximizedChanged.disconnect(onChange);
                       return;
                   }
                   later(w);
-                  sizeOnce();
               };
               w.maximizedChanged.connect(onChange);
-              // An app that restores its saved size just after it maps
-              // (Electron's window-state: OpenCode Rune came back 1904 px
-              // wide, ~0.7 s after the column was sized) would otherwise
-              // have Karousel adopt that width and scroll every other
-              // column off screen. Within the grace, the first width change
-              // that is not a drag (w.resize) is put back, once. KWin cannot
-              // tell a client's own resize from Karousel's keys (Super+Equal,
-              // Super+Minus, Super+R), so a key pressed in those three
-              // seconds may be undone that one time; the guard then stops.
-              const onGeometry = function () {
-                  if (Date.now() - opened > graceMs) {
-                      w.frameGeometryChanged.disconnect(onGeometry);
-                      return;
-                  }
-                  if (target > 0 && !w.resize && w.frameGeometry.width !== target) {
-                      w.frameGeometryChanged.disconnect(onGeometry);
-                      Qt.callLater(sizeNow);
-                  }
-              };
-              w.frameGeometryChanged.connect(onGeometry);
           }
 
           Connections {
@@ -681,25 +606,22 @@ in
   # app-menu keys in every session. Meta+F, Meta+Shift+D and Meta+Shift+N
   # are unbound in stock Plasma; Meta+A had been given to "Walk through
   # activities" in System Settings, and is taken off it below.
-  # Karousel, the scrolling tiler (desktop-theme.nix), takes the keys Niri
-  # uses for the same actions: Meta+V toggle floating (Klipper's popup moves
-  # to Meta+Ctrl+V), Meta+arrows and Meta+Alt+H/J/K/L focus (KWin's quick
-  # tile gives up Meta+arrows; a tiler places windows), Meta+Shift+Left/
-  # Right and Meta+Shift+H/L move the column (KWin's window to next/previous
-  # screen gives them up), Meta+Shift+Up/Down and Meta+Shift+K/J move the
-  # window within its column, Meta+[ / Meta+] move the window into or out
-  # of the neighbouring column (Niri's consume / expel), Meta+R cycles the
-  # preset widths and Meta+Minus / Meta+Equal change the column width
-  # (KWin's zoom moves to Meta+Ctrl+Minus / Meta+Ctrl+Equal). Karousel's own
-  # defaults sat on shared keys -- Meta+Space (keyboard layout), Meta+A/D/W/S
-  # and Meta+Shift+A/D/W/S (app menu, KRunner, overview, ...), Meta+Ctrl+A
-  # (wiremix), Meta+Ctrl+X (Klipper), Meta+1..9 and Meta+Shift+1..9
-  # (desktops) -- so those actions are moved or left with no key. Its other
-  # keys (Meta+Home/End, Meta+X stacked column, Meta+Alt+PgUp/PgDown
-  # scrolling, ...) stay.
-  # Krohnkite, the tiler before Karousel, is installed but disabled. Every
-  # key it ever held is cleared, so a stored Krohnkite shortcut never keeps
-  # a key from Karousel.
+  # Krohnkite, the dwindle tiler (desktop-theme.nix), takes the keys Niri
+  # and Margo use for the same actions: Meta+V toggle floating (Klipper's
+  # popup moves to Meta+Ctrl+V), Meta+arrows and Meta+Alt+H/J/K/L focus
+  # (KWin's quick tile gives up Meta+arrows; a tiler places windows),
+  # Meta+Shift+arrows and Meta+Shift+H/J/K/L move the window (KWin's window
+  # to next/previous screen gives up Meta+Shift+Left/Right), Meta+R rotates
+  # the split, Meta+Minus / Meta+Equal change the width (KWin's zoom moves to
+  # Meta+Ctrl+Minus / Meta+Ctrl+Equal), Meta+T is Spiral (dwindle),
+  # Meta+Shift+T Tile (master-stack) and Meta+M Monocle, and
+  # Meta+Ctrl+Space / Meta+Ctrl+Shift+Space cycle the layouts. Krohnkite's
+  # own defaults that sat on shared keys (Meta+Return set master,
+  # Meta+Ctrl+J/K grow/shrink height, Meta+I/D master count, ...) are left
+  # with no key (krohnkitePins).
+  # Karousel, the scrolling tiler from 2026-12-13, is installed but
+  # disabled; every karousel-* key is cleared (karouselCleared), so a stored
+  # Karousel shortcut never keeps a key from Krohnkite.
   # Its shortcuts live under [kwin], keyed by the script's action name.
   # Pinned like the keys above, with the same trade-off; read at the next
   # Plasma login. printf turns the \t separators into tabs.
@@ -769,7 +691,7 @@ in
         --group services --group steelbore-shortcuts.desktop --key _launch \
         "$(printf 'Meta+?\tMeta+Shift+/')"
     ''
-    + karouselKeys
+    + tilerKeys
     + desktopKeys
   );
 

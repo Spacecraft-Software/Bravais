@@ -945,9 +945,14 @@ already lists every flag (#368).
       switch tags) and LeftWM (`layouts` back, Dwindle first); popups keep
       focus there already (Margo moves focus on pointer motion only,
       LeftWM warps the pointer to a new window)
-- [ ] Dwindle tiling on Plasma: Krohnkite (Spiral) instead of Karousel,
-      `steelbore-plasma-unmax` adapted, thumb buttons to workspaces; check
-      that a popup keeps focus under KWin's focus-follows-mouse
+- [✓] Dwindle tiling on Plasma: Krohnkite (Spiral first, new windows
+      last) instead of Karousel, keys pinned to the shared scheme and every
+      karousel-* key cleared, `steelbore-plasma-unmax` back to the
+      maximize bounce alone, thumb buttons to workspaces
+- [ ] Verify live on Plasma after a login: Krohnkite tiles by Spiral, its
+      keys reach their actions (no stale Karousel grab), the drop-down
+      terminal stays untiled, a popup keeps focus under KWin's
+      focus-follows-mouse
 - [ ] Dwindle tiling on GNOME: Pop Shell (COSMIC's ancestor) instead of
       PaperWM, keys on the shared scheme, GNOME's own 3-finger workspace
       swipe back once PaperWM's is gone, thumb buttons to workspaces

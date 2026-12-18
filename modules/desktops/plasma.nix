@@ -61,11 +61,12 @@
       kdePackages.kwallet # KWallet daemon
       pinentry-qt # GPG pinentry for KDE dialogs
 
-      # Tiling: Karousel is THE tiler, Niri's scrolling columns in KWin
-      # (users/mj/desktop-theme.nix). Krohnkite stays installed but off, as
-      # O-Tiling does under PaperWM; its keys are cleared (users/mj/plasma.nix).
-      kdePackages.karousel # KWin scrolling tiling script
-      kdePackages.krohnkite # KWin tiling script (disabled)
+      # Tiling: Krohnkite is THE tiler, dwindle (Spiral) as on COSMIC
+      # (users/mj/desktop-theme.nix). Karousel, the scrolling tiler from
+      # 2026-12-13, stays installed but off; its keys are cleared
+      # (users/mj/plasma.nix).
+      kdePackages.krohnkite # KWin tiling script
+      kdePackages.karousel # KWin scrolling tiling script (disabled)
     ];
 
     # Exclude KDE bloat
