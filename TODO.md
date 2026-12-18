@@ -953,9 +953,12 @@ already lists every flag (#368).
       keys reach their actions (no stale Karousel grab), the drop-down
       terminal stays untiled, a popup keeps focus under KWin's
       focus-follows-mouse
-- [ ] Dwindle tiling on GNOME: Pop Shell (COSMIC's ancestor) instead of
+- [✓] Dwindle tiling on GNOME: Pop Shell (COSMIC's ancestor) instead of
       PaperWM, keys on the shared scheme, GNOME's own 3-finger workspace
       swipe back once PaperWM's is gone, thumb buttons to workspaces
+- [ ] Verify live on GNOME after a login: Pop Shell tiles new windows,
+      its keys reach their actions, the drop-down terminal floats, a
+      popup keeps focus
 - [✓] Record the scrolling setup before the switch
       (`docs/tiling-scrolling.md`, tag `tiling/scrolling-2026-12-18`)
 - [✓] GSConnect in Chrome, Brave and Edge: as a system extension GSConnect

@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Steelbore Bravais — mouse side-button column and workspace navigation
-# Back (BTN_SIDE) goes RIGHT; forward (BTN_EXTRA) goes LEFT: one column in a
-# scrolling session, one workspace where there is no column strip. Keep the
-# native Niri and Margo bindings in the same direction (CONSTRAINTS.md #29).
+# Steelbore Bravais — mouse side-button workspace navigation
+# Back (BTN_SIDE) goes RIGHT; forward (BTN_EXTRA) goes LEFT: one workspace in
+# every session this unit serves (Niri, which scrolls columns, binds them
+# natively). Keep the native Niri and Margo bindings in the same direction
+# (CONSTRAINTS.md #29).
 {
   config,
   lib,
@@ -15,12 +16,9 @@ let
   package = escapepod.packages.${pkgs.stdenv.hostPlatform.system}.default;
   toml = pkgs.formats.toml { };
   # The two thumb buttons send a shortcut each. Back (BTN_SIDE) goes RIGHT and
-  # forward (BTN_EXTRA) goes LEFT in every session.
-  #   - Scrolling sessions (GNOME under PaperWM) move one COLUMN, as Niri
-  #     does natively: Super+←/→ is the shared focus key
-  #     (docs/keybindings.md).
-  #   - COSMIC, Plasma (Krohnkite, dwindle) and LeftWM have no column strip,
-  #     so the buttons switch WORKSPACES there: Super+Ctrl+←/→.
+  # forward (BTN_EXTRA) goes LEFT in every session. GNOME (Pop Shell),
+  # Plasma (Krohnkite), COSMIC and LeftWM all tile without a column strip,
+  # so the buttons switch WORKSPACES: Super+Ctrl+←/→ (docs/keybindings.md).
   thumbButtons = modifiers: [
     {
       button = "BTN_SIDE";
@@ -31,7 +29,6 @@ let
       keys = modifiers ++ [ "KEY_LEFT" ];
     }
   ];
-  columnButtons = thumbButtons [ "KEY_LEFTMETA" ];
   workspaceButtons = thumbButtons [
     "KEY_LEFTMETA"
     "KEY_LEFTCTRL"
@@ -103,11 +100,10 @@ let
           }) cfg.touchpadNames
         );
     };
-  mouseConfig = mkConfig "escapepod-mouse-workspace-nav.toml" columnButtons [ ];
+  # GNOME and Plasma: workspace buttons, no swipes (both swipe on three
+  # fingers themselves; Plasma on four too).
+  mouseConfig = mkConfig "escapepod-mouse-workspace-nav.toml" workspaceButtons [ ];
   x11Config = mkConfig "escapepod-mouse-workspace-nav-x11.toml" workspaceButtons x11Swipes;
-  # Plasma: workspace buttons, no swipes (KWin swipes on three and four
-  # fingers itself).
-  plasmaConfig = mkConfig "escapepod-mouse-workspace-nav-plasma.toml" workspaceButtons [ ];
   cosmicConfig = mkConfig "escapepod-mouse-workspace-nav-cosmic.toml" workspaceButtons (
     workspaceSwipes 3
   );
@@ -156,7 +152,6 @@ let
   sessionCommand = pkgs.writeShellScript "escapepod-mouse-workspace-nav" ''
     case "''${XDG_CURRENT_DESKTOP:-}" in
       *COSMIC*) config=${cosmicConfig} ;;
-      *KDE*) config=${plasmaConfig} ;;
       *) config=${mouseConfig} ;;
     esac
     exec ${lib.getExe package} daemon run --backend evdev --config "$config" --yes --json
@@ -240,7 +235,6 @@ in
     environment.etc."escapepod/mouse-workspace-nav.toml".source = mouseConfig;
     environment.etc."escapepod/mouse-workspace-nav-x11.toml".source = x11Config;
     environment.etc."escapepod/mouse-workspace-nav-cosmic.toml".source = cosmicConfig;
-    environment.etc."escapepod/mouse-workspace-nav-plasma.toml".source = plasmaConfig;
 
     # Never graphical-session.target: that would consume Niri's native buttons.
     systemd.user.services.escapepod-mouse-workspace-nav = {
@@ -269,7 +263,6 @@ in
           mouseConfig
           x11Config
           cosmicConfig
-          plasmaConfig
         ];
         ExecStart = sessionCommand;
         ExecStartPost = xKeyboardReady;

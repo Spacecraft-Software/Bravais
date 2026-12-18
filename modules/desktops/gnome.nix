@@ -82,20 +82,22 @@ in
       gnomeExtensions.vim-alt-tab
       gnomeExtensions.tweaks-in-system-menu
       gnomeExtensions.yakuake
-      # Tiling: PaperWM is THE tiler — a scrolling strip of columns, the
-      # model Niri uses, set up to match it and the shared keys
-      # (users/mj/gnome.nix). O-Tiling (which replaced Forge) stays installed
-      # but switched off: two tilers fight over the same windows. Only
-      # nixpkgs-unstable packages O-Tiling; an extension is plain JavaScript,
-      # so taking it from there builds nothing against the other channel. The
-      # three below overlap and conflict with PaperWM (elegance plan 4.3).
-      # PaperWM is built from its GitHub release (pkgs/paperwm).
+      # Tiling: Pop Shell is THE tiler — COSMIC's ancestor, tiling the way
+      # COSMIC, Plasma, Margo and LeftWM do, on the shared keys
+      # (users/mj/gnome.nix). PaperWM (the scrolling tiler until 2026-12-18,
+      # docs/tiling-scrolling.md; built from its GitHub release, pkgs/paperwm)
+      # and O-Tiling stay installed but switched off: two tilers fight over
+      # the same windows. Only nixpkgs-unstable packages O-Tiling; an
+      # extension is plain JavaScript, so taking it from there builds nothing
+      # against the other channel. The three below overlap and conflict with
+      # Pop Shell (elegance plan 4.3).
+      gnomeExtensions.pop-shell
       inTree.paperwm
       unstablePkgs.gnomeExtensions.o-tiling
-      # gnomeExtensions.tiling-shell   # DISABLED — overlaps paperwm
-      # gnomeExtensions.smart-tiling   # DISABLED — overlaps paperwm
+      # gnomeExtensions.tiling-shell   # DISABLED — overlaps pop-shell
+      # gnomeExtensions.smart-tiling   # DISABLED — overlaps pop-shell
       # gnomeExtensions.ollama-indicator   # DISABLED — re-enable by uncommenting (Ollama status indicator)
-      # gnomeExtensions.simple-tiling   # DISABLED — overlaps paperwm
+      # gnomeExtensions.simple-tiling   # DISABLED — overlaps pop-shell
       gnomeExtensions.warp-toggle
       # From its GitHub release too (pkgs/gnome-resource-monitor), for the
       # same reason as PaperWM.
