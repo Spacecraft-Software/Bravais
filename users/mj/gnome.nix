@@ -164,6 +164,13 @@ let
       c = steelborePalette.convert.channels steelborePalette.focus;
     in
     "rgba(${toString c.r}, ${toString c.g}, ${toString c.b}, 1)";
+  # Pop Shell counts gaps in units of 4 logical pixels (it multiplies the
+  # setting by 4 and the scale factor), so the shared gap is divided here.
+  popShellGap =
+    assert lib.assertMsg (
+      lib.mod tiling.gap 4 == 0
+    ) "lib/tiling.nix: gap must be a multiple of 4 for Pop Shell";
+    tiling.gap / 4;
   # Pop Shell's float rule for the drop-down terminal, which the Quake
   # Terminal extension places at the top edge. Pop Shell matches `class` as a
   # case-insensitive regular expression against WM_CLASS.
@@ -332,12 +339,13 @@ in
     # ── Pop Shell, tiled like COSMIC, on the shared keys (docs/keybindings.md) ──
     # Every new window is tiled, splitting the focused one along its longer
     # side, as COSMIC's auto-tiler (which grew out of this extension) does.
-    # Gaps are the shared gap (lib/tiling.nix), inside and at the edge; the
+    # Gaps are the shared gap (lib/tiling.nix, in Pop Shell's 4 px units:
+    # popShellGap), inside and at the edge; the
     # focused window gets a border in the palette's `focus` role.
     "org/gnome/shell/extensions/pop-shell" = {
       tile-by-default = true;
-      gap-inner = lib.hm.gvariant.mkUint32 tiling.gap;
-      gap-outer = lib.hm.gvariant.mkUint32 tiling.gap;
+      gap-inner = lib.hm.gvariant.mkUint32 popShellGap;
+      gap-outer = lib.hm.gvariant.mkUint32 popShellGap;
       smart-gaps = false;
       active-hint = true;
       hint-color-rgba = popShellHint;
@@ -809,8 +817,11 @@ in
       fi
     elif ! ${lib.getExe pkgs.jaq} -e --argjson r "$stbRule" '(.float // []) | any(.[]; . == $r)' "$stbPop" >/dev/null 2>&1; then
       if stbNew=$(${lib.getExe pkgs.jaq} --argjson r "$stbRule" '.float = ((.float // []) + [$r])' "$stbPop"); then
+        # Written beside the file and moved over it, so a failed write
+        # (a full disk) never leaves the user's exceptions truncated.
         if [ -z "''${DRY_RUN_CMD:-}" ]; then
-          printf '%s\n' "$stbNew" > "$stbPop"
+          printf '%s\n' "$stbNew" > "$stbPop.tmp" && ${pkgs.coreutils}/bin/mv -f "$stbPop.tmp" "$stbPop" ||
+            { ${pkgs.coreutils}/bin/rm -f "$stbPop.tmp"; echo "gnome: could not update $stbPop" >&2; }
         fi
       else
         echo "gnome: $stbPop is not valid JSON; the drop-down terminal float rule was not added" >&2
