@@ -167,7 +167,7 @@ This document tracks the implementation status of the Bravais NixOS distribution
 - [✓] Plasma X11: retry the daemon when X skipped its virtual keyboard at login (`ExecStartPost` readiness check; constraint #56)
 - [✓] Touchpad swipes through the same unit (`touchpadNames`), one configuration per session: all swipes on LeftWM, 3-finger left/right on COSMIC, none on GNOME or Plasma Wayland (constraint #57); LeftWM Mod+W opens skippy-xd paging
 - [✓] Thumb buttons move one column (Super+Right/Left) on GNOME and Plasma and in Margo (`focusdir`), as on Niri; COSMIC and LeftWM keep workspaces; the flake check guards the split (2026-12-14)
-- [ ] Verify on hardware: back/forward thumb buttons move one column right/left on Plasma, GNOME and Margo, and still switch workspaces on COSMIC and LeftWM
+- [ ] Verify on hardware: back/forward thumb buttons switch workspaces on GNOME, Plasma, COSMIC, Margo and LeftWM, and move one column on Niri (dwindle switch, 2026-12-18)
 
 ### Niri (`niri.nix`) -- The Spacecraft Software Standard
 
@@ -689,8 +689,8 @@ This document tracks the implementation status of the Bravais NixOS distribution
 - [ ] Verify live on Plasma: a self-maximizing browser opened beside two tiles joins the layout
 - [✓] Scrolling tiling everywhere it exists: Karousel replaces Krohnkite on Plasma (Niri's keys pinned, Krohnkite disabled with its keys cleared); Margo defaults to `scroller` at 0.5 with ⅓/½/⅔ presets (2026-12-13)
 - [✓] Gaps 8 px in every session: Margo 10 → 8, Karousel 8/8, COSMIC `(8, 8)`; Niri, PaperWM and LeftWM already 8 (2026-12-13)
-- [ ] Verify live on Plasma after a login: Karousel tiles, its keys reach their actions (no stale Krohnkite grab), the drop-down terminal stays out of the strip, a self-maximizing browser joins it
-- [ ] Verify live on Margo and COSMIC: scroller by default, 8 px gaps
+- ~~Verify live on Plasma after a login: Karousel tiles, its keys reach their actions (no stale Krohnkite grab), the drop-down terminal stays out of the strip, a self-maximizing browser joins it~~ (dropped: Krohnkite replaced Karousel, 2026-12-18)
+- ~~Verify live on Margo and COSMIC: scroller by default, 8 px gaps~~ (dropped: Margo tiles by dwindle since 2026-12-18)
 - [✓] Verified live on Plasma: Karousel and the keys load, gaps 8; a window that opens maximized joins the strip (2026-12-13)
 - [✓] Plasma: `steelbore-plasma-unmax` gives every new Karousel column half the screen (Karousel has no default width); verified live with popups and a terminal (2026-12-13)
 - [✓] Plasma: a window that restores its saved size just after opening (Electron window-state, OpenCode Rune) is put back to a half-screen column within the 3 s grace; verified live with a self-resizing GTK window (2026-12-14)
@@ -928,6 +928,8 @@ already lists every flag (#368).
 - [✓] COSMIC hot corner: a small Rust layer-shell program with a 1-pixel
       top-left target that opens the workspace overview; then take the
       Workspaces button out again (`pkgs/steelbore-cosmic-hotcorner`)
+- [✓] Verified live on COSMIC: the top-left hot corner opens the
+      workspace overview (2026-12-18)
 - [ ] Fingerprint at the COSMIC lock screen: cosmic-greeter arms
       pam_fprintd before suspend, the reader resets on resume ("device was
       disconnected"), and the one attempt falls to the password. Try a
@@ -941,6 +943,8 @@ already lists every flag (#368).
 - [✓] Steelbore system-monitor applet for COSMIC in place of Minimon: CPU
       and RAM with the eww glyphs and 75%/90% warning and error colours,
       then download and upload rates (`pkgs/steelbore-cosmic-monitor`)
+- [✓] Verified live on COSMIC: the system-monitor applet shows CPU, RAM
+      and network on the panel (2026-12-18)
 - [✓] Dwindle tiling on Margo (`default_layout = dwindle`, thumb buttons
       switch tags) and LeftWM (`layouts` back, Dwindle first); popups keep
       focus there already (Margo moves focus on pointer motion only,
@@ -949,16 +953,18 @@ already lists every flag (#368).
       last) instead of Karousel, keys pinned to the shared scheme and every
       karousel-* key cleared, `steelbore-plasma-unmax` back to the
       maximize bounce alone, thumb buttons to workspaces
-- [ ] Verify live on Plasma after a login: Krohnkite tiles by Spiral, its
+- [✓] Verified live on Plasma after a login: Krohnkite tiles by Spiral, its
       keys reach their actions (no stale Karousel grab), the drop-down
       terminal stays untiled, a popup keeps focus under KWin's
-      focus-follows-mouse
+      focus-follows-mouse (2026-12-18)
 - [✓] Dwindle tiling on GNOME: Pop Shell (COSMIC's ancestor) instead of
       PaperWM, keys on the shared scheme, GNOME's own 3-finger workspace
       swipe back once PaperWM's is gone, thumb buttons to workspaces
-- [ ] Verify live on GNOME after a login: Pop Shell tiles new windows,
-      its keys reach their actions, the drop-down terminal floats, a
-      popup keeps focus
+- [✓] Verified live on GNOME and Margo: new windows tile by dwindle; on
+      GNOME the drop-down terminal floats, and the 3-finger swipe and the
+      thumb buttons switch workspaces (2026-12-18)
+- [ ] Verify live on GNOME: Pop Shell's keys reach their actions, a popup
+      keeps focus
 - [✓] Record the scrolling setup before the switch
       (`docs/tiling-scrolling.md`, tag `tiling/scrolling-2026-12-18`)
 - [✓] GSConnect in Chrome, Brave and Edge: as a system extension GSConnect
