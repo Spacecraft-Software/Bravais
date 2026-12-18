@@ -281,6 +281,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   buttons now switch workspaces, as on COSMIC and LeftWM. GNOME and
   Plasma follow in their own changes; Niri keeps scrolling.
 
+- **Plasma tiles like COSMIC.** Krohnkite's Spiral layout replaces
+  Karousel's scrolling columns: the first window fills the screen and
+  each new one splits the newest. Meta+T returns to it, Meta+Shift+T is
+  master-stack, Meta+M monocle and Meta+Ctrl+Space cycles the layouts.
+  The thumb buttons switch desktops, and a window that opens maximized
+  joins the tiling again. Karousel stays installed, switched off.
+
 - **COSMIC's panel matches the other bars.** minimon shows CPU and RAM
   as an icon and a percentage, then the network's download and upload
   rates, left to right, in place of rings and a chart. The Launcher, App

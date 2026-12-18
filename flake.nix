@@ -829,6 +829,7 @@
             rendered = machine.environment.etc."escapepod/mouse-workspace-nav.toml".source;
             renderedX11 = machine.environment.etc."escapepod/mouse-workspace-nav-x11.toml".source;
             renderedCosmic = machine.environment.etc."escapepod/mouse-workspace-nav-cosmic.toml".source;
+            renderedPlasma = machine.environment.etc."escapepod/mouse-workspace-nav-plasma.toml".source;
             theme = machine.home-manager.users.${primaryUser}.xdg.configFile."leftwm/themes/current".source;
             shortcuts = machine.home-manager.users.${primaryUser}.home.activation.plasmaSharedShortcuts.data;
           in
@@ -849,27 +850,28 @@
             ${
               escapepod.packages.${system}.default
             }/bin/escapepod config check --config ${rendered} --json > /dev/null
-            for c in ${renderedX11} ${renderedCosmic}; do
+            for c in ${renderedX11} ${renderedCosmic} ${renderedPlasma}; do
               ${
                 escapepod.packages.${system}.default
               }/bin/escapepod config check --config "$c" --json > /dev/null
             done
             # Swipes only where the desktop has none of its own: none in the
-            # base (GNOME, Plasma Wayland) configuration, three-finger
+            # base (GNOME) or Plasma configuration, three-finger
             # left/right only for COSMIC, which swipes on four itself.
             if grep -q gesture ${rendered}; then echo 'base config must carry no gesture' >&2; exit 1; fi
+            if grep -q gesture ${renderedPlasma}; then echo 'Plasma config must carry no gesture' >&2; exit 1; fi
             grep -q gesture ${renderedX11}
             if grep -q 'fingers = 4' ${renderedCosmic}; then echo 'COSMIC config must carry no 4-finger gesture' >&2; exit 1; fi
             if grep -qE 'direction = "(up|down)"' ${renderedCosmic}; then echo 'COSMIC config must carry no vertical gesture' >&2; exit 1; fi
             grep -q 'fingers = 3' ${renderedCosmic}
             # Thumb buttons: columns (Super+arrow) where the session scrolls
-            # (GNOME, Plasma), workspaces (Super+Ctrl+arrow) on COSMIC and LeftWM.
+            # (GNOME), workspaces (Super+Ctrl+arrow) on COSMIC, Plasma and LeftWM.
             # Read the button records themselves: the gestures carry
             # Super+Ctrl too, so a whole-file grep would pass on them.
-            ${checkPkgs.python3}/bin/python3 - ${rendered} ${renderedX11} ${renderedCosmic} <<'PY'
+            ${checkPkgs.python3}/bin/python3 - ${rendered} ${renderedX11} ${renderedCosmic} ${renderedPlasma} <<'PY'
             import sys, tomllib
             want = {"BTN_SIDE": "KEY_RIGHT", "BTN_EXTRA": "KEY_LEFT"}
-            for path, mods in zip(sys.argv[1:], (["KEY_LEFTMETA"], ["KEY_LEFTMETA", "KEY_LEFTCTRL"], ["KEY_LEFTMETA", "KEY_LEFTCTRL"])):
+            for path, mods in zip(sys.argv[1:], (["KEY_LEFTMETA"], ["KEY_LEFTMETA", "KEY_LEFTCTRL"], ["KEY_LEFTMETA", "KEY_LEFTCTRL"], ["KEY_LEFTMETA", "KEY_LEFTCTRL"])):
                 with open(path, "rb") as f:
                     buttons = [b for d in tomllib.load(f)["device"] for b in d.get("button", [])]
                 assert buttons, f"{path}: no thumb-button records"

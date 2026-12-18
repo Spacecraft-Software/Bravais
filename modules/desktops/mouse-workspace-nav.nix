@@ -16,11 +16,11 @@ let
   toml = pkgs.formats.toml { };
   # The two thumb buttons send a shortcut each. Back (BTN_SIDE) goes RIGHT and
   # forward (BTN_EXTRA) goes LEFT in every session.
-  #   - Scrolling sessions (GNOME under PaperWM, Plasma under Karousel) move
-  #     one COLUMN, as Niri and Margo do natively: Super+←/→ is the shared
-  #     focus key (docs/keybindings.md).
-  #   - COSMIC and LeftWM have no column strip, so the buttons switch
-  #     WORKSPACES there: Super+Ctrl+←/→.
+  #   - Scrolling sessions (GNOME under PaperWM) move one COLUMN, as Niri
+  #     does natively: Super+←/→ is the shared focus key
+  #     (docs/keybindings.md).
+  #   - COSMIC, Plasma (Krohnkite, dwindle) and LeftWM have no column strip,
+  #     so the buttons switch WORKSPACES there: Super+Ctrl+←/→.
   thumbButtons = modifiers: [
     {
       button = "BTN_SIDE";
@@ -105,6 +105,9 @@ let
     };
   mouseConfig = mkConfig "escapepod-mouse-workspace-nav.toml" columnButtons [ ];
   x11Config = mkConfig "escapepod-mouse-workspace-nav-x11.toml" workspaceButtons x11Swipes;
+  # Plasma: workspace buttons, no swipes (KWin swipes on three and four
+  # fingers itself).
+  plasmaConfig = mkConfig "escapepod-mouse-workspace-nav-plasma.toml" workspaceButtons [ ];
   cosmicConfig = mkConfig "escapepod-mouse-workspace-nav-cosmic.toml" workspaceButtons (
     workspaceSwipes 3
   );
@@ -153,6 +156,7 @@ let
   sessionCommand = pkgs.writeShellScript "escapepod-mouse-workspace-nav" ''
     case "''${XDG_CURRENT_DESKTOP:-}" in
       *COSMIC*) config=${cosmicConfig} ;;
+      *KDE*) config=${plasmaConfig} ;;
       *) config=${mouseConfig} ;;
     esac
     exec ${lib.getExe package} daemon run --backend evdev --config "$config" --yes --json
@@ -236,6 +240,7 @@ in
     environment.etc."escapepod/mouse-workspace-nav.toml".source = mouseConfig;
     environment.etc."escapepod/mouse-workspace-nav-x11.toml".source = x11Config;
     environment.etc."escapepod/mouse-workspace-nav-cosmic.toml".source = cosmicConfig;
+    environment.etc."escapepod/mouse-workspace-nav-plasma.toml".source = plasmaConfig;
 
     # Never graphical-session.target: that would consume Niri's native buttons.
     systemd.user.services.escapepod-mouse-workspace-nav = {
@@ -264,6 +269,7 @@ in
           mouseConfig
           x11Config
           cosmicConfig
+          plasmaConfig
         ];
         ExecStart = sessionCommand;
         ExecStartPost = xKeyboardReady;
