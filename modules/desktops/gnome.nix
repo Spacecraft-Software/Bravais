@@ -44,15 +44,30 @@ in
     # Plasma's daemon normally autostarts in every desktop. Keep its upstream
     # entry for the other sessions, but let GSConnect own phone connections in
     # GNOME; the two implementations must not run there together.
-    environment.etc = lib.mkIf config.steelbore.desktops.plasma.enable {
-      "xdg/autostart/org.kde.kdeconnect.daemon.desktop".source =
-        pkgs.runCommand "kdeconnect-autostart.desktop" { nativeBuildInputs = [ pkgs.desktop-file-utils ]; }
-          ''
-            cp ${pkgs.kdePackages.kdeconnect-kde}/etc/xdg/autostart/org.kde.kdeconnect.daemon.desktop "$out"
-            chmod u+w "$out"
-            desktop-file-edit --add-not-show-in=GNOME "$out"
-          '';
-    };
+    environment.etc = lib.mkMerge [
+      # The GSConnect browser extension's host, where Chrome
+      # (/etc/opt/chrome) and Brave (both paths are in its binary) read
+      # system-wide manifests. GSConnect deletes the per-profile copies in
+      # those two browsers at every start (lib/gsconnect-host.nix).
+      (
+        let
+          host = import ../../lib/gsconnect-host.nix pkgs;
+        in
+        {
+          "opt/chrome/native-messaging-hosts/${host.name}.json".text = host.manifest;
+          "chromium/native-messaging-hosts/${host.name}.json".text = host.manifest;
+        }
+      )
+      (lib.mkIf config.steelbore.desktops.plasma.enable {
+        "xdg/autostart/org.kde.kdeconnect.daemon.desktop".source =
+          pkgs.runCommand "kdeconnect-autostart.desktop" { nativeBuildInputs = [ pkgs.desktop-file-utils ]; }
+            ''
+              cp ${pkgs.kdePackages.kdeconnect-kde}/etc/xdg/autostart/org.kde.kdeconnect.daemon.desktop "$out"
+              chmod u+w "$out"
+              desktop-file-edit --add-not-show-in=GNOME "$out"
+            '';
+      })
+    ];
 
     # GNOME packages
     environment.systemPackages = with pkgs; [

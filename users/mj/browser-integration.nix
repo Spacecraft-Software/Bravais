@@ -57,20 +57,17 @@
 let
   # ── GSConnect ──────────────────────────────────────────────────────────────
   # GSConnect writes its browser manifest only when installed as a USER
-  # extension (utils/setup.js, `Config.IS_USER`); Bravais installs it system-
-  # wide (modules/desktops/gnome.nix), so Chrome, Brave and Edge never found
-  # the host and the GSConnect browser extension could not reach the phone.
-  # The manifest below is its own `.google.in` template, filled in. Only
-  # with GNOME, where GSConnect runs.
+  # extension; Bravais installs it system-wide (modules/desktops/gnome.nix),
+  # so the manifest is shipped here, only with GNOME, where GSConnect runs.
+  # Per profile only for Edge and BrowserOS: GSConnect deletes the Chrome
+  # and Brave copies at every start, so those two read it from /etc
+  # (lib/gsconnect-host.nix).
   gsconnectEnabled = osConfig.steelbore.desktops.gnome.enable or false;
-  gsconnectHostName = "org.gnome.shell.extensions.gsconnect";
-  gsconnectManifest = builtins.toJSON {
-    name = gsconnectHostName;
-    description = "Native messaging host for GSConnect WebExtension";
-    path = "${pkgs.gnomeExtensions.gsconnect}/share/gnome-shell/extensions/${pkgs.gnomeExtensions.gsconnect.extensionUuid}/service/nativeMessagingHost.js";
-    type = "stdio";
-    allowed_origins = [ "chrome-extension://jfnifeihccihocjbfcfhicmmgpjicaec/" ];
-  };
+  gsconnectHost = import ../../lib/gsconnect-host.nix pkgs;
+  gsconnectProfiles = [
+    "microsoft-edge"
+    "browser-claw"
+  ];
 
   # ── KDE Plasma Browser Integration ─────────────────────────────────────────
   plasmaHostName = "org.kde.plasma.browser_integration";
@@ -454,8 +451,8 @@ in
             name: lib.nameValuePair "${dir}/${name}.json" { text = gnomeManifest name gnomeHostBin; }
           ) gnomeHostNames
         )
-        // lib.optionalAttrs gsconnectEnabled {
-          "${dir}/${gsconnectHostName}.json".text = gsconnectManifest;
+        // lib.optionalAttrs (gsconnectEnabled && lib.elem profile gsconnectProfiles) {
+          "${dir}/${gsconnectHost.name}.json".text = gsconnectHost.manifest;
         };
     in
     lib.mkMerge (

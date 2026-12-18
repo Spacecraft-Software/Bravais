@@ -963,14 +963,22 @@ already lists every flag (#368).
 - [✓] Verified live on GNOME and Margo: new windows tile by dwindle; on
       GNOME the drop-down terminal floats, and the 3-finger swipe and the
       thumb buttons switch workspaces (2026-12-18)
-- [ ] Verify live on GNOME: Pop Shell's keys reach their actions, a popup
-      keeps focus
+- [✓] Verified live on GNOME: Pop Shell's focus, move, rotate, adjust,
+      float and maximize keys reach their actions, Super+Up no longer
+      maximizes, a Bitwarden passkey popup tiles and keeps focus, the
+      drop-down terminal floats (2026-12-18)
 - [✓] Record the scrolling setup before the switch
       (`docs/tiling-scrolling.md`, tag `tiling/scrolling-2026-12-18`)
 - [✓] GSConnect in Chrome, Brave and Edge: as a system extension GSConnect
       never writes its `org.gnome.shell.extensions.gsconnect.json`
       native-messaging manifest; ship it from
       `users/mj/browser-integration.nix`
+- [✓] GSConnect in Chrome and Brave, again: GSConnect, as a system
+      extension, deletes its manifest from the Chrome and Brave profile
+      folders at every start (Edge's survived); those two now read it from
+      `/etc/opt/chrome` and `/etc/chromium` (`lib/gsconnect-host.nix`)
+- [ ] Verify live on GNOME after a rebuild: the GSConnect extension in
+      Chrome and Brave shows the phone, with no red badge
 - [✓] Disk space: Pathfinder `target/` and `fuzz/target/`, the
       pre-Flatpak browser profiles, stale appimage-run extractions and
       unreferenced store paths removed (6.6 → 23 GB free); system
