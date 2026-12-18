@@ -11,6 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **COSMIC has a top-left hot corner.** Pushing the pointer into the
+  top-left corner of any screen opens the workspace overview, and doing it
+  again closes it, as in the other sessions. A small Steelbore daemon
+  provides it (COSMIC has none), so the panel needs no Workspaces button.
+
 - **`preflight`'s TUI has a help panel: press `?` or `F1`.** It lists the
   TUI's keys, the flags and environment of the current run, every flag
   with what it does (read from the same definitions as `--help`, so it
@@ -260,10 +265,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The seven files that still failed it are formatted.
 
 ### Changed
-
-- **COSMIC's Workspaces button is back, right after the Steelbore OS
-  banner,** in place of the top-left hot corner the other sessions have and
-  COSMIC lacks.
 
 - **COSMIC's panel matches the other bars.** minimon shows CPU and RAM
   as an icon and a percentage, then the network's download and upload

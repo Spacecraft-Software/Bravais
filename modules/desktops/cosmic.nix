@@ -17,6 +17,8 @@ let
   toRgb = steelborePalette.convert.srgbaFloat;
   # The identity banner applet (pkgs/steelbore-cosmic-banner).
   banner = (import ../../pkgs { inherit pkgs; }).steelbore-cosmic-banner;
+  # The top-left hot corner (pkgs/steelbore-cosmic-hotcorner).
+  hotCorner = (import ../../pkgs { inherit pkgs; }).steelbore-cosmic-hotcorner;
   # Builds the theme applications read from the Builder written below
   # (pkgs/steelbore-cosmic-theme).
   themeBuilder = (import ../../pkgs { inherit pkgs; }).steelbore-cosmic-theme;
@@ -50,12 +52,11 @@ let
   # (InputSources) to just after the tray (StatusArea), in that order. The
   # clipboard applet is added there when the panel lacks it and has a tray:
   # GNOME's Clipboard Indicator and Plasma's Klipper sit beside the tray too.
-  # It also drops the Launcher and App Library buttons from the top panel,
-  # as no other bar carries them: the banner already opens the App Library
-  # and the launcher keeps its key (docs/keybindings.md). The Workspaces
-  # button goes right after the banner (first, without one), standing in
-  # for the top-left hot corner the other sessions have and COSMIC lacks.
-  # The workspace list (CosmicAppletWorkspaces) stays.
+  # It also drops the Launcher, App Library and Workspaces buttons from the
+  # top panel, as no other bar carries them: the banner already opens the
+  # App Library, the launcher keeps its key (docs/keybindings.md), and the
+  # top-left hot corner (steelbore-cosmic-hotcorner, below) opens the
+  # overview. The workspace list (CosmicAppletWorkspaces) stays.
   # On the dock ("dock") it drops minimon and Connected, since the panel
   # already shows them, and the clipboard applet only when the panel has it
   # (`panelClip`), so a dock's only copy is never lost. Every other applet keeps its place,
@@ -68,8 +69,7 @@ let
             clip = "\"io.github.cosmic_utils.cosmic-ext-applet-clipboard-manager\""
             btn["\"com.system76.CosmicPanelLauncherButton\""] = 1
             btn["\"com.system76.CosmicPanelAppButton\""] = 1
-            wsb = "\"com.system76.CosmicPanelWorkspacesButton\""
-            ban = "\"${banner.appletId}\"" }
+            btn["\"com.system76.CosmicPanelWorkspacesButton\""] = 1 }
     { raw[NR] = $0 }
     NR == 1 { ok = ($0 == "Some(([") ; side = "L"; next }
     /^    "[^"]+",$/ { id = $0; sub(/^    /, "", id); sub(/,$/, "", id)
@@ -90,14 +90,10 @@ let
       print "Some((["
       # Without a tray the clipboard applet stays where it is, or absent.
       moveClip = ((mode == "panel" && hasTray) || (mode == "dock" && panelClip == 1))
-      hasBan = 0
-      for (i = 1; i <= nl; i++) if (L[i] == ban) hasBan = 1
-      if (mode == "panel" && !hasBan) print "    " wsb ","
       for (i = 1; i <= nl; i++) {
         if (L[i] == mon || L[i] == con || (L[i] == clip && moveClip)) continue
-        if (mode == "panel" && ((L[i] in btn) || L[i] == wsb)) continue
+        if (mode == "panel" && (L[i] in btn)) continue
         print "    " L[i] ","
-        if (mode == "panel" && L[i] == ban) print "    " wsb ","
       }
       n = 0
       if (mode == "panel" && hasMon) out[++n] = mon
@@ -105,7 +101,7 @@ let
       for (i = 1; i <= nr; i++) {
         if (R[i] == mon || R[i] == con || (R[i] == clip && moveClip)) continue
         if (R[i] == kbd && moveKbd) continue
-        if (mode == "panel" && ((R[i] in btn) || R[i] == wsb)) continue
+        if (mode == "panel" && (R[i] in btn)) continue
         out[++n] = R[i]
         if (mode == "panel" && R[i] == tray) {
           out[++n] = clip
@@ -363,6 +359,24 @@ in
       serviceConfig = {
         Restart = "on-failure";
         RestartSec = 5;
+      };
+    };
+
+    # COSMIC has no hot corner; the other sessions open their overview from
+    # the top-left one. This daemon puts a transparent pixel there on every
+    # output and runs cosmic-workspaces, which toggles the overview, when
+    # the pointer enters it (pkgs/steelbore-cosmic-hotcorner). Super+W and
+    # the overview itself are COSMIC's own.
+    systemd.user.services.steelbore-cosmic-hotcorner = {
+      description = "Top-left hot corner that toggles COSMIC's workspace overview";
+      partOf = [ "cosmic-session.target" ];
+      after = [ "cosmic-session.target" ];
+      wantedBy = [ "cosmic-session.target" ];
+      serviceConfig = {
+        # The full path: the user manager's PATH is not the login shell's.
+        ExecStart = "${lib.getExe hotCorner} -- ${lib.getExe' pkgs.cosmic-workspaces-epoch "cosmic-workspaces"}";
+        Restart = "on-failure";
+        RestartSec = 2;
       };
     };
 

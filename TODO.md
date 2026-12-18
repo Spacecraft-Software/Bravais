@@ -925,9 +925,9 @@ already lists every flag (#368).
       Library and Workspaces buttons leave the COSMIC panel
 - [✓] COSMIC: put the Workspaces button back right after the banner, until
       the hot corner works
-- [ ] COSMIC hot corner: a small Rust layer-shell program with a 1-pixel
+- [✓] COSMIC hot corner: a small Rust layer-shell program with a 1-pixel
       top-left target that opens the workspace overview; then take the
-      Workspaces button out again
+      Workspaces button out again (`pkgs/steelbore-cosmic-hotcorner`)
 - [ ] Fingerprint at the COSMIC lock screen: cosmic-greeter arms
       pam_fprintd before suspend, the reader resets on resume ("device was
       disconnected"), and the one attempt falls to the password. Try a

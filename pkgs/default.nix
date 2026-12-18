@@ -52,6 +52,7 @@ in
   steelbore-audio-led = pkgs.callPackage ./steelbore-audio-led/package.nix { };
   steelbore-beacon = pkgs.callPackage ./steelbore-beacon/package.nix { };
   steelbore-cosmic-banner = pkgs.callPackage ./steelbore-cosmic-banner/package.nix { };
+  steelbore-cosmic-hotcorner = pkgs.callPackage ./steelbore-cosmic-hotcorner/package.nix { };
   steelbore-cosmic-theme = pkgs.callPackage ./steelbore-cosmic-theme/package.nix { };
   steelbore-gnome-banner = pkgs.callPackage ./steelbore-gnome-banner/package.nix { };
   steelbore-gnome-overview = pkgs.callPackage ./steelbore-gnome-overview/package.nix { };
