@@ -1,7 +1,7 @@
 # AGENTS.md — Bravais (Steelbore OS)
 
-Authoritative agent context (Standard §5.7). Every agent reads this file;
-`CLAUDE.md` imports it and adds only Claude-Code-only notes.
+The only agent context file (Standard §5.7). Every agent, Claude Code
+included, reads this file; there is no `CLAUDE.md`.
 
 ## What this is
 
@@ -266,8 +266,8 @@ When making changes, keep these in sync:
 Use `[✓]` (not `[x]`) for completed items in TODO.md.
 
 This file is the single agent-facing source of truth (Standard §5.7). There is no
-second copy to keep in sync — `CLAUDE.md` imports this file rather than restating
-it. Both are tracked; `PRD.md` and `TODO.md` are tracked as well.
+second copy to keep in sync and no `CLAUDE.md`. It is tracked; `PRD.md` and
+`TODO.md` are tracked as well.
 
 ## License and contribution policy
 

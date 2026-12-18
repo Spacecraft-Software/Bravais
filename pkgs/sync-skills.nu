@@ -38,7 +38,7 @@
 # the CLI / theme / brand / Standard conventions.
 const SKILLS = [
     "microsoft-rust-guidelines"        # every Rust crate under pkgs/*/ and bravais-mcp (upstream GPL-3.0-or-later OR MIT)
-    "spacecraft-agentic-cli"           # AGENTS.md and the harness overlays (CLAUDE.md, copilot-instructions.md)
+    "spacecraft-agentic-cli"           # AGENTS.md (the one context file) and harness settings
     "spacecraft-brand-guidelines"      # house brand: palette role tokens + §12 typography
     "spacecraft-cli-preference"        # rg over grep, eza over ls, …
     "spacecraft-cli-shell"             # Nushell vs POSIX syntax
