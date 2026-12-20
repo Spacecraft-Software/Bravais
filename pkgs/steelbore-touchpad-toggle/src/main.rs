@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// steelbore-touchpad — turn the laptop touchpad off and on, the same way in
+// steelbore-touchpad-toggle — turn the laptop touchpad off and on, the same way in
 // every desktop session.
 //
-//   steelbore-touchpad toggle        flip it (what the key runs)
-//   steelbore-touchpad on | off      set it
-//   steelbore-touchpad status --json state and devices, for a bar or an agent
+//   steelbore-touchpad-toggle toggle        flip it (what the key runs)
+//   steelbore-touchpad-toggle on | off      set it
+//   steelbore-touchpad-toggle status --json state and devices, for a bar or an agent
 //
 // The one mechanism is the kernel's input `inhibited` attribute
 // (sysfs.rs): below evdev, so GNOME, Plasma, COSMIC, Niri, LeftWM and Margo
@@ -53,7 +53,7 @@ const NOTIFY_SEND: &str = match option_env!("STEELBORE_NOTIFY_SEND") {
 
 #[derive(Parser, Debug)]
 #[command(
-    name = "steelbore-touchpad",
+    name = "steelbore-touchpad-toggle",
     version,
     // §15.2: --version carries the maintainer and the project URL.
     long_version = concat!(
@@ -65,12 +65,12 @@ const NOTIFY_SEND: &str = match option_env!("STEELBORE_NOTIFY_SEND") {
     about = ABOUT,
     after_help = concat!(
         "EXAMPLES:\n",
-        "  steelbore-touchpad toggle                 Flip it and say so in a notification\n",
-        "  steelbore-touchpad off --no-notify        Switch it off quietly\n",
-        "  steelbore-touchpad on --dry-run --json    Show what would change, change nothing\n",
-        "  steelbore-touchpad status --json          {\"state\":\"on\",\"devices\":[...]}\n",
-        "  steelbore-touchpad status --fields state  Just the word: on, off or mixed\n",
-        "  steelbore-touchpad schema                 JSON Schema of this command surface\n",
+        "  steelbore-touchpad-toggle toggle                 Flip it and say so in a notification\n",
+        "  steelbore-touchpad-toggle off --no-notify        Switch it off quietly\n",
+        "  steelbore-touchpad-toggle on --dry-run --json    Show what would change, change nothing\n",
+        "  steelbore-touchpad-toggle status --json          {\"state\":\"on\",\"devices\":[...]}\n",
+        "  steelbore-touchpad-toggle status --fields state  Just the word: on, off or mixed\n",
+        "  steelbore-touchpad-toggle schema                 JSON Schema of this command surface\n",
         "\n",
         "Maintained by Mohamed Hammad <Mohamed.Hammad@SpacecraftSoftware.org>\n",
         env!("STEELBORE_OS_URL")
@@ -168,9 +168,9 @@ fn main() -> std::process::ExitCode {
     let out = Out::resolve(format, color, cli.verbose, cli.quiet);
 
     let code = match &cli.command {
-        Cmd::Toggle(s) => cmd_switch(out, &cli.fields, s, Mode::Toggle, "steelbore-touchpad toggle"),
-        Cmd::On(s) => cmd_switch(out, &cli.fields, s, Mode::On, "steelbore-touchpad on"),
-        Cmd::Off(s) => cmd_switch(out, &cli.fields, s, Mode::Off, "steelbore-touchpad off"),
+        Cmd::Toggle(s) => cmd_switch(out, &cli.fields, s, Mode::Toggle, "steelbore-touchpad-toggle toggle"),
+        Cmd::On(s) => cmd_switch(out, &cli.fields, s, Mode::On, "steelbore-touchpad-toggle on"),
+        Cmd::Off(s) => cmd_switch(out, &cli.fields, s, Mode::Off, "steelbore-touchpad-toggle off"),
         Cmd::Status { device } => cmd_status(out, &cli.fields, device.as_deref()),
         Cmd::Schema => cmd_schema(out),
         Cmd::Describe => cmd_describe(out),
@@ -224,7 +224,7 @@ fn usage_error(e: &clap::Error) -> std::process::ExitCode {
         "USAGE",
         Exit::Usage,
         first.trim_start_matches("error: "),
-        "steelbore-touchpad schema --json   # lists every command, flag and bound",
+        "steelbore-touchpad-toggle schema --json   # lists every command, flag and bound",
         &args.join(" "),
     ));
     std::process::ExitCode::from(2)
@@ -293,7 +293,7 @@ fn pick(out: Out, device: Option<&str>, command: &str) -> Result<Vec<Touchpad>, 
         (
             format!("no touchpad named {name:?}"),
             format!(
-                "steelbore-touchpad status --json --fields devices   # names: {}",
+                "steelbore-touchpad-toggle status --json --fields devices   # names: {}",
                 all.iter().map(|p| p.name.as_str()).collect::<Vec<_>>().join(", ")
             ),
         )
@@ -376,13 +376,13 @@ fn write_failure(out: Out, pad: &Touchpad, e: &std::io::Error, command: &str) ->
         "FAILURE",
         Exit::Failure,
         format!("writing {}: {e}", pad.flag().display()),
-        "steelbore-touchpad status --json",
+        "steelbore-touchpad-toggle status --json",
         command,
     ))
 }
 
 fn cmd_status(out: Out, fields: &[String], device: Option<&str>) -> i32 {
-    const CMD: &str = "steelbore-touchpad status";
+    const CMD: &str = "steelbore-touchpad-toggle status";
     let pads = match pick(out, device, CMD) {
         Ok(p) => p,
         Err(code) => return code,
@@ -452,8 +452,8 @@ fn notify(out: Out, state: &str) {
             "--expire-time=1500",
             // dunst replaces a notification with the same tag, so a quick
             // double press shows one popup, not two.
-            "--hint=string:x-dunst-stack-tag:steelbore-touchpad",
-            "--hint=string:synchronous:steelbore-touchpad",
+            "--hint=string:x-dunst-stack-tag:steelbore-touchpad-toggle",
+            "--hint=string:synchronous:steelbore-touchpad-toggle",
             "--icon",
             icon,
             summary,
@@ -494,23 +494,23 @@ fn cmd_schema(out: Out) -> i32 {
     });
     let schema = json!({
         "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "title": "steelbore-touchpad",
+        "title": "steelbore-touchpad-toggle",
         "description": ABOUT,
         "commands": {
-            "steelbore-touchpad toggle": {
+            "steelbore-touchpad-toggle toggle": {
                 "description": "Off if any touchpad is on, otherwise on",
                 "flags": switch_flags,
                 "record": record
             },
-            "steelbore-touchpad on": { "description": "Switch the touchpad on", "flags": switch_flags, "record": record },
-            "steelbore-touchpad off": { "description": "Switch the touchpad off", "flags": switch_flags, "record": record },
-            "steelbore-touchpad status": {
+            "steelbore-touchpad-toggle on": { "description": "Switch the touchpad on", "flags": switch_flags, "record": record },
+            "steelbore-touchpad-toggle off": { "description": "Switch the touchpad off", "flags": switch_flags, "record": record },
+            "steelbore-touchpad-toggle status": {
                 "description": "Whether the touchpad is on; read-only",
                 "flags": { "--device": { "type": "string" } },
                 "record": record
             },
-            "steelbore-touchpad schema": { "description": "This document" },
-            "steelbore-touchpad describe": { "description": "Capability manifest" }
+            "steelbore-touchpad-toggle schema": { "description": "This document" },
+            "steelbore-touchpad-toggle describe": { "description": "Capability manifest" }
         },
         "global_flags": ["--json", "--format human|json|jsonl", "--fields", "--color", "--no-color", "--verbose", "--quiet"],
         "environment": { "STEELBORE_TOUCHPAD_SYSFS": "directory to scan instead of /sys/class/input (tests)" },
@@ -523,7 +523,7 @@ fn cmd_schema(out: Out) -> i32 {
         }
     });
     out.emit(
-        "steelbore-touchpad schema",
+        "steelbore-touchpad-toggle schema",
         &schema,
         &format!("{schema:#}\n"),
     );
@@ -543,7 +543,7 @@ fn cmd_describe(out: Out) -> i32 {
         "privileges": "none as root; the udev rule in steelbore.touchpad gives the input group write access to the inhibited attribute",
     });
     out.emit(
-        "steelbore-touchpad describe",
+        "steelbore-touchpad-toggle describe",
         &manifest,
         &format!("{manifest:#}\n"),
     );
@@ -571,7 +571,7 @@ mod tests {
 
     #[test]
     fn an_unknown_subcommand_is_a_usage_error() {
-        assert!(Cli::try_parse_from(["steelbore-touchpad", "frobnicate"]).is_err());
+        assert!(Cli::try_parse_from(["steelbore-touchpad-toggle", "frobnicate"]).is_err());
     }
 
     #[test]

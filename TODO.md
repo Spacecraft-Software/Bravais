@@ -165,7 +165,7 @@ This document tracks the implementation status of the Bravais NixOS distribution
 - [✓] Prevent restart on emergency exit 6; keep LeftWM's daemon PID across theme reloads
 - [✓] Activate the declarative Escape Pod unit and retire the local trial override after a successful system build (override moved aside 2026-11-12 to `~/.config/systemd/user/escapepod-migration.bak-2026-11-12/`)
 - [✓] Plasma X11: retry the daemon when X skipped its virtual keyboard at login (`ExecStartPost` readiness check; constraint #56)
-- [✓] Touchpad off / on key: `steelbore-touchpad` (kernel `inhibited` flag, udev rule for the `input` group), Super+Ctrl+T in GNOME, Plasma, COSMIC, Niri, LeftWM and Margo (constraint #63)
+- [✓] Touchpad off / on key: `steelbore-touchpad-toggle` (kernel `inhibited` flag, udev rule for the `input` group), Super+Ctrl+T in GNOME, Plasma, COSMIC, Niri, LeftWM and Margo (constraint #63)
 - [ ] Verify on hardware: Super+Ctrl+T switches the ThinkPad touchpad off and on in each of the six sessions and the TrackPoint keeps working
 - [✓] Touchpad swipes through the same unit (`touchpadNames`), one configuration per session: all swipes on LeftWM, 3-finger left/right on COSMIC, none on GNOME or Plasma Wayland (constraint #57); LeftWM Mod+W opens skippy-xd paging
 - [✓] Thumb buttons move one column (Super+Right/Left) on GNOME and Plasma and in Margo (`focusdir`), as on Niri; COSMIC and LeftWM keep workspaces; the flake check guards the split (2026-12-14)

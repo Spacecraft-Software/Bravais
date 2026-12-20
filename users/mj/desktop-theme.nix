@@ -234,7 +234,7 @@ in
                   Ctrl,
               ],
               key: "t",
-          ): Spawn("steelbore-touchpad toggle"),
+          ): Spawn("steelbore-touchpad-toggle toggle"),
           (
               modifiers: [
                   Super,

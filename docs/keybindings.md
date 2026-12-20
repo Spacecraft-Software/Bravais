@@ -49,7 +49,7 @@ WezTerm).
 | Lock | Super+L | LeftWM keeps Ctrl+Alt+L too; COSMIC keeps Super+Escape |
 | Exit session | Super+Shift+E | WMs. GNOME, Plasma and COSMIC open their logout screen (GNOME and Plasma keep Ctrl+Alt+Del, COSMIC Super+Shift+Escape) |
 | Caffeine | Super+Shift+C | |
-| Touchpad off / on | Super+Ctrl+T | Every session runs `steelbore-touchpad toggle`, which writes the kernel's input `inhibited` flag, so the touchpad stops below every desktop (Wayland and X11) and the TrackPoint keeps working. GNOME Settings and KDE's touchpad page keep showing it as enabled. A notification says "Touchpad off" or "Touchpad on". Resets to on at boot. `steelbore-touchpad status --json` reports it |
+| Touchpad off / on | Super+Ctrl+T | Every session runs `steelbore-touchpad-toggle toggle`, which writes the kernel's input `inhibited` flag, so the touchpad stops below every desktop (Wayland and X11) and the TrackPoint keeps working. GNOME Settings and KDE's touchpad page keep showing it as enabled. A notification says "Touchpad off" or "Touchpad on". Resets to on at boot. `steelbore-touchpad-toggle status --json` reports it |
 | Keyring unlock (rescue) | Super+Shift+U | Every session |
 | Cheat-sheet | Super+Shift+/ | WMs. GNOME, Plasma and COSMIC open their keyboard-shortcut settings instead |
 | Screenshot | Print = region or the screenshot UI · Super+Print = focused window · Shift+Print = whole screen | Margo has no window capture yet (no `mscreenshot` in the package) |

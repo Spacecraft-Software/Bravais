@@ -450,7 +450,7 @@ dark colour scheme and watch the emblem on the panel.
 
 ### 63. The touchpad key switches the kernel's `inhibited` flag, not a desktop setting
 
-`steelbore-touchpad` (Super+Ctrl+T) writes `/sys/class/input/inputN/inhibited`
+`steelbore-touchpad-toggle` (Super+Ctrl+T) writes `/sys/class/input/inputN/inhibited`
 (Linux 5.6+), which makes the input core drop every event from the device.
 That is the only switch every Bravais session shares: GNOME's
 `send-events` key, KDE's touchpad KCM, COSMIC's setting and libinput's

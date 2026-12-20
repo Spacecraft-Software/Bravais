@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **Super+Ctrl+T turns the touchpad off and on in every session.** A small
-  Steelbore tool, `steelbore-touchpad` (`toggle`, `on`, `off`, `status
+  Steelbore tool, `steelbore-touchpad-toggle` (`toggle`, `on`, `off`, `status
   --json`), switches the kernel's own input flag, so GNOME, Plasma, COSMIC,
   Niri, LeftWM and Margo all stop getting touchpad events at once, on
   Wayland and X11, and the TrackPoint keeps working. A notification says

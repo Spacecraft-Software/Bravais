@@ -92,11 +92,11 @@ let
   # Super+Shift+B → Settings' Bluetooth page, where the WMs open
   # overskride. Unbound in stock GNOME.
   bluetoothPath = customPath "steelbore-bluetooth";
-  # Super+Ctrl+T → touchpad off / on (steelbore-touchpad: the kernel's
+  # Super+Ctrl+T → touchpad off / on (steelbore-touchpad-toggle: the kernel's
   # `inhibited` flag, so it works below GNOME's own touchpad setting and
   # Settings keeps showing the touchpad as on). Unbound in stock GNOME; Pop
   # Shell has no Super+Ctrl+T.
-  touchpadPath = customPath "steelbore-touchpad";
+  touchpadPath = customPath "steelbore-touchpad-toggle";
 
   dconf = lib.getExe pkgs.dconf;
 
@@ -337,7 +337,7 @@ in
 
     ${lib.removePrefix "/" (lib.removeSuffix "/" touchpadPath)} = {
       name = "Toggle the Touchpad";
-      command = "steelbore-touchpad toggle";
+      command = "steelbore-touchpad-toggle toggle";
       binding = "<Super><Control>t";
     };
 

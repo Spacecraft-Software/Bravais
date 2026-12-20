@@ -467,7 +467,7 @@
                   // Caffeine — keep awake: clears the X idle timers (mirrors Niri).
                   (command: Execute, value: "steelbore-caffeine", modifier: ["modkey", "Shift"], key: "c"),
                   // Touchpad off / on — the kernel's input `inhibited` flag, as in every session.
-                  (command: Execute, value: "steelbore-touchpad toggle", modifier: ["modkey", "Control"], key: "t"),
+                  (command: Execute, value: "steelbore-touchpad-toggle toggle", modifier: ["modkey", "Control"], key: "t"),
                   // Keyring unlock — a RESCUE path, not a routine one: greetd
                   // authenticates by password, so pam_gnome_keyring auto-unlocks
                   // at login. Use this when something locked the keyring

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Steelbore Bravais — steelbore-touchpad (touchpad on/off for every session) package
+# Steelbore Bravais — steelbore-touchpad-toggle (touchpad on/off for every session) package
 {
   lib,
   rustPlatform,
@@ -12,7 +12,7 @@ let
   identity = import ../../lib/identity.nix;
 in
 rustPlatform.buildRustPackage {
-  pname = "steelbore-touchpad";
+  pname = "steelbore-touchpad-toggle";
   version = "0.1.0";
 
   src = lib.cleanSource ./.;
@@ -32,7 +32,7 @@ rustPlatform.buildRustPackage {
   meta = {
     description = "Turn the laptop touchpad off and on in every desktop session, through the kernel's input inhibited flag";
     license = lib.licenses.gpl3Plus;
-    mainProgram = "steelbore-touchpad";
+    mainProgram = "steelbore-touchpad-toggle";
     platforms = lib.platforms.linux;
   };
 }

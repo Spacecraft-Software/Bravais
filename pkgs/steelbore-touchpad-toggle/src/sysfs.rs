@@ -114,7 +114,7 @@ pub mod tests {
     impl Scratch {
         pub fn new(tag: &str) -> Self {
             let dir = std::env::temp_dir().join(format!(
-                "steelbore-touchpad-{tag}-{}",
+                "steelbore-touchpad-toggle-{tag}-{}",
                 std::process::id()
             ));
             let _ = fs::remove_dir_all(&dir);
@@ -179,6 +179,6 @@ pub mod tests {
 
     #[test]
     fn a_missing_root_is_an_empty_list() {
-        assert!(scan(Path::new("/nonexistent/steelbore-touchpad")).is_empty());
+        assert!(scan(Path::new("/nonexistent/steelbore-touchpad-toggle")).is_empty());
     }
 }

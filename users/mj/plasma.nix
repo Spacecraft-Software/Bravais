@@ -166,14 +166,14 @@ let
 
   # Touchpad off / on: Meta+Ctrl+T, as Mod+Ctrl+T under Niri, LeftWM and
   # Margo. Shipped like Caffeine above: a default a rebind in System Settings
-  # keeps. steelbore-touchpad switches the kernel's input `inhibited` flag, so
+  # keeps. steelbore-touchpad-toggle switches the kernel's input `inhibited` flag, so
   # System Settings' touchpad page keeps showing the pad as enabled. Unbound
   # in stock Plasma, and Krohnkite has no Meta+Ctrl+T.
   touchpadShortcut = ''
     [Desktop Entry]
     Type=Application
     Name=Toggle the Touchpad
-    Exec=steelbore-touchpad toggle
+    Exec=steelbore-touchpad-toggle toggle
     Icon=input-touchpad
     NoDisplay=true
     X-KDE-Shortcuts=Meta+Ctrl+T
@@ -492,7 +492,7 @@ in
       "applications/steelbore-caffeine.desktop".text = caffeineShortcut;
       "applications/steelbore-terminal.desktop".text = terminalShortcut;
       "applications/steelbore-keyring.desktop".text = keyringShortcut;
-      "applications/steelbore-touchpad.desktop".text = touchpadShortcut;
+      "applications/steelbore-touchpad-toggle.desktop".text = touchpadShortcut;
       "applications/steelbore-shortcuts.desktop".text = shortcutsPageShortcut;
       "applications/steelbore-wiremix.desktop".text = wiremixShortcut;
       "applications/steelbore-bluetui.desktop".text = bluetuiShortcut;

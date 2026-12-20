@@ -263,7 +263,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "steelbore-touchpad"
+name = "steelbore-touchpad-toggle"
 version = "0.1.0"
 dependencies = [
  "clap",

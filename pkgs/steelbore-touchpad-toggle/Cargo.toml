@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 [package]
-name = "steelbore-touchpad"
+name = "steelbore-touchpad-toggle"
 version = "0.1.0"
 edition = "2021"
 description = "Turn the laptop touchpad off and on for every desktop session, through the kernel's input `inhibited` flag."

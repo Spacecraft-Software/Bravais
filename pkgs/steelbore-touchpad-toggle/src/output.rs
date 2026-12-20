@@ -69,7 +69,7 @@ fn detect_tool_agent() -> Option<String> {
     None
 }
 
-/// Canonical exit codes (CLI Standard §4). `steelbore-touchpad schema`
+/// Canonical exit codes (CLI Standard §4). `steelbore-touchpad-toggle schema`
 /// publishes this table.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(i32)]
