@@ -1,9 +1,11 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Steelbore Bravais — OpenCode Desktop (official OpenCode app, repackaged .deb)
 #
-# OpenCode is packaged for Linux as a .deb. This repackages the official
-# amd64 .deb: extracts the files, applies autoPatchelfHook to fix the ELF
-# interpreter/rpaths, and wraps the launcher.
+# Since 2.6 the app is a native (wgpu/Wayland/X11) program, no longer Electron:
+# the .deb holds /usr/bin/opencode (the GUI), /usr/share/opencode/opencode-cli
+# (the Bun-compiled CLI server it spawns) and an /opt/OpenCode/ai.opencode
+# symlink. It dlopen()s its GUI libraries, so autoPatchelfHook only sees libc;
+# the rest go in runtimeDependencies (constraint #56).
 {
   lib,
   stdenv,
@@ -11,129 +13,63 @@
   dpkg,
   autoPatchelfHook,
   makeWrapper,
-  wrapGAppsHook3,
-  # Chromium/Electron runtime libraries
   alsa-lib,
-  at-spi2-atk,
-  at-spi2-core,
-  atk,
-  cairo,
-  cups,
-  dbus,
-  expat,
+  dav1d,
   fontconfig,
-  freetype,
-  gdk-pixbuf,
-  glib,
-  gtk3,
-  libcap_ng,
-  libdrm,
+  icu,
   libGL,
-  libgbm,
-  libnotify,
-  libseccomp,
+  libheif,
   libpulseaudio,
-  libsecret,
-  libuuid,
   libxkbcommon,
-  mesa,
-  nspr,
-  nss,
-  pango,
-  systemd,
   vulkan-loader,
   wayland,
   libx11,
   libxcb,
-  libxcomposite,
-  libxdamage,
-  libxext,
-  libxfixes,
-  libxkbfile,
-  libxrandr,
-  libxrender,
-  libxscrnsaver,
-  libxshmfence,
-  libxtst,
-  # Extra Electron flags baked into the launcher. Empty for a bare
-  # `nix build .#opencode-desktop`; modules/packages/ai.nix overrides it with
-  # `steelbore.keyring.chromiumFlag` (see the claude-desktop package).
+  # Extra launcher flags. Empty by default. Not the Electron keyring flag: this
+  # app is not Chromium, so modules/packages/ai.nix no longer passes one.
   extraFlags ? [ ],
 }:
 
 stdenv.mkDerivation (finalAttrs: {
   pname = "opencode-desktop";
-  version = "2.5.1";
+  version = "2.6.6";
 
   src = fetchurl {
     url = "https://github.com/anomalyco/opencode/releases/download/v${finalAttrs.version}/opencode-desktop-linux-amd64.deb";
-    hash = "sha256-nAt7uNolxiin3sQXedJCsPwzCmV3I44p04LrY2Mk0/I=";
+    hash = "sha256-vjmWdwPIZq51uf58swvpZzFrO7qTpQZTb19X8T4/yYo=";
   };
 
   nativeBuildInputs = [
     dpkg
     autoPatchelfHook
     makeWrapper
-    wrapGAppsHook3
   ];
 
-  buildInputs = [
+  # Only the libc family is DT_NEEDED; autoPatchelfHook finds it in stdenv.
+  buildInputs = [ (lib.getLib stdenv.cc.cc) ];
+
+  # dlopen()ed at runtime (found with `strings`): windowing, GPU, fonts, audio,
+  # image decoding and ICU. Listed here so the binary's RUNPATH carries them.
+  runtimeDependencies = [
     alsa-lib
-    at-spi2-atk
-    at-spi2-core
-    atk
-    cairo
-    cups
-    dbus
-    expat
+    dav1d
     fontconfig
-    freetype
-    gdk-pixbuf
-    glib
-    gtk3
-    libcap_ng
-    libdrm
+    icu
     libGL
-    libgbm
-    libnotify
+    libheif
     libpulseaudio
-    libsecret
-    libuuid
     libxkbcommon
-    mesa
-    nspr
-    nss
-    pango
-    (lib.getLib stdenv.cc.cc) # libstdc++ / libgcc_s
-    systemd # libudev
+    vulkan-loader
     wayland
     libx11
     libxcb
-    libxcomposite
-    libxdamage
-    libxext
-    libxfixes
-    libxkbfile
-    libxrandr
-    libxrender
-    libxscrnsaver
-    libxshmfence
-    libxtst
-  ];
-
-  # Electron dlopen()s these at runtime (not in DT_NEEDED), so add them to rpath.
-  runtimeDependencies = [
-    libGL
-    libpulseaudio
-    (lib.getLib systemd)
   ];
 
   dontConfigure = true;
   dontBuild = true;
 
-  # The Bun-compiled server carries its application payload beyond the ELF
-  # sections. Stripping removes its trailer, leaving bare Bun: `serve` fails with
-  # "Script not found" even though autoPatchelf succeeds (constraint #54).
+  # The Bun-compiled opencode-cli carries its application payload beyond the
+  # ELF sections. Stripping removes its trailer (constraint #54).
   dontStrip = true;
 
   doInstallCheck = true;
@@ -144,14 +80,12 @@ stdenv.mkDerivation (finalAttrs: {
     export XDG_STATE_HOME="$opencodeCheckRoot/state"
     export XDG_CACHE_HOME="$opencodeCheckRoot/cache"
     export XDG_CONFIG_HOME="$opencodeCheckRoot/config"
-    test "$("$out/lib/OpenCode/resources/opencode-cli" --version)" = "opencode v${finalAttrs.version}"
-    "$out/lib/OpenCode/resources/opencode-cli" serve --help > /dev/null
+    cli="$out/libexec/opencode-desktop/share/opencode/opencode-cli"
+    test "$("$cli" --version)" = "${finalAttrs.version}" \
+      || test "$("$cli" --version)" = "opencode v${finalAttrs.version}"
+    "$cli" serve --help > /dev/null
     runHook postInstallCheck
   '';
-
-  # We wrap the launcher manually in postFixup; let wrapGAppsHook3 only collect
-  # gappsWrapperArgs (GTK schemas / GDK_PIXBUF / XDG_DATA_DIRS).
-  dontWrapGApps = true;
 
   sourceRoot = ".";
   unpackPhase = ''
@@ -160,63 +94,53 @@ stdenv.mkDerivation (finalAttrs: {
     runHook postUnpack
   '';
 
+  # The GUI finds the CLI next to itself (`../share/opencode/opencode-cli`), so
+  # both live under libexec in the .deb's own layout and only a wrapper is on PATH.
   installPhase = ''
     runHook preInstall
 
-    mkdir -p $out/lib $out/bin $out/share
-    cp -r opt/OpenCode $out/lib/
+    root=$out/libexec/opencode-desktop
+    install -Dm755 usr/bin/opencode $root/bin/opencode
+    install -Dm755 usr/share/opencode/opencode-cli $root/share/opencode/opencode-cli
+    install -Dm644 usr/share/opencode/opencode-cli.version \
+      $root/share/opencode/opencode-cli.version
+
+    mkdir -p $out/share
     cp -r usr/share/icons $out/share/
     install -Dm644 usr/share/applications/opencode-desktop.desktop \
       $out/share/applications/opencode-desktop.desktop
     install -Dm644 usr/share/applications/ai.opencode.desktop.desktop \
       $out/share/applications/ai.opencode.desktop.desktop
 
-    # Delete unused musl binaries to prevent autoPatchelfHook from failing
-    rm -rf $out/lib/OpenCode/resources/app.asar.unpacked/node_modules/@parcel/watcher-linux-x64-musl
-    rm -f $out/lib/OpenCode/resources/app.asar.unpacked/node_modules/@msgpackr-extract/msgpackr-extract-linux-x64/*.musl.node
-
     runHook postInstall
   '';
 
   postFixup = ''
-    # autoPatchelfHook has already fixed the interpreter + rpaths of the bundled
-    # Electron binaries at this point. Wrap the launcher.
-    # Chromium dlopen()s "libEGL.so.1" from the *bundled* ANGLE libEGL.so, not
-    # from the main binary. DT_RUNPATH isn't transitive, so the libglvnd entry
-    # runtimeDependencies added to the launcher's rpath is invisible to that
-    # dlopen -- hence "Could not dlopen native EGL". LD_LIBRARY_PATH is searched
-    # regardless of which object issues the dlopen, and is inherited by the
-    # re-exec'd GPU process. Expose only GLVND/Vulkan *dispatch* libs here; the
-    # vendor driver itself must keep coming from /run/opengl-driver.
-    # The launcher's name is read from the .deb's own Exec= line rather than
-    # restated here: a release renamed it from ai.opencode.desktop to
-    # ai.opencode (constraint #16).
-    launcher=$(sed -n 's|^Exec=/opt/OpenCode/\([^ ]*\).*|\1|p' \
+    # Fail loudly if a release renames the launcher again (constraint #16).
+    exec_path=$(sed -n 's|^Exec=\([^ ]*\).*|\1|p' \
       $out/share/applications/opencode-desktop.desktop | head -n 1)
-    if [ -z "$launcher" ] || [ ! -x "$out/lib/OpenCode/$launcher" ]; then
-      echo "opencode-desktop: no executable launcher named by Exec= (got '$launcher')" >&2
+    if [ "$exec_path" != /usr/bin/opencode ]; then
+      echo "opencode-desktop: unexpected Exec= in the .desktop file (got '$exec_path')" >&2
       exit 1
     fi
 
-    makeWrapper "$out/lib/OpenCode/$launcher" $out/bin/opencode-desktop \
-      "''${gappsWrapperArgs[@]}" \
+    # GLVND/Vulkan dispatch libs on LD_LIBRARY_PATH; the vendor driver itself
+    # keeps coming from /run/opengl-driver. OPENCODE_DISABLE_AUTOUPDATE: the
+    # app would otherwise try to replace a binary in /nix/store.
+    makeWrapper $out/libexec/opencode-desktop/bin/opencode $out/bin/opencode-desktop \
+      --set OPENCODE_DISABLE_AUTOUPDATE 1 \
       --prefix LD_LIBRARY_PATH : "${
         lib.makeLibraryPath [
           libGL
-          libgbm
           vulkan-loader
         ]
       }" \
-      --add-flags "--disable-setuid-sandbox" \
-      --add-flags "--ozone-platform-hint=auto" \
-      --add-flags "--enable-features=WaylandWindowDecorations" \
       ${lib.concatMapStringsSep " " (f: "--add-flags ${lib.escapeShellArg f}") extraFlags}
 
-    # Fix Exec path in desktop files
-    substituteInPlace $out/share/applications/opencode-desktop.desktop \
-      --replace-fail "/opt/OpenCode/$launcher" "$out/bin/opencode-desktop"
-    substituteInPlace $out/share/applications/ai.opencode.desktop.desktop \
-      --replace-fail "/opt/OpenCode/$launcher" "$out/bin/opencode-desktop"
+    for f in opencode-desktop ai.opencode.desktop; do
+      substituteInPlace $out/share/applications/$f.desktop \
+        --replace-fail "Exec=/usr/bin/opencode" "Exec=$out/bin/opencode-desktop"
+    done
   '';
 
   meta = {

@@ -467,3 +467,7 @@ change, so a rebuild reaches an already-present touchpad only after
 The flag lives in the kernel, so it resets to on at boot. Keep it that way:
 a touchpad that stays off across a reboot is a lock-out on a laptop with no
 other pointer.
+
+### 64. OpenCode Desktop 2.6 is a native app, not Electron: no `resources/`, no keyring flag, dlopen()ed libraries
+
+From 2.6 the `.deb` holds `/usr/bin/opencode` (a wgpu GUI), `/usr/share/opencode/opencode-cli` and an `/opt/OpenCode/ai.opencode` symlink. The old package looked for `/opt/OpenCode/<launcher>` in the `.desktop` Exec= line, found `/usr/bin/opencode` instead and failed at 2026-12-20's `preflight` (`no executable launcher named by Exec= (got '')`), which reverted the bump. `pkgs/opencode-desktop/package.nix` now installs the GUI and CLI under `libexec/opencode-desktop/{bin,share/opencode}` (the GUI finds the CLI beside itself) with a wrapper on PATH. Only libc is DT_NEEDED, so the windowing, GPU, font, audio, image and ICU libraries are `runtimeDependencies`. The wrapper sets `OPENCODE_DISABLE_AUTOUPDATE=1`, and `modules/packages/ai.nix` no longer passes `--password-store=gnome-libsecret`, which only Chromium understands. The install check still runs `opencode-cli --version` and `serve --help` (constraint #54: keep `dontStrip`). Built and checked in the Nix sandbox only; the GUI itself is not yet confirmed on the machine.
