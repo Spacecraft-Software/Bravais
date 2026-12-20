@@ -750,8 +750,16 @@ in
     # outside them), and /nix is in Vacuum's own deny list — the store is
     # reclaimed via nix-collect-garbage in `rebuild`, never by Vacuum.
     # Overridden per-run by positional paths, `--root`, or $VACUUM_ROOTS.
+    #
+    # `exclude` lists paths Vacuum never offers or removes, whatever cleaner
+    # finds them (Vacuum#20; an older Vacuum ignores the key). Construct's
+    # android-skills/ is Google's catalogue vendored verbatim, and one skill
+    # keeps upstream pages under references/android/build/, which Vacuum's
+    # build-artifacts cleaner took for build output (Vacuum#19 also requires a
+    # build file beside build/ now). Losing them breaks the skill's links.
     "vacuum/config.toml".text = ''
       roots = ["~", "/spacecraft-software"]
+      exclude = ["/spacecraft-software/construct/android-skills"]
     '';
 
     # tealdeer (tldr) — auto-update once a week on first invocation.

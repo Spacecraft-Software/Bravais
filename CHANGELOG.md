@@ -690,6 +690,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Vacuum no longer offers to delete Construct's Android skill pages.**
+  Its build-output cleaner took the `references/android/build/` folder in
+  Google's vendored Android skills for build output, and removing it
+  broke that skill's links. Vacuum now skips Construct's `android-skills`
+  folder entirely, from its next update on.
+
 - **GSConnect's browser extension reaches the phone from Chrome and Brave
   again.** GSConnect, installed for the whole system, deletes its own
   connector from the Chrome and Brave profile folders each time it
