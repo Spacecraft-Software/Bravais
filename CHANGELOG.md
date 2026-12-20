@@ -691,6 +691,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The rebuild no longer stops on Construct's own test suite.** The
+  Construct input moved to c2cc478, whose `overflow_canary` test fails in
+  the Nix sandbox and took the whole system build down with it. The
+  `construct` CLI in the user profile is now built without running its
+  tests until Construct's release build passes them again.
+
 - **Vacuum no longer offers to delete Construct's Android skill pages.**
   Its build-output cleaner took the `references/android/build/` folder in
   Google's vendored Android skills for build output, and removing it

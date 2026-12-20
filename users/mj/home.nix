@@ -204,7 +204,15 @@
     ++ [
       # `construct` skills CLI from the Construct flake input (constraint #7:
       # flake-input package consumed by attr-path, threaded via extraSpecialArgs).
-      construct.packages.${pkgs.stdenv.hostPlatform.system}.construct
+      #
+      # doCheck = false: Construct c2cc478 (2026-12-20) fails its own
+      # `overflow_canary` test inside the Nix sandbox ("test did not panic"),
+      # which aborted the whole system build. The canary guards the release
+      # profile of Construct itself, so the real fix belongs upstream; drop
+      # this override once Construct's release build passes its tests again.
+      (construct.packages.${pkgs.stdenv.hostPlatform.system}.construct.overrideAttrs (_: {
+        doCheck = false;
+      }))
 
       # `mcpctl` — generates each MCP host's config from mcp-servers/mcp.toml
       # and deploys it. User-scoped rather than system-wide because it writes
