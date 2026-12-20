@@ -18,7 +18,7 @@ they disagreed with each other. "Super", "Meta" and "Mod" are the same key.
 
 COSMIC is installed too but keeps its own defaults, which already share most of
 these keys; `users/mj/desktop-theme.nix` adds the few it lacks (Super+D,
-Super+Space, Super+Shift+C, Super+Shift+D, Super+Ctrl+T (touchpad), Super+L (lock), Super+F (fullscreen), Super+Shift+F (maximize), F9, Super+Shift+E
+Super+Space, Super+Shift+C, Super+Shift+D, Super+Ctrl+T (touchpad), Super+L (lock), Super+F (fullscreen), Super+Shift+F (maximize), F9, F11 (Keyboard settings), F12 / Shift+F12 (browser), Super+Shift+E
 (log out), Super+Shift+U (keyring), Super+Shift+/ (Keyboard settings), Super+Ctrl+A / Super+Ctrl+B (wiremix, bluetui), Super+Shift+A / Super+Shift+B (Sound and Bluetooth settings), and Super+Return for
 WezTerm).
 
@@ -51,6 +51,8 @@ WezTerm).
 | Caffeine | Super+Shift+C | |
 | Touchpad off / on | Super+Ctrl+T | Every session runs `steelbore-touchpad-toggle toggle`, which writes the kernel's input `inhibited` flag, so the touchpad stops below every desktop (Wayland and X11) and the TrackPoint keeps working. GNOME Settings and KDE's touchpad page keep showing it as enabled. A notification says "Touchpad off" or "Touchpad on". Resets to on at boot. `steelbore-touchpad-toggle status --json` reports it |
 | Keyring unlock (rescue) | Super+Shift+U | Every session |
+| Keyboard settings | F11 (the keyboard key, `XF86KbdLightOnOff`) | GNOME: Settings › Keyboard. Plasma: System Settings › Keyboard (`kcm_keyboard`). COSMIC: Settings › Keyboard. Niri, Margo and LeftWM have no settings app, so the key does nothing there, by choice. GNOME's and Plasma's stock keyboard-backlight toggle gives the key up; the backlight is Fn+Space, handled by the firmware |
+| Browser | F12 (the star key, `XF86Favorites`) · Shift+F12 = choose | Every session runs `steelbore-browser open`, which starts the saved browser, or the system default when none is saved. Shift+F12 runs `steelbore-browser pick`: a rofi list of every installed browser (any desktop entry with the `WebBrowser` category or an `https` handler, Flatpak ones included, so BrowserOS neo and Opera appear), "System default" first; the choice is saved to `~/.config/steelbore/browser` at once, with no rebuild, and opens. `steelbore-browser set <name>` and `list --json` do the same from a shell. Plain F12 (with Fn) stays the application's: developer tools, Yakuake on Plasma |
 | Cheat-sheet | Super+Shift+/ | WMs. GNOME, Plasma and COSMIC open their keyboard-shortcut settings instead |
 | Screenshot | Print = region or the screenshot UI · Super+Print = focused window · Shift+Print = whole screen | Margo has no window capture yet (no `mscreenshot` in the package) |
 
@@ -73,8 +75,10 @@ so each session supplies one:
 
 Pressed while the drop-down has focus, the key hides it; otherwise the key
 brings it to the current workspace and focuses it. Clicking another window
-leaves it down. F12 is left alone, so applications keep it (a browser's
-developer tools, for one); on Plasma it stays Yakuake's stock key.
+leaves it down. Plain F12 is left alone, so applications keep it (a
+browser's developer tools, for one); on Plasma it stays Yakuake's stock
+key. The star key, which F12 sends without Fn on the ThinkPad
+(`XF86Favorites`), is the browser key (see the table above).
 
 ## Bars
 
@@ -128,8 +132,8 @@ session — all swipes on LeftWM, three-finger left/right only
 on COSMIC, none on GNOME or Plasma Wayland — so no swipe acts twice
 (constraint #57).
 
-Hardware keys (volume, mute, mic mute, brightness, media, keyboard backlight,
-Bluetooth, airplane) work in all five: `swayosd` under Niri and Margo,
+Hardware keys (volume, mute, mic mute, brightness, media, Bluetooth,
+airplane) work in all five: `swayosd` under Niri and Margo,
 `steelbore-osd` under LeftWM, the desktops' own OSDs in GNOME and Plasma.
 The F9 gear key (`XF86Tools`) opens the desktop's settings app: GNOME and
 Plasma bind it by default, and COSMIC gets it from the custom-shortcut RON in

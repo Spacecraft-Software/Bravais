@@ -97,6 +97,14 @@ let
   # Settings keeps showing the touchpad as on). Unbound in stock GNOME; Pop
   # Shell has no Super+Ctrl+T.
   touchpadPath = customPath "steelbore-touchpad-toggle";
+  # F11, the ThinkPad's keyboard key (XF86KbdLightOnOff) → Settings' Keyboard
+  # page, as in every session. gsd's own toggle for that key is cleared below
+  # (the backlight is Fn+Space, in the firmware). F12, the star key
+  # (XF86Favorites) → the saved browser; Shift+F12 picks it in rofi
+  # (steelbore-browser). GNOME binds nothing to XF86Favorites.
+  keyboardPagePath = customPath "steelbore-keyboard-settings";
+  browserPath = customPath "steelbore-browser";
+  browserPickPath = customPath "steelbore-browser-pick";
 
   dconf = lib.getExe pkgs.dconf;
 
@@ -297,6 +305,11 @@ in
         "<Control><Alt>Delete"
         "<Super><Shift>e"
       ];
+      # XF86KbdLightOnOff (F11) is the keyboard settings key (keyboardPagePath),
+      # so gsd's stock keyboard-backlight toggle gives it up; the "-static"
+      # copy is the hidden default gsd also grabs.
+      keyboard-brightness-toggle = keys [ ];
+      keyboard-brightness-toggle-static = keys [ ];
     };
 
     ${lib.removePrefix "/" (lib.removeSuffix "/" terminalPath)} = {
@@ -339,6 +352,24 @@ in
       name = "Toggle the Touchpad";
       command = "steelbore-touchpad-toggle toggle";
       binding = "<Super><Control>t";
+    };
+
+    ${lib.removePrefix "/" (lib.removeSuffix "/" keyboardPagePath)} = {
+      name = "Keyboard Settings";
+      command = "gnome-control-center keyboard";
+      binding = "XF86KbdLightOnOff";
+    };
+
+    ${lib.removePrefix "/" (lib.removeSuffix "/" browserPath)} = {
+      name = "Open the Browser";
+      command = "steelbore-browser open";
+      binding = "XF86Favorites";
+    };
+
+    ${lib.removePrefix "/" (lib.removeSuffix "/" browserPickPath)} = {
+      name = "Choose the Browser";
+      command = "steelbore-browser pick";
+      binding = "<Shift>XF86Favorites";
     };
 
     ${lib.removePrefix "/" (lib.removeSuffix "/" bluetoothPath)} = {
@@ -896,6 +927,9 @@ in
     ${appendToList "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings" touchpadPath}
     ${appendToList "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings" soundPath}
     ${appendToList "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings" bluetoothPath}
+    ${appendToList "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings" keyboardPagePath}
+    ${appendToList "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings" browserPath}
+    ${appendToList "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings" browserPickPath}
     unset stbDbus stbList
   '';
 }

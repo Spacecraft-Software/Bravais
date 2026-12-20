@@ -305,9 +305,11 @@ let
     fi
   '';
 
-  # Keyboard-backlight cycle — the ThinkPad T490s has a single
-  # XF86KbdLightOnOff hotkey (F11 in hotkey mode) rather than separate
-  # +/- keys. Cycles tpacpi::kbd_backlight 0→1→2→0. The brightnessctl udev
+  # Keyboard-backlight cycle. Cycles tpacpi::kbd_backlight 0→1→2→0. No key
+  # runs it now: the T490s's XF86KbdLightOnOff key (F11) opens the keyboard
+  # settings in GNOME, Plasma and COSMIC and does nothing in the WMs, and the
+  # firmware's Fn+Space sets the backlight by itself; kept for scripts and
+  # keyboards that need it. The brightnessctl udev
   # rule (below) makes /sys/class/leds/tpacpi::kbd_backlight/brightness
   # group-writable (input), so this runs rootless.
   kbdLightCycle = pkgs.writeShellScriptBin "steelbore-kbd-light-cycle" ''
@@ -809,6 +811,10 @@ in
     # Cyclorama sets the wallpaper on every desktop (pkgs/cyclorama), so it is on
     # PATH whenever any desktop is; the WMs' login lines call it by store path.
     { environment.systemPackages = [ steelborePkgs.cyclorama ]; }
+    # The browser key (F12, the star key; Shift+F12 picks which browser) is
+    # bound in all six sessions (docs/keybindings.md), so the helper is on
+    # PATH whenever any desktop is. It carries rofi by store path.
+    { environment.systemPackages = [ steelborePkgs.steelbore-browser ]; }
     # Caffeine is the one helper the desktop environments share with the bare
     # WMs: Plasma and COSMIC bind Mod+Shift+C to it too (users/mj/plasma.nix,
     # users/mj/desktop-theme.nix), so it must be on PATH when only they are on.

@@ -453,11 +453,15 @@ in
           XF86AudioNext { spawn "playerctl" "next"; }
           XF86AudioPrev { spawn "playerctl" "previous"; }
           XF86AudioStop { spawn "playerctl" "stop"; }
-          // Keyboard backlight — the ThinkPad T490s F11 hotkey emits
-          // XF86KbdLightOnOff (a single toggle key, not separate +/- keys).
-          // steelbore-kbd-light-cycle wraps the 0→1→2→0 cycle.
+          // F11, the ThinkPad T490s keyboard key (XF86KbdLightOnOff), is left
+          // unbound here on purpose: it opens the keyboard settings only in
+          // the desktops that have a settings app (docs/keybindings.md). The
+          // backlight itself is Fn+Space, in the firmware.
           // XF86KbdBrightnessUp/Down remain for keyboards with separate keys.
-          XF86KbdLightOnOff     allow-when-locked=true { spawn "steelbore-kbd-light-cycle"; }
+          // F12, the star key (XF86Favorites): the saved browser; Shift picks
+          // which one, live (steelbore-browser, pkgs/steelbore-browser).
+          XF86Favorites hotkey-overlay-title="Open the Browser" { spawn "steelbore-browser" "open"; }
+          Shift+XF86Favorites hotkey-overlay-title="Choose the Browser" { spawn "steelbore-browser" "pick"; }
           XF86KbdBrightnessUp   allow-when-locked=true { spawn "brightnessctl" "--device=tpacpi::kbd_backlight" "set" "+1"; }
           XF86KbdBrightnessDown allow-when-locked=true { spawn "brightnessctl" "--device=tpacpi::kbd_backlight" "set" "1-"; }
           // Radios — rfkill toggles with dunst feedback (wrappers in shared.nix)

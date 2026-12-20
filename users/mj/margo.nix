@@ -339,7 +339,12 @@ in
       bind = NONE,XF86AudioNext,spawn,playerctl next
       bind = NONE,XF86AudioPrev,spawn,playerctl previous
       bind = NONE,XF86AudioStop,spawn,playerctl stop
-      bind = NONE,XF86KbdLightOnOff,spawn,steelbore-kbd-light-cycle
+      # F11 (XF86KbdLightOnOff) is left unbound on purpose: it opens the
+      # keyboard settings only in the desktops (docs/keybindings.md); the
+      # backlight is Fn+Space, in the firmware. F12, the star key
+      # (XF86Favorites), opens the saved browser, and Shift+F12 picks it.
+      bind = NONE,XF86Favorites,spawn,steelbore-browser open
+      bind = shift,XF86Favorites,spawn,steelbore-browser pick
       bind = NONE,XF86Bluetooth,spawn,steelbore-bt-toggle
       bind = NONE,XF86RFKill,spawn,steelbore-airplane-toggle
 

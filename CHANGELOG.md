@@ -11,6 +11,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **F12 opens your browser, and Shift+F12 lets you pick which one.** The
+  ThinkPad's star key (F12 without Fn) starts the saved browser in every
+  session. Shift+F12 shows a list of every installed browser, Flatpaks
+  included, so BrowserOS neo and Opera are there, with "System default"
+  first; the choice is saved at once and opens, with no rebuild. A small
+  Steelbore tool, `steelbore-browser` (`open`, `pick`, `set`, `list`,
+  `status`, all with `--json`), does the work. Plain F12 (with Fn) still
+  reaches the application, such as a browser's developer tools.
+- **F11 opens the keyboard settings in every session.** The ThinkPad's
+  keyboard key now opens GNOME Settings, KDE System Settings or COSMIC
+  Settings on the Keyboard page. Under Niri, Margo and LeftWM it does
+  nothing. It no longer cycles the keyboard backlight, which Fn+Space
+  already does.
+
 - **Super+Ctrl+T turns the touchpad off and on in every session.** A small
   Steelbore tool, `steelbore-touchpad-toggle` (`toggle`, `on`, `off`, `status
   --json`), switches the kernel's own input flag, so GNOME, Plasma, COSMIC,
