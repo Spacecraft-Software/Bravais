@@ -58,6 +58,7 @@ in
   steelbore-gnome-banner = pkgs.callPackage ./steelbore-gnome-banner/package.nix { };
   steelbore-gnome-overview = pkgs.callPackage ./steelbore-gnome-overview/package.nix { };
   steelbore-reticle = pkgs.callPackage ./steelbore-reticle/package.nix { };
+  steelbore-touchpad-toggle = pkgs.callPackage ./steelbore-touchpad-toggle/package.nix { };
   steelbore-niri-unmax = pkgs.callPackage ./steelbore-niri-unmax/package.nix { };
   steelbore-cosmic-unmax = pkgs.callPackage ./steelbore-cosmic-unmax/package.nix { };
   steelbore-idle-saver = pkgs.callPackage ./steelbore-idle-saver/package.nix { };

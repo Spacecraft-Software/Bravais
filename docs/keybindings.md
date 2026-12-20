@@ -18,7 +18,7 @@ they disagreed with each other. "Super", "Meta" and "Mod" are the same key.
 
 COSMIC is installed too but keeps its own defaults, which already share most of
 these keys; `users/mj/desktop-theme.nix` adds the few it lacks (Super+D,
-Super+Space, Super+Shift+C, Super+Shift+D, Super+L (lock), Super+F (fullscreen), Super+Shift+F (maximize), F9, Super+Shift+E
+Super+Space, Super+Shift+C, Super+Shift+D, Super+Ctrl+T (touchpad), Super+L (lock), Super+F (fullscreen), Super+Shift+F (maximize), F9, Super+Shift+E
 (log out), Super+Shift+U (keyring), Super+Shift+/ (Keyboard settings), Super+Ctrl+A / Super+Ctrl+B (wiremix, bluetui), Super+Shift+A / Super+Shift+B (Sound and Bluetooth settings), and Super+Return for
 WezTerm).
 
@@ -49,6 +49,7 @@ WezTerm).
 | Lock | Super+L | LeftWM keeps Ctrl+Alt+L too; COSMIC keeps Super+Escape |
 | Exit session | Super+Shift+E | WMs. GNOME, Plasma and COSMIC open their logout screen (GNOME and Plasma keep Ctrl+Alt+Del, COSMIC Super+Shift+Escape) |
 | Caffeine | Super+Shift+C | |
+| Touchpad off / on | Super+Ctrl+T | Every session runs `steelbore-touchpad-toggle toggle`, which writes the kernel's input `inhibited` flag, so the touchpad stops below every desktop (Wayland and X11) and the TrackPoint keeps working. GNOME Settings and KDE's touchpad page keep showing it as enabled. A notification says "Touchpad off" or "Touchpad on". Resets to on at boot. `steelbore-touchpad-toggle status --json` reports it |
 | Keyring unlock (rescue) | Super+Shift+U | Every session |
 | Cheat-sheet | Super+Shift+/ | WMs. GNOME, Plasma and COSMIC open their keyboard-shortcut settings instead |
 | Screenshot | Print = region or the screenshot UI · Super+Print = focused window · Shift+Print = whole screen | Margo has no window capture yet (no `mscreenshot` in the package) |

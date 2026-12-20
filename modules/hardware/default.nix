@@ -7,5 +7,6 @@
     ./bluetooth.nix
     ./fingerprint.nix
     ./intel.nix
+    ./touchpad.nix
   ];
 }

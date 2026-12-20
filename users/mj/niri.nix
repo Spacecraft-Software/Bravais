@@ -259,6 +259,7 @@ in
           Mod+Shift+E hotkey-overlay-title="Exit niri" { quit; }
           Mod+L hotkey-overlay-title="Lock the Screen: gtklock" { spawn "gtklock"; }
           Mod+Shift+C hotkey-overlay-title="Toggle Caffeine (keep awake)" { spawn "steelbore-caffeine"; }
+          Mod+Ctrl+T hotkey-overlay-title="Toggle the touchpad" { spawn "steelbore-touchpad-toggle" "toggle"; }
           // `Slash` is Niri's KDL name for the `/` key (US layout produces
           // `?` when shifted) — consistent with our use of symbolic names
           // (Minus, Equal, Return) elsewhere in the bind table.

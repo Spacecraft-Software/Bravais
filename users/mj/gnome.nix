@@ -92,6 +92,11 @@ let
   # Super+Shift+B → Settings' Bluetooth page, where the WMs open
   # overskride. Unbound in stock GNOME.
   bluetoothPath = customPath "steelbore-bluetooth";
+  # Super+Ctrl+T → touchpad off / on (steelbore-touchpad-toggle: the kernel's
+  # `inhibited` flag, so it works below GNOME's own touchpad setting and
+  # Settings keeps showing the touchpad as on). Unbound in stock GNOME; Pop
+  # Shell has no Super+Ctrl+T.
+  touchpadPath = customPath "steelbore-touchpad-toggle";
 
   dconf = lib.getExe pkgs.dconf;
 
@@ -328,6 +333,12 @@ in
       name = "Sound Settings";
       command = "gnome-control-center sound";
       binding = "<Super><Shift>a";
+    };
+
+    ${lib.removePrefix "/" (lib.removeSuffix "/" touchpadPath)} = {
+      name = "Toggle the Touchpad";
+      command = "steelbore-touchpad-toggle toggle";
+      binding = "<Super><Control>t";
     };
 
     ${lib.removePrefix "/" (lib.removeSuffix "/" bluetoothPath)} = {
@@ -761,7 +772,7 @@ in
   # clipboard and workspace-bar extensions have to be listed in
   # `enabled-extensions` to load,
   # and the custom shortcuts (terminal, keyring, shortcuts page, wiremix,
-  # bluetui, Sound and Bluetooth settings) in
+  # bluetui, touchpad toggle, Sound and Bluetooth settings) in
   # `custom-keybindings`. Both lists also hold
   # what was added by hand (Extension Manager, Settings › Keyboard), so
   # neither can be a dconf.settings value (which would replace the whole
@@ -882,6 +893,7 @@ in
     ${appendToList "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings" shortcutsPath}
     ${appendToList "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings" wiremixPath}
     ${appendToList "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings" bluetuiPath}
+    ${appendToList "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings" touchpadPath}
     ${appendToList "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings" soundPath}
     ${appendToList "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings" bluetoothPath}
     unset stbDbus stbList
