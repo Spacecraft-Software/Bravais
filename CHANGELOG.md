@@ -275,6 +275,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The skill catalogue and the theme files move to their latest releases.**
+  The agents get the current Construct skills (the coding orchestrator now
+  knows when it runs in a web chat, and the Steelbore Standard and CLI
+  skills are current), the `construct` command gains Standard §11.6 theme
+  selection (`--theme`, `theme.toml`, high-contrast and colour-blind-safe
+  variants), and the palette file and the Theme repository now carry the
+  light palettes and the colour-blind-safe siblings.
+
 - **The desktop theme is Hanzo Steel.** `theme.nix` names
   `steelbore-hanzosteel` in place of BlackPinkPanther, so every session,
   the boot splash and the Gantry login screen draw in it.

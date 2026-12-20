@@ -94,11 +94,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797011611,
-        "narHash": "sha256-CLvP7EtRUAd4+pHLQK3nTitGD+Med/IUaYI12X7r2jM=",
+        "lastModified": 1797764564,
+        "narHash": "sha256-wYbwoQAk0M8XtWh6p71ej3zwJuIkE3s717qAEZeXLF8=",
         "owner": "Spacecraft-Software",
         "repo": "Construct",
-        "rev": "ecc04c45c0390ad19b610f3162f341820f1e1aff",
+        "rev": "c2cc4786732e53f22a4875d3140c0e13f009dabf",
         "type": "github"
       },
       "original": {
@@ -619,11 +619,11 @@
     "theme": {
       "flake": false,
       "locked": {
-        "lastModified": 1796369566,
-        "narHash": "sha256-6gVsraifBTCuiVlHmq6WemI1m9AfmeTQXXWrqK/kUTM=",
+        "lastModified": 1797606211,
+        "narHash": "sha256-kj54Oi4UUt4vTImFPm1Pp6AapNy0maLVjExqBnPCoLY=",
         "owner": "Spacecraft-Software",
         "repo": "Theme",
-        "rev": "2d82568731ac6799d09596bc8b9cc9ac5673301d",
+        "rev": "0913a89408d79c082301af5fba3004970ba070ef",
         "type": "github"
       },
       "original": {
