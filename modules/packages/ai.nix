@@ -88,7 +88,7 @@ in
       # OpenCode Desktop — official OpenCode agent app, repackaged from the
       # .deb. Derivation + version/hash-bump notes live in pkgs/opencode-desktop/.
       # MIT license.
-      ++ [ (withKeyringFlag (import ../../pkgs { inherit pkgs; }).opencode-desktop) ]
+      ++ [ (import ../../pkgs { inherit pkgs; }).opencode-desktop ]
       # Goose Desktop — official Block AI agent app, repackaged from the .deb.
       # Deliberately not upstream's Flatpak (tested 2026-12-09): Flatpak resets
       # the XDG directories after any override, so the app could not share

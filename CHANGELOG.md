@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **OpenCode Desktop 2.6.6 builds again.** Upstream replaced the Electron app with
+  a native one and moved the launcher, so the bump failed and `preflight`
+  reverted it. The package now repackages the new layout (constraint #64) and
+  no longer gets the Electron keyring flag.
+
 ### Added
 
 - **F12 opens your browser, and Shift+F12 lets you pick which one.** The
