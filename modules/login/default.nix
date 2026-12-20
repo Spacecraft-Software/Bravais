@@ -176,13 +176,13 @@ let
   # Every terminal's font (lib/terminal-theme.nix).
   terminalFont = (import ../../lib/terminal-theme.nix steelborePalette).theme.font;
   wallpaper = import ../../lib/wallpaper.nix;
-  # Wall-Y (pkgs/wall-y) shows the login wallpaper; it draws the X root window
+  # Cyclorama (pkgs/cyclorama) shows the login wallpaper; it draws the X root window
   # itself (no feh) and paints the `background` fill if the image is missing.
-  wallY =
+  cyclorama =
     (import ../../pkgs {
       inherit pkgs;
       steelboreToml = steelborePalette.tomlFile;
-    }).wall-y;
+    }).cyclorama;
   saverAlacritty = (pkgs.formats.toml { }).generate "steelbore-lock-saver.toml" {
     font = {
       normal.family = terminalFont;
@@ -297,7 +297,7 @@ let
     #   it gets overwritten and gaps between tiled windows show as grey.
     #
     # The wallpaper is the same loose file Niri shows (lib/wallpaper.nix),
-    # not Nix-managed; Wall-Y draws it on the root window, or the solid
+    # not Nix-managed; Cyclorama draws it on the root window, or the solid
     # background-role fill if it is ever missing, exactly as Niri does.
     #
     # The one-second sleep gives leftwm's IPC socket and root grab
@@ -305,7 +305,7 @@ let
     (
       sleep 1
       ${pkgs.leftwm}/bin/leftwm-command "LoadTheme $HOME/.config/leftwm/themes/current/theme.ron"
-      ${lib.getExe wallY} apply --fill '${steelborePalette.background}' "$HOME"/${lib.escapeShellArg wallpaper.file}
+      ${lib.getExe cyclorama} apply --fill '${steelborePalette.background}' "$HOME"/${lib.escapeShellArg wallpaper.file}
     ) &
     exec ${pkgs.leftwm}/bin/leftwm
   '';

@@ -11,9 +11,9 @@ use anyhow::{Context as _, Result, bail};
 
 /// The image library, relative to $HOME (lib/wallpaper.nix `dir`, injected
 /// by Nix so the two can never disagree).
-pub const LIBRARY: &str = env!("WALL_Y_LIBRARY");
+pub const LIBRARY: &str = env!("CYCLORAMA_LIBRARY");
 /// The default Bravais checkout (`theme` and `app` use the same path).
-pub const CHECKOUT: &str = env!("WALL_Y_CHECKOUT");
+pub const CHECKOUT: &str = env!("CYCLORAMA_CHECKOUT");
 
 /// Image extensions the library lists and `image` can decode (jpeg, png and
 /// webp are the decoders compiled in; see Cargo.toml).
@@ -119,7 +119,7 @@ pub fn check_name(name: &str) -> Result<()> {
         .find(|c| c.is_control() || matches!(c, '/' | '"' | '\\' | '$' | '`'))
     {
         bail!(
-            "the file name '{name}' contains {c:?}, which Wall-Y cannot store safely; rename the file first"
+            "the file name '{name}' contains {c:?}, which Cyclorama cannot store safely; rename the file first"
         );
     }
     Ok(())
@@ -142,7 +142,7 @@ pub fn atomic_write(path: &Path, contents: &str) -> Result<()> {
     // existing file or symlink, so two runs never share a staging file.
     let seq = SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let tmp = dir.join(format!(
-        ".{}.wall-y-{}-{seq}.tmp",
+        ".{}.cyc-{}-{seq}.tmp",
         name.to_string_lossy(),
         std::process::id()
     ));
@@ -192,7 +192,7 @@ mod tests {
     #[test]
     fn atomic_write_keeps_the_mode() {
         use std::os::unix::fs::PermissionsExt as _;
-        let dir = std::env::temp_dir().join(format!("wall-y-mode-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("cyc-mode-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("mkdir");
         let f = dir.join("rc");
         std::fs::write(&f, "old").expect("write");
