@@ -447,3 +447,23 @@ The `-symbolic` suffix plays no part in this; the style id does.
 
 Check it after changing the icon theme: switch Plasma between a light and a
 dark colour scheme and watch the emblem on the panel.
+
+### 63. The touchpad key switches the kernel's `inhibited` flag, not a desktop setting
+
+`steelbore-touchpad` (Super+Ctrl+T) writes `/sys/class/input/inputN/inhibited`
+(Linux 5.6+), which makes the input core drop every event from the device.
+That is the only switch every Bravais session shares: GNOME's
+`send-events` key, KDE's touchpad KCM, COSMIC's setting and libinput's
+`xinput`/`niri` options each cover one session, and some only X11 or only
+Wayland. The cost is that none of those settings shows the touchpad as off.
+
+The attribute is root-owned. A udev rule in `modules/hardware/touchpad.nix`
+hands it to the `input` group on the touchpad's `event*` node
+(`ID_INPUT_TOUCHPAD=1`, set by `60-input-id.rules`) and acts on the parent
+`inputN` directory with `/sys%p/../inhibited`. Without the rule the command
+exits 4 with the `udevadm trigger` hint. The rule is read at device add or
+change, so a rebuild reaches an already-present touchpad only after
+`sudo udevadm trigger --subsystem-match=input --action=change` or a reboot.
+The flag lives in the kernel, so it resets to on at boot. Keep it that way:
+a touchpad that stays off across a reboot is a lock-out on a laptop with no
+other pointer.

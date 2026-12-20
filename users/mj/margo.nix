@@ -346,6 +346,7 @@ in
       # ── System ────────────────────────────────────────────────────────────
       bind = super,l,spawn,gtklock
       bind = super+shift,c,spawn,steelbore-caffeine
+      bind = super+ctrl,t,spawn,steelbore-touchpad toggle
       bind = super+shift,u,spawn,steelbore-keyring-unlock
       bind = super,F10,dpms,toggle
       bind = super+ctrl,r,reload_config

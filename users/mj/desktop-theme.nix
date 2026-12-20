@@ -231,6 +231,13 @@ in
           (
               modifiers: [
                   Super,
+                  Ctrl,
+              ],
+              key: "t",
+          ): Spawn("steelbore-touchpad toggle"),
+          (
+              modifiers: [
+                  Super,
               ],
               key: "l",
           ): System(LockScreen),

@@ -11,6 +11,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Super+Ctrl+T turns the touchpad off and on in every session.** A small
+  Steelbore tool, `steelbore-touchpad` (`toggle`, `on`, `off`, `status
+  --json`), switches the kernel's own input flag, so GNOME, Plasma, COSMIC,
+  Niri, LeftWM and Margo all stop getting touchpad events at once, on
+  Wayland and X11, and the TrackPoint keeps working. A notification says
+  which way it went. It needs no sudo: a udev rule gives the `input`
+  group write access to that one flag. GNOME's and Plasma's own touchpad
+  settings keep showing the touchpad as on, and it is on again after a
+  reboot.
+
 - **COSMIC's panel has a Steelbore system monitor in place of Minimon.**
   CPU and RAM show with the same glyphs as the other bars and turn the
   warning colour at 75 % and the error colour at 90 %, which Minimon could

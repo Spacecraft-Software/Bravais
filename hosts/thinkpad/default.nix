@@ -22,6 +22,7 @@
     bluetooth.enable = true;
     fingerprint.enable = true;
     intel.enable = true;
+    touchpad.enable = true;
   };
 
   # Only the mouse interfaces: the USB receiver also exposes keyboards with

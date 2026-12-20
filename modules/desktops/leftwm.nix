@@ -466,6 +466,8 @@
                   (command: Execute, value: "loginctl lock-session", modifier: ["Control", "Alt"], key: "l"),
                   // Caffeine — keep awake: clears the X idle timers (mirrors Niri).
                   (command: Execute, value: "steelbore-caffeine", modifier: ["modkey", "Shift"], key: "c"),
+                  // Touchpad off / on — the kernel's input `inhibited` flag, as in every session.
+                  (command: Execute, value: "steelbore-touchpad toggle", modifier: ["modkey", "Control"], key: "t"),
                   // Keyring unlock — a RESCUE path, not a routine one: greetd
                   // authenticates by password, so pam_gnome_keyring auto-unlocks
                   // at login. Use this when something locked the keyring
@@ -610,6 +612,7 @@
           Mod+Shift+E           Exit LeftWM
           Mod+L                 Lock screen (xsecurelock; Ctrl+Alt+L too)
           Mod+Shift+C           Toggle Caffeine (keep awake)
+          Mod+Ctrl+T            Touchpad off / on
           Mod+Shift+U           Unlock keyring
 
           <b>Applications</b>
