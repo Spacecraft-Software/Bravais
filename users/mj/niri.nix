@@ -453,12 +453,11 @@ in
           XF86AudioNext { spawn "playerctl" "next"; }
           XF86AudioPrev { spawn "playerctl" "previous"; }
           XF86AudioStop { spawn "playerctl" "stop"; }
-          // F11, the ThinkPad T490s keyboard key, emits XF86KbdLightOnOff; it
-          // opens the keyboard settings, as in every session (the backlight
-          // itself is Fn+Space, in the firmware). Niri has no settings app,
-          // so GNOME Settings' Keyboard page stands in (docs/keybindings.md).
+          // F11, the ThinkPad T490s keyboard key (XF86KbdLightOnOff), is left
+          // unbound here on purpose: it opens the keyboard settings only in
+          // the desktops that have a settings app (docs/keybindings.md). The
+          // backlight itself is Fn+Space, in the firmware.
           // XF86KbdBrightnessUp/Down remain for keyboards with separate keys.
-          XF86KbdLightOnOff hotkey-overlay-title="Keyboard Settings" { spawn "gnome-control-center" "keyboard"; }
           // F12, the star key (XF86Favorites): the saved browser; Shift picks
           // which one, live (steelbore-browser, pkgs/steelbore-browser).
           XF86Favorites hotkey-overlay-title="Open the Browser" { spawn "steelbore-browser" "open"; }

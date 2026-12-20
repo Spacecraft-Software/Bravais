@@ -307,8 +307,9 @@ let
 
   # Keyboard-backlight cycle. Cycles tpacpi::kbd_backlight 0→1→2→0. No key
   # runs it now: the T490s's XF86KbdLightOnOff key (F11) opens the keyboard
-  # settings in every session, and the firmware's Fn+Space sets the
-  # backlight by itself; kept for scripts and keyboards that need it. The brightnessctl udev
+  # settings in GNOME, Plasma and COSMIC and does nothing in the WMs, and the
+  # firmware's Fn+Space sets the backlight by itself; kept for scripts and
+  # keyboards that need it. The brightnessctl udev
   # rule (below) makes /sys/class/leds/tpacpi::kbd_backlight/brightness
   # group-writable (input), so this runs rootless.
   kbdLightCycle = pkgs.writeShellScriptBin "steelbore-kbd-light-cycle" ''

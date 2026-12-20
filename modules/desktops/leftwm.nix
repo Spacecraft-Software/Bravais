@@ -572,9 +572,9 @@
                   (command: Execute, value: "playerctl previous",          modifier: [], key: "XF86AudioPrev"),
                   (command: Execute, value: "steelbore-osd brightness-up",   modifier: [], key: "XF86MonBrightnessUp"),
                   (command: Execute, value: "steelbore-osd brightness-down", modifier: [], key: "XF86MonBrightnessDown"),
-                  // F11 (XF86KbdLightOnOff): keyboard settings; F12, the star
-                  // key (XF86Favorites): the saved browser, Shift+F12 picks it.
-                  (command: Execute, value: "gnome-control-center keyboard", modifier: [], key: "XF86KbdLightOnOff"),
+                  // F11 (XF86KbdLightOnOff) is left unbound on purpose (it opens
+                  // keyboard settings only in the desktops). F12, the star key
+                  // (XF86Favorites): the saved browser, Shift+F12 picks it.
                   (command: Execute, value: "steelbore-browser open",        modifier: [], key: "XF86Favorites"),
                   (command: Execute, value: "steelbore-browser pick",        modifier: ["Shift"], key: "XF86Favorites"),
                   (command: Execute, value: "steelbore-bt-toggle",         modifier: [], key: "XF86Bluetooth"),
@@ -672,7 +672,6 @@
           XF86AudioPrev         Previous track (playerctl)
           XF86MonBrightnessUp   Brightness up (steelbore-osd)
           XF86MonBrightnessDown Brightness down (steelbore-osd)
-          XF86KbdLightOnOff     Keyboard settings (F11)
           XF86Favorites          Open the browser (F12, star key)
           Shift+XF86Favorites    Choose the browser (rofi)
           XF86Bluetooth          Bluetooth toggle (rfkill)

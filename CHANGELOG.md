@@ -21,9 +21,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   reaches the application, such as a browser's developer tools.
 - **F11 opens the keyboard settings in every session.** The ThinkPad's
   keyboard key now opens GNOME Settings, KDE System Settings or COSMIC
-  Settings on the Keyboard page; under Niri, Margo and LeftWM it opens GNOME
-  Settings' Keyboard page. It no longer cycles the keyboard backlight,
-  which Fn+Space already does.
+  Settings on the Keyboard page. Under Niri, Margo and LeftWM it does
+  nothing. It no longer cycles the keyboard backlight, which Fn+Space
+  already does.
 
 - **Super+Ctrl+T turns the touchpad off and on in every session.** A small
   Steelbore tool, `steelbore-touchpad-toggle` (`toggle`, `on`, `off`, `status
