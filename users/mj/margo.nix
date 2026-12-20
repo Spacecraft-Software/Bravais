@@ -339,7 +339,12 @@ in
       bind = NONE,XF86AudioNext,spawn,playerctl next
       bind = NONE,XF86AudioPrev,spawn,playerctl previous
       bind = NONE,XF86AudioStop,spawn,playerctl stop
-      bind = NONE,XF86KbdLightOnOff,spawn,steelbore-kbd-light-cycle
+      # F11 (XF86KbdLightOnOff) opens the keyboard settings; F12, the star
+      # key (XF86Favorites), the saved browser, and Shift+F12 picks it
+      # (docs/keybindings.md). The backlight is Fn+Space, in the firmware.
+      bind = NONE,XF86KbdLightOnOff,spawn,gnome-control-center keyboard
+      bind = NONE,XF86Favorites,spawn,steelbore-browser open
+      bind = shift,XF86Favorites,spawn,steelbore-browser pick
       bind = NONE,XF86Bluetooth,spawn,steelbore-bt-toggle
       bind = NONE,XF86RFKill,spawn,steelbore-airplane-toggle
 

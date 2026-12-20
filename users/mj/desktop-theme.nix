@@ -115,6 +115,10 @@ in
     # XF86Tools is the ThinkPad's F9 gear key (thinkpad_acpi KEY_CONFIG). It
     # opens COSMIC Settings, as it opens System Settings on Plasma and GNOME
     # Settings on GNOME by their own defaults; COSMIC binds nothing to it.
+    # F11, the keyboard key (XF86KbdLightOnOff), opens Settings on the
+    # Keyboard page and F12, the star key (XF86Favorites), the saved browser,
+    # Shift+F12 picking it (steelbore-browser), as in every session. COSMIC
+    # binds neither key by default.
     # Super+Shift+E opens the log-out dialog (System(LogOut), COSMIC's
     # Super+Shift+Escape kept), Super+Shift+U runs the keyring rescue and
     # Super+Shift+/ opens Settings on the Keyboard page, as the exit,
@@ -258,6 +262,20 @@ in
               modifiers: [],
               key: "XF86Tools",
           ): Spawn("cosmic-settings"),
+          (
+              modifiers: [],
+              key: "XF86KbdLightOnOff",
+          ): Spawn("cosmic-settings keyboard"),
+          (
+              modifiers: [],
+              key: "XF86Favorites",
+          ): Spawn("steelbore-browser open"),
+          (
+              modifiers: [
+                  Shift,
+              ],
+              key: "XF86Favorites",
+          ): Spawn("steelbore-browser pick"),
           (
               modifiers: [
                   Super,

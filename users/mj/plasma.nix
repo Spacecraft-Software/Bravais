@@ -241,6 +241,41 @@ let
     X-KDE-Shortcuts=Meta+Shift+B
   '';
 
+  # F11, the ThinkPad's keyboard key (Qt's "Keyboard Light On/Off",
+  # XF86KbdLightOnOff), opens System Settings on its Keyboard page, as in
+  # every session; PowerDevil's stock "Toggle Keyboard Backlight" gives the
+  # key up below (the backlight is Fn+Space, in the firmware). F12, the star
+  # key (Qt's "Favorites", XF86Favorites), opens the saved browser and
+  # Shift+F12 picks it in rofi (steelbore-browser). Plain F12 stays Yakuake's.
+  # Shipped like Caffeine and pinned in plasmaSharedShortcuts.
+  keyboardPageShortcut = ''
+    [Desktop Entry]
+    Type=Application
+    Name=Keyboard Settings
+    Exec=systemsettings kcm_keyboard
+    Icon=preferences-desktop-keyboard
+    NoDisplay=true
+    X-KDE-Shortcuts=Keyboard Light On/Off
+  '';
+  browserShortcut = ''
+    [Desktop Entry]
+    Type=Application
+    Name=Open the Browser
+    Exec=steelbore-browser open
+    Icon=web-browser
+    NoDisplay=true
+    X-KDE-Shortcuts=Favorites
+  '';
+  browserPickShortcut = ''
+    [Desktop Entry]
+    Type=Application
+    Name=Choose the Browser
+    Exec=steelbore-browser pick
+    Icon=web-browser
+    NoDisplay=true
+    X-KDE-Shortcuts=Shift+Favorites
+  '';
+
   # Meta+N / Meta+Shift+N for desktops 1-9, as under Niri, LeftWM and Margo.
   # KWin ships keys for desktops 1-4 only (Meta+F1-F4 and Ctrl+F1-F4, kept
   # here); entries for desktops that do not exist are inert. A shifted digit
@@ -498,6 +533,9 @@ in
       "applications/steelbore-bluetui.desktop".text = bluetuiShortcut;
       "applications/steelbore-sound.desktop".text = soundShortcut;
       "applications/steelbore-bluetooth.desktop".text = bluetoothShortcut;
+      "applications/steelbore-keyboard-settings.desktop".text = keyboardPageShortcut;
+      "applications/steelbore-browser.desktop".text = browserShortcut;
+      "applications/steelbore-browser-pick.desktop".text = browserPickShortcut;
       "plasma/look-and-feel/${ksplash.packageId}".source =
         "${ksplash}/share/plasma/look-and-feel/${ksplash.packageId}";
     };
@@ -677,6 +715,18 @@ in
         --group services --group steelbore-sound.desktop --key _launch "Meta+Shift+A"
       $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
         --group services --group steelbore-bluetooth.desktop --key _launch "Meta+Shift+B"
+      $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
+        --group services --group steelbore-keyboard-settings.desktop --key _launch "Keyboard Light On/Off"
+      $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
+        --group services --group steelbore-browser.desktop --key _launch "Favorites"
+      $DRY_RUN_CMD ${kwriteconfig} --file "${config.xdg.configHome}/kglobalshortcutsrc" \
+        --group services --group steelbore-browser-pick.desktop --key _launch "Shift+Favorites"
+      ${dropShortcut {
+        group = "org_kde_powerdevil";
+        key = "Toggle Keyboard Backlight";
+        shortcut = "Keyboard Light On/Off";
+        fresh = "none,Keyboard Light On/Off,Toggle Keyboard Backlight";
+      }}
       ${dropShortcut {
         group = "plasmashell";
         key = "next activity";
