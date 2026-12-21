@@ -35,6 +35,7 @@ mod notify;
 mod output;
 mod progress;
 mod scratch;
+mod shaped;
 mod sleep_lock;
 mod sources;
 mod steps;
@@ -104,6 +105,11 @@ const ABOUT: &str = concat!(
         "  preflight -E, --tui                   Full-screen TUI, the default at a terminal (alias: --format explore)\n",
         "  preflight --cli                       Line output with a status bar instead (alias: --format human)\n",
         "  preflight --json                      Machine-readable JSON (alias: --format json)\n",
+        "  preflight disk report --format jsonl  One record per line; also yaml and csv\n",
+        "  preflight disk report --json --fields path,available_bytes   Trim the payload\n",
+        "  preflight disk report --format jsonl --print0 | xargs -0 ...  NUL-delimited records (-0)\n",
+        "  preflight disk reclaim --force        Same as --yes: apply instead of reporting\n",
+        "  preflight --absolute-time             Accepted for parity; preflight prints no relative times\n",
         "  preflight --color <WHEN>              Colour: auto, always or never; --no-color is --color never\n",
         "  preflight -v, --verbose               Show info lines too; -q, --quiet shows errors only\n",
         "  preflight --accessible                Linear output for screen readers; --no-accessible overrides hints\n",
@@ -145,6 +151,22 @@ struct Cli {
     /// Output format
     #[arg(help_heading = "Output", long, global = true, value_enum)]
     format: Option<Format>,
+
+    /// Restrict the payload to these fields (comma-separated), to save tokens
+    #[arg(help_heading = "Output", long, global = true, value_delimiter = ',', value_name = "FIELDS")]
+    fields: Vec<String>,
+
+    /// NUL-delimit records (jsonl) or lines (human) instead of newline, for `xargs -0`
+    #[arg(help_heading = "Output", long = "print0", short = '0', global = true)]
+    print0: bool,
+
+    /// Do not render times relative to now (accepted for CLI Standard parity: preflight prints no relative times, and every machine timestamp is already absolute UTC)
+    #[arg(help_heading = "Output", long, global = true)]
+    absolute_time: bool,
+
+    /// Skip confirmation: apply what a destructive command would only report (disk reclaim)
+    #[arg(help_heading = "Output", long, visible_alias = "force", global = true)]
+    yes: bool,
 
     /// Colour policy
     #[arg(
@@ -370,11 +392,7 @@ enum DiskCmd {
     /// Show free space on the real paths and what is reclaimable
     Report,
     /// Reclaim safe caches (dry-run unless --yes)
-    Reclaim {
-        /// Actually delete. Without this the command only reports.
-        #[arg(long)]
-        yes: bool,
-    },
+    Reclaim,
 }
 
 /// Parse the command line, answering a usage error in the caller's own mode.
@@ -418,6 +436,10 @@ fn main() -> std::process::ExitCode {
         Err(code) => return code,
     };
 
+    output::configure(output::Shape {
+        fields: cli.fields.clone(),
+        print0: cli.print0,
+    });
     let color = if cli.no_color {
         ColorWhen::Never
     } else {
@@ -483,7 +505,7 @@ fn main() -> std::process::ExitCode {
         }) => cmd_appimage_status(out),
         Some(Cmd::Disk { action }) => match action {
             DiskCmd::Report => cmd_disk_report(out),
-            DiskCmd::Reclaim { yes } => cmd_disk_reclaim(out, *yes),
+            DiskCmd::Reclaim => cmd_disk_reclaim(out, cli.yes),
         },
         None => cmd_run(out, &cli),
     };
@@ -793,6 +815,11 @@ fn cmd_schema(out: Out) -> i32 {
                     "--cli": "line output with a persistent bottom status bar instead of the TUI (alias --format human); conflicts with --tui and --json",
                     "--accessible": "Standard §18 accessible mode: append-only linear output, no spinners, no TUI redraws (also SPACECRAFT_A11Y=1)",
                     "--no-accessible": "explicitly disable accessible mode, overriding SPACECRAFT_A11Y and environment hints",
+                    "--format": "human, json (default structured), jsonl (one record per line), yaml, csv, or explore (the TUI); JSON is the default off a terminal, under AI_AGENT/AGENT/CI",
+                    "--fields": "comma-separated field names; trim the payload to them (records inside arrays, or the object's own keys)",
+                    "--print0": "NUL instead of newline between jsonl records and human lines (alias -0), for xargs -0",
+                    "--absolute-time": "accepted for CLI Standard parity: preflight renders no relative times, and every machine timestamp is ISO 8601 UTC with Z",
+                    "--yes": "skip confirmation and apply (disk reclaim only deletes with it; alias --force)",
                     "--no-notify": "disable out-of-band notifications (D-Bus, terminal bell/OSC, Zellij tab/pane badge) when waiting on sudo or SSH authorization",
                     "--term-protocols": "comma-separated +name / -name terminal protocol overrides (keyboard, graphics, animation, clipboard, clipboard-rich, progress, pointer, all); beats SPACECRAFT_TERM_PROTOCOLS; never enables output to an agent, CI or a pipe. In the TUI, `y` copies the selected task (Tasks focus) or the log (Output focus) with OSC 52"
                 }
@@ -801,7 +828,7 @@ fn cmd_schema(out: Out) -> i32 {
             "preflight flatpak watch": { "description": "Follow a running Flatpak update to its end (progress bar at a terminal; otherwise block, then emit the final status)" },
             "preflight appimage status": { "description": "AppImages with updates (Gear Lever's --list-updates --json, schema 1) and AppImages in ~/Applications or ~/AppImages it does not manage, with their embedded update information" },
             "preflight disk report": { "description": "Free space and reclaimable bytes" },
-            "preflight disk reclaim": { "description": "Reclaim safe caches; --yes to apply" },
+            "preflight disk reclaim": { "description": "Reclaim safe caches; --yes (or --force) to apply, a dry run without it" },
             "preflight schema": { "description": "This document" },
             "preflight describe": { "description": "Capability manifest" }
         },

@@ -9,9 +9,12 @@
 // them would mean threading `OutputMode` through three modules that each hold a
 // third of the answer.
 
+use std::fmt::Write as _;
 use std::io::{IsTerminal, Write};
 
 use serde::Serialize;
+
+use crate::shaped;
 
 /// Wire format for a successful command (CLI Standard §6).
 ///
@@ -138,8 +141,39 @@ impl AppError {
 pub enum Format {
     Human,
     Json,
+    /// One record per line (CLI Standard §3): the streaming form for agents.
+    Jsonl,
+    Yaml,
+    Csv,
     /// Interactive full-screen TUI mode (CLI Standard §5)
     Explore,
+}
+
+impl Format {
+    /// Every format that is data for a program rather than text for a person:
+    /// diagnostics and errors on stderr are JSON objects for all of them.
+    pub const fn machine(self) -> bool {
+        !matches!(self, Self::Human | Self::Explore)
+    }
+}
+
+/// Payload shaping asked for on the command line (`--fields`, `--print0`),
+/// set once at startup. A process-wide setting rather than a field of [`Out`]
+/// because `Out` is `Copy` and a field list is not.
+#[derive(Debug, Default)]
+pub struct Shape {
+    pub fields: Vec<String>,
+    pub print0: bool,
+}
+
+static SHAPE: std::sync::OnceLock<Shape> = std::sync::OnceLock::new();
+
+pub fn configure(shape: Shape) {
+    let _ = SHAPE.set(shape);
+}
+
+fn shape() -> &'static Shape {
+    SHAPE.get_or_init(Shape::default)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, clap::ValueEnum)]
@@ -387,7 +421,7 @@ impl Out {
         if level < self.floor {
             return;
         }
-        if self.format == Format::Json {
+        if self.format.machine() {
             let (message, hint) = split_hint(msg);
             let mut diagnostic = serde_json::json!({
                 "level": format!("{level:?}").to_lowercase(),
@@ -417,7 +451,7 @@ impl Out {
     /// A multi-line block (the disk report) for the human at the terminal,
     /// routed like [`Out::say`] so a live display is not written over.
     pub fn block(self, text: &str) {
-        if self.format == Format::Json {
+        if self.format.machine() {
             return;
         }
         if crate::ui::emit_block(text) {
@@ -438,32 +472,60 @@ impl Out {
     /// Emit the payload on stdout.
     pub fn emit<T: Serialize>(self, command: &str, data: &T, dry_run: bool, human: &str) {
         let mut sink = std::io::stdout().lock();
-        match self.format {
-            Format::Json => {
-                let env = Response::new(command.to_owned(), data, dry_run);
-                match serde_json::to_string(&env) {
-                    Ok(s) => {
-                        let _ = writeln!(sink, "{s}");
-                    }
-                    // Serializing our own types cannot fail in practice; report
-                    // rather than panic so a rebuild is never aborted by an
-                    // output bug (M-PANIC-IS-STOP: this is not a bug we can act
-                    // on at runtime, but it is also not worth killing a switch).
-                    Err(e) => {
-                        self.say(Level::Error, &format!("cannot serialize output: {e}"));
-                    }
-                }
-            }
-            Format::Human | Format::Explore => {
+        if !self.format.machine() {
+            if shape().print0 {
+                let _ = write!(sink, "{}", human.replace('\n', "\0"));
+            } else {
                 let _ = write!(sink, "{human}");
             }
+            return;
         }
+        let env = Response::new(command.to_owned(), data, dry_run);
+        // Serializing our own types cannot fail in practice; report rather than
+        // panic so a rebuild is never aborted by an output bug.
+        let mut value = match serde_json::to_value(&env) {
+            Ok(v) => v,
+            Err(e) => {
+                self.say(Level::Error, &format!("cannot serialize output: {e}"));
+                return;
+            }
+        };
+        let fields = &shape().fields;
+        if !fields.is_empty() {
+            if let Some(d) = value.get_mut("data") {
+                shaped::keep_fields(d, fields);
+            }
+        }
+        let end = if shape().print0 { '\0' } else { '\n' };
+        let text = match self.format {
+            Format::Jsonl => {
+                let data = value.get("data").cloned().unwrap_or(serde_json::Value::Null);
+                shaped::records(&data).iter().fold(String::new(), |mut o, r| {
+                    let _ = write!(o, "{r}{end}");
+                    o
+                })
+            }
+            Format::Yaml => shaped::yaml(&value),
+            Format::Csv => {
+                let data = value.get("data").cloned().unwrap_or(serde_json::Value::Null);
+                shaped::csv(&shaped::records(&data))
+            }
+            // Straight from the typed envelope when nothing was trimmed, so the
+            // keys keep their declared order (`metadata` first) rather than the
+            // alphabetical order of a `Value`.
+            _ if fields.is_empty() => match serde_json::to_string(&env) {
+                Ok(s) => format!("{s}\n"),
+                Err(_) => format!("{value}\n"),
+            },
+            _ => format!("{value}\n"),
+        };
+        let _ = write!(sink, "{text}");
     }
 
     /// Emit a structured error and return its exit code.
     pub fn fail(self, err: &AppError) -> i32 {
         let mut sink = std::io::stderr().lock();
-        if self.format == Format::Json {
+        if self.format.machine() {
             let obj = serde_json::json!({ "error": err });
             let _ = writeln!(sink, "{obj}");
         } else {
