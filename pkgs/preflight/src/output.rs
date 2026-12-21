@@ -388,13 +388,16 @@ impl Out {
             return;
         }
         if self.format == Format::Json {
-            let obj = serde_json::json!({
-                "diagnostic": {
-                    "level": format!("{level:?}").to_lowercase(),
-                    "message": msg,
-                    "timestamp": now_utc(),
-                }
+            let (message, hint) = split_hint(msg);
+            let mut diagnostic = serde_json::json!({
+                "level": format!("{level:?}").to_lowercase(),
+                "message": message,
+                "timestamp": now_utc(),
             });
+            if let (Some(h), Some(map)) = (hint, diagnostic.as_object_mut()) {
+                map.insert("hint".to_owned(), serde_json::Value::from(h));
+            }
+            let obj = serde_json::json!({ "diagnostic": diagnostic });
             let _ = writeln!(std::io::stderr().lock(), "{obj}");
             return;
         }
@@ -478,6 +481,49 @@ impl Out {
     }
 }
 
+/// Split a diagnostic written for people (`… — run: <command>   (or: <other>)`)
+/// into the message and the runnable command, so a machine reads the command
+/// from the `hint` field instead of fishing it out of prose (agentic §3: a
+/// hint is a field, never a severity). Only the first command is the hint; a
+/// trailing `(or: …)` is an alternative and stays out of it. Human output keeps
+/// the original sentence.
+pub fn split_hint(msg: &str) -> (&str, Option<&str>) {
+    const MARK: &str = " — run: ";
+    let Some((head, rest)) = msg.split_once(MARK) else {
+        return (msg, None);
+    };
+    let cmd = rest.split("   (or:").next().unwrap_or(rest).trim();
+    if cmd.is_empty() {
+        (msg, None)
+    } else {
+        (head, Some(cmd))
+    }
+}
+
+/// Whether a command line that failed to parse should be answered as a machine
+/// would want it: the same cascade as [`Out::resolve`], read from the raw
+/// arguments because there is no parsed `Cli` yet. `human` and `explore` formats
+/// ask for prose; every other `--format`, `--json`, an agent environment or a
+/// non-terminal stdout asks for structure.
+pub fn machine_requested(args: &[String]) -> bool {
+    let mut format: Option<&str> = None;
+    let mut it = args.iter().skip(1).map(String::as_str);
+    while let Some(a) = it.next() {
+        if a == "--json" {
+            return true;
+        } else if a == "--format" {
+            format = it.next();
+        } else if let Some(v) = a.strip_prefix("--format=") {
+            format = Some(v);
+        }
+    }
+    match format {
+        Some("human" | "explore") => false,
+        Some(_) => true,
+        None => is_agent_env() || !std::io::stdout().is_terminal(),
+    }
+}
+
 fn is_agent_env() -> bool {
     for v in ["AI_AGENT", "AGENT"] {
         if let Ok(val) = std::env::var(v) {
@@ -487,4 +533,44 @@ fn is_agent_env() -> bool {
         }
     }
     matches!(std::env::var("CI").as_deref(), Ok(v) if !v.is_empty() && v != "0" && v != "false")
+}
+
+#[cfg(test)]
+mod hint_tests {
+    use super::*;
+
+    #[test]
+    fn splits_the_command_off_a_prose_diagnostic() {
+        let (m, h) = split_hint(
+            "2 AppImage update(s) available — run: preflight --update-appimages   (or: flatpak run x)",
+        );
+        assert_eq!(m, "2 AppImage update(s) available");
+        assert_eq!(h, Some("preflight --update-appimages"));
+    }
+
+    #[test]
+    fn leaves_a_message_without_a_command_alone() {
+        assert_eq!(split_hint("github-token: from gh"), ("github-token: from gh", None));
+    }
+
+    #[test]
+    fn a_usage_error_is_a_machine_error_for_json_and_prose_for_human() {
+        let args = |v: &[&str]| v.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
+        assert!(machine_requested(&args(&["preflight", "--json", "--bogus"])));
+        assert!(machine_requested(&args(&["preflight", "--format", "yaml"])));
+        assert!(!machine_requested(&args(&["preflight", "--format=human", "--bogus"])));
+    }
+
+    /// Standard §3.2.2 canary: fails when this build has overflow checks off,
+    /// so a weakened build reports itself instead of passing quietly.
+    #[test]
+    fn overflow_checks_are_on() {
+        let wrapped = std::panic::catch_unwind(|| {
+            std::hint::black_box(u8::MAX) + std::hint::black_box(1u8)
+        });
+        assert!(
+            wrapped.is_err(),
+            "overflow checks are off in this build (Standard §3.2.2)"
+        );
+    }
 }

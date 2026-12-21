@@ -377,8 +377,46 @@ enum DiskCmd {
     },
 }
 
+/// Parse the command line, answering a usage error in the caller's own mode.
+///
+/// clap's default prints its human text and exits 2, which leaves an agent with
+/// prose and no hint (CLI Standard §1.8, agentic §3). Help and version still go
+/// through clap untouched; every other failure becomes the same structured
+/// `error` object every other failure uses, when the caller is a machine.
+fn parse_cli() -> Result<Cli, std::process::ExitCode> {
+    use clap::error::ErrorKind;
+    let args: Vec<String> = std::env::args().collect();
+    match Cli::try_parse_from(&args) {
+        Ok(cli) => Ok(cli),
+        Err(e) if matches!(e.kind(), ErrorKind::DisplayHelp | ErrorKind::DisplayVersion) => e.exit(),
+        Err(e) => {
+            if !output::machine_requested(&args) {
+                e.exit();
+            }
+            let rendered = e.to_string();
+            let message = rendered
+                .lines()
+                .next()
+                .unwrap_or("invalid command line")
+                .trim_start_matches("error: ")
+                .to_owned();
+            let err = AppError::new("INVALID_ARGUMENT", Exit::Usage, message, "preflight")
+                .with_hint("preflight schema --json  # every flag, subcommand and exit code");
+            let obj = serde_json::json!({ "error": err });
+            let _ = std::io::Write::write_all(
+                &mut std::io::stderr().lock(),
+                format!("{obj}\n").as_bytes(),
+            );
+            Err(std::process::ExitCode::from(Exit::Usage as u8))
+        }
+    }
+}
+
 fn main() -> std::process::ExitCode {
-    let cli = Cli::parse();
+    let cli = match parse_cli() {
+        Ok(cli) => cli,
+        Err(code) => return code,
+    };
 
     let color = if cli.no_color {
         ColorWhen::Never
