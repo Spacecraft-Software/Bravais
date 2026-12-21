@@ -26,6 +26,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The bar's Bluetooth icon follows the adapter, and Bluetooth has its own OSD
+  icons.** `steelbore-bt-state` now reads BlueZ's adapter power (what the
+  settings panels show) and uses rfkill only when BlueZ gives no answer, so the
+  bar no longer says "off" while settings say "on". `steelbore-bt-toggle`
+  flips the same state, and its popup uses Steelbore SVG icons instead of the
+  theme names that fell back to the Airplane Mode icons.
+
 - **OpenCode Desktop 2.6.6 builds again.** Upstream replaced the Electron app with
   a native one and moved the launcher, so the bump failed and `preflight`
   reverted it. The package now repackages the new layout (constraint #64) and

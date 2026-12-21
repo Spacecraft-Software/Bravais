@@ -26,7 +26,7 @@ let
 
   # Bluetooth state detector — emits one of `off | on | connected` so the
   # Eww bar (bt/bt_state defpolls) and the toggle OSD share one truth
-  # source. `off` = rfkill soft-blocked; `on` = radio up but no device
+  # source. `off` = adapter powered down (rfkill only if BlueZ is silent); `on` = radio up but no device
   # reports Connected: yes; `connected` = at least one paired device is
   # linked right now. Iterating `bluetoothctl info` per device is the
   # portable BlueZ way — there is no single built-in "is anything
@@ -34,17 +34,21 @@ let
   # known-device list (typically 1–3 entries) is walked every 5 s.
   btState = pkgs.writeShellScriptBin "steelbore-bt-state" ''
     set -eu
-    # Check both Soft and Hard blocked (XanMod kernel may report Hard).
-    # If rfkill has no bluetooth entry, fall through to bluetoothctl.
-    rfkill_out=$(${pkgs.util-linux}/bin/rfkill list bluetooth 2>/dev/null || true)
-    if echo "$rfkill_out" | grep -qE "(Soft|Hard) blocked: yes"; then
+    # BlueZ's adapter power is what the desktop settings panels (GNOME,
+    # COSMIC, Plasma) show and toggle, so it is the first word. rfkill alone
+    # disagreed with them: a ThinkPad lists more than one bluetooth rfkill
+    # entry (hci0 and tpacpi), and any blocked one made the bar read "off"
+    # while the adapter was powered. Only when BlueZ gives no answer (no
+    # daemon, no adapter) does rfkill decide.
+    show=$(${pkgs.coreutils}/bin/timeout 2 ${pkgs.bluez}/bin/bluetoothctl show 2>/dev/null || true)
+    if echo "$show" | grep -q "Powered: yes"; then
+      :
+    elif echo "$show" | grep -q "Powered:"; then
       echo off
       exit 0
-    fi
-    # rfkill may have no bluetooth entry at all (uncommon but observed).
-    # Fall back to bluetoothctl D-Bus adapter power state.
-    if [ -z "$rfkill_out" ]; then
-      if ! ${pkgs.bluez}/bin/bluetoothctl show 2>/dev/null | grep -q "Powered: yes"; then
+    else
+      rfkill_out=$(${pkgs.util-linux}/bin/rfkill list bluetooth 2>/dev/null || true)
+      if [ -z "$rfkill_out" ] || echo "$rfkill_out" | grep -qE "(Soft|Hard) blocked: yes"; then
         echo off
         exit 0
       fi
@@ -68,14 +72,36 @@ let
   # rather than stack. The off branch uses critical urgency so dunst
   # renders it in red oxide (the dunstrc urgency_critical palette) — the
   # toggle-off event is now as unmistakable as the toggle-on one.
+  # Own OSD icons for the radio toggles: the icon theme had no usable
+  # bluetooth names, so the Bluetooth popup fell back to the same glyphs as
+  # Airplane Mode. Plain SVGs in the Steelbore palette, drawn by dunst.
+  btIconOn = pkgs.writeText "steelbore-bluetooth-on.svg" ''
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="48" height="48">
+      <path d="M6.5 7.5l11 9-5.5 4.5V3l5.5 4.5-11 9" fill="none" stroke="${steelborePalette.accent}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  '';
+  btIconOff = pkgs.writeText "steelbore-bluetooth-off.svg" ''
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="48" height="48">
+      <path d="M6.5 7.5l11 9-5.5 4.5V3l5.5 4.5-11 9" fill="none" stroke="${steelborePalette.error}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.55"/>
+      <path d="M3 3l18 18" stroke="${steelborePalette.error}" stroke-width="2.4" stroke-linecap="round"/>
+    </svg>
+  '';
   btToggle = pkgs.writeShellScriptBin "steelbore-bt-toggle" ''
-    ${pkgs.util-linux}/bin/rfkill toggle bluetooth
+    # Flip what the bar and the settings panels show (adapter power), not
+    # rfkill entry by entry, which could leave the two disagreeing.
+    if [ "$(${btState}/bin/steelbore-bt-state)" = "off" ]; then
+      ${pkgs.util-linux}/bin/rfkill unblock bluetooth
+      sleep 0.3
+      ${pkgs.bluez}/bin/bluetoothctl power on >/dev/null 2>&1 || true
+    else
+      ${pkgs.bluez}/bin/bluetoothctl power off >/dev/null 2>&1 || true
+    fi
     # Settle delay ensures the check below reads the *post*-toggle state.
     sleep 0.3
     if [ "$(${btState}/bin/steelbore-bt-state)" = "off" ]; then
-      ${pkgs.dunst}/bin/dunstify -a Bluetooth -r 9911 -u critical -i bluetooth-disabled "Bluetooth Off"
+      ${pkgs.dunst}/bin/dunstify -a Bluetooth -r 9911 -u critical -i ${btIconOff} "Bluetooth Off"
     else
-      ${pkgs.dunst}/bin/dunstify -a Bluetooth -r 9911 -u normal -i bluetooth "Bluetooth On"
+      ${pkgs.dunst}/bin/dunstify -a Bluetooth -r 9911 -u normal -i ${btIconOn} "Bluetooth On"
     fi
   '';
   # Wi-Fi radio on/off for the bar's network indicator (right click). Goes
