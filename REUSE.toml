@@ -111,6 +111,8 @@ path = [
     "pkgs/*/build.rs",
     "pkgs/*/*.patch",
     "pkgs/*/*.py",
+    "pkgs/*/data/*.py",
+    "pkgs/*/SKILL.md",
     "scripts/*.sh",
     "users/mj/*.nu",
     "pkgs/*.nu",
@@ -119,6 +121,14 @@ path = [
 ]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 Mohamed Hammad <Mohamed.Hammad@SpacecraftSoftware.org>"
+
+# Generated from the Steelbore palette contract (GPL-3.0-or-later); JSON
+# cannot carry a header comment. See pkgs/preflight/data/gen-themes.py.
+[[annotations]]
+path = ["pkgs/*/data/*.json"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Mohamed Hammad <Mohamed.Hammad@SpacecraftSoftware.org>"
+SPDX-License-Identifier = "GPL-3.0-or-later"
 
 # Boot media: the boot and shutdown splash clips and the startup sound,
 # consumed by pkgs/steelbore-plymouth (whose frames pkgs/steelbore-ksplash
