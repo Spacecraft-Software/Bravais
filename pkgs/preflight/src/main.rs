@@ -24,6 +24,10 @@
 // is no allocation hot path to speed up, and the allocator would be pure
 // closure weight on a tool whose whole job is to run other programs.
 
+// The schema document is one large json! literal, and each flag entry is a level of
+// macro recursion.
+#![recursion_limit = "256"]
+
 mod ai_tools;
 mod appimages;
 mod auth;
@@ -40,6 +44,7 @@ mod sleep_lock;
 mod sources;
 mod steps;
 mod term;
+mod theme;
 mod ui;
 
 use std::fmt::Write as _;
@@ -110,6 +115,7 @@ const ABOUT: &str = concat!(
         "  preflight disk report --format jsonl --print0 | xargs -0 ...  NUL-delimited records (-0)\n",
         "  preflight disk reclaim --force        Same as --yes: apply instead of reporting\n",
         "  preflight --absolute-time             Accepted for parity; preflight prints no relative times\n",
+        "  preflight --theme <SLUG>              Colour palette, e.g. steelbore-blue (default: steelbore)\n",
         "  preflight --color <WHEN>              Colour: auto, always or never; --no-color is --color never\n",
         "  preflight -v, --verbose               Show info lines too; -q, --quiet shows errors only\n",
         "  preflight --accessible                Linear output for screen readers; --no-accessible overrides hints\n",
@@ -129,7 +135,8 @@ const ABOUT: &str = concat!(
         "                                                 expiry follows system policy\n",
         "  SPACECRAFT_A11Y=1                              Accessible mode, as --accessible\n",
         "  SPACECRAFT_TERM_PROTOCOLS=<LIST>               As --term-protocols, which beats it\n",
-        "  NO_COLOR, TERM=dumb                            No colour, and accessible mode\n",
+        "  SPACECRAFT_THEME=<SLUG>                        Theme, as --theme, which beats it\n",
+        "  NO_COLOR, TERM=dumb                            No colour (steelbore-mono), and accessible mode\n",
         "  AI_AGENT, AGENT, CI                            Plain output for agents: no TUI, bars or spinners\n",
         "\n",
         "Maintained by Mohamed Hammad <Mohamed.Hammad@SpacecraftSoftware.org>\n",
@@ -167,6 +174,10 @@ struct Cli {
     /// Skip confirmation: apply what a destructive command would only report (disk reclaim)
     #[arg(help_heading = "Output", long, visible_alias = "force", global = true)]
     yes: bool,
+
+    /// Theme slug (Standard §11.6), e.g. steelbore-blue; beats `SPACECRAFT_THEME` and the `theme.toml` declarations. Unknown slugs fall through
+    #[arg(help_heading = "Output", long, global = true, value_name = "SLUG")]
+    theme: Option<String>,
 
     /// Colour policy
     #[arg(
@@ -462,11 +473,12 @@ fn main() -> std::process::ExitCode {
         color,
         cli.verbose,
         cli.quiet,
-        UiRequest {
+        &UiRequest {
             tui: cli.tui,
             cli: cli.cli,
             default_tui: cli.command.is_none(),
             accessible,
+            theme: cli.theme.clone(),
         },
     );
 
@@ -815,6 +827,7 @@ fn cmd_schema(out: Out) -> i32 {
                     "--cli": "line output with a persistent bottom status bar instead of the TUI (alias --format human); conflicts with --tui and --json",
                     "--accessible": "Standard §18 accessible mode: append-only linear output, no spinners, no TUI redraws (also SPACECRAFT_A11Y=1)",
                     "--no-accessible": "explicitly disable accessible mode, overriding SPACECRAFT_A11Y and environment hints",
+                    "--theme": "theme slug (Standard §11.6): flag > per-user theme.toml > SPACECRAFT_THEME > /etc/steelbore/theme.toml > steelbore; NO_COLOR gives steelbore-mono, accessible mode the -high-contrast sibling, `cvd = true` in a declaration the -cvd sibling; unknown slugs fall through; reported under --verbose",
                     "--format": "human, json (default structured), jsonl (one record per line), yaml, csv, or explore (the TUI); JSON is the default off a terminal, under AI_AGENT/AGENT/CI",
                     "--fields": "comma-separated field names; trim the payload to them (records inside arrays, or the object's own keys)",
                     "--print0": "NUL instead of newline between jsonl records and human lines (alias -0), for xargs -0",

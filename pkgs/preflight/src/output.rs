@@ -203,15 +203,16 @@ impl Level {
         }
     }
 
-    /// Steelbore Modern role tokens, as the nearest 256-color ANSI index:
-    /// info -> structure, ok -> success, warn -> warning, error -> error.
-    const fn ansi(self) -> &'static str {
-        match self {
-            Self::Info => "\x1b[38;5;141m",
-            Self::Ok => "\x1b[38;5;154m",
-            Self::Warn => "\x1b[38;5;207m",
-            Self::Error => "\x1b[38;5;203m",
-        }
+    /// The active theme's role colour: info -> structure, ok -> success,
+    /// warn -> warning, error -> error (Standard §11.1, §11.6).
+    fn ansi(self) -> String {
+        let role = match self {
+            Self::Info => crate::theme::Role::Structure,
+            Self::Ok => crate::theme::Role::Success,
+            Self::Warn => crate::theme::Role::Warning,
+            Self::Error => crate::theme::Role::Error,
+        };
+        crate::theme::active().sgr(role)
     }
 }
 
@@ -292,7 +293,7 @@ pub fn a11y_hint() -> bool {
 }
 
 /// What the caller asked of the display, beyond the output format.
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Clone, Default)]
 pub struct UiRequest {
     /// `--tui`: the full-screen task view, asked for explicitly.
     pub tui: bool,
@@ -303,6 +304,8 @@ pub struct UiRequest {
     pub default_tui: bool,
     /// `--accessible` (`Some(true)`) / `--no-accessible` (`Some(false)`).
     pub accessible: Option<bool>,
+    /// `--theme <SLUG>`, the top source of theme resolution (§11.6).
+    pub theme: Option<String>,
 }
 
 impl Out {
@@ -317,7 +320,7 @@ impl Out {
         color: ColorWhen,
         verbose: bool,
         quiet: bool,
-        ui: UiRequest,
+        ui: &UiRequest,
     ) -> Self {
         let agent = is_agent_env();
         let tty = std::io::stdout().is_terminal();
@@ -363,6 +366,10 @@ impl Out {
 
         let (attended, ascii) = crate::progress::detect(format == Format::Human, agent);
         let (accessible, a11y_source) = resolve_a11y(ui.accessible, a11y_env(), a11y_hint());
+        crate::theme::install(crate::theme::Active::resolve(&crate::theme::Inputs::from_env(
+            ui.theme.clone(),
+            accessible,
+        )));
         // The full-screen view also needs a keyboard to read, and is never
         // offered to accessible mode: a screen reader reads the character
         // grid, so a redrawn grid is a speech loop (Standard §18.2.3).
@@ -395,6 +402,11 @@ impl Out {
                     if accessible { "enabled" } else { "disabled" },
                     a11y_source.name()
                 ),
+            );
+            let t = crate::theme::active();
+            out.say(
+                Level::Info,
+                &format!("theme: {} ({}, {:?} colour)", t.slug, t.source, t.depth),
             );
         }
         out

@@ -1223,6 +1223,8 @@ struct Palette {
     focus: Color,
 }
 
+use crate::theme::Role;
+
 impl Palette {
     fn for_out(out: Out) -> Self {
         if !out.color {
@@ -1236,17 +1238,35 @@ impl Palette {
                 focus: Color::Green,
             };
         }
-        // Nearest 256-color indices matching output.rs and Steelbore Modern
-        // role tokens on any terminal canvas.
+        // Role tokens of the resolved theme (Standard §11.6); see theme.rs.
         Self {
-            fg: Color::Indexed(254),        // Platinum Mist
-            accent: Color::Indexed(202),    // Plasma Orange
-            structure: Color::Indexed(141), // Pulse Violet
-            success: Color::Indexed(154),   // Acid Lime
-            error: Color::Indexed(203),     // Mars Red
-            warning: Color::Indexed(207),   // Plasma Magenta
-            focus: Color::Indexed(154),     // Acid Lime (§18 focus indicator)
+            fg: themed(Role::Foreground),
+            accent: themed(Role::Accent),
+            structure: themed(Role::Structure),
+            success: themed(Role::Success),
+            error: themed(Role::Error),
+            warning: themed(Role::Warning),
+            focus: themed(Role::Focus), // Acid Lime in Modern (§18 focus indicator)
         }
+    }
+}
+
+/// A ratatui colour for a role at the terminal's depth; under `steelbore-mono`
+/// or a 4-bit terminal, the terminal's own slot for it.
+fn themed(role: crate::theme::Role) -> Color {
+    use crate::theme::Depth;
+    let a = crate::theme::active();
+    match (a.rgb(role), a.depth) {
+        (Some((r, g, b)), Depth::True) => Color::Rgb(r, g, b),
+        (Some(rgb), Depth::Indexed) => Color::Indexed(crate::theme::nearest_256(rgb)),
+        _ => match role {
+            Role::Foreground => Color::Reset,
+            Role::Accent => Color::White,
+            Role::Structure => Color::Blue,
+            Role::Success | Role::Focus => Color::Green,
+            Role::Error => Color::Red,
+            Role::Warning => Color::Yellow,
+        },
     }
 }
 

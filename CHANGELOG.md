@@ -9,6 +9,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **`preflight` follows the Spacecraft CLI and palette standards.** A bad flag
+  now gets a structured `INVALID_ARGUMENT` error with a hint (exit 2) when the
+  caller is a machine, instead of clap's plain text. New global flags:
+  `--fields`, `--print0`/`-0`, `--absolute-time`, `--yes`/`--force` and
+  `--theme`; `--format` also takes `jsonl`, `yaml` and `csv`. Colours now come
+  from the resolved Steelbore theme (`--theme`, `SPACECRAFT_THEME`, the
+  `theme.toml` declarations): `NO_COLOR` gives `steelbore-mono`, accessible
+  mode the `-high-contrast` sibling, and a truecolor terminal gets the exact
+  palette values instead of 256-colour approximations. Diagnostics that end in
+  "run: <command>" carry the command in a `hint` field. The deps-bump branch
+  date is UTC. Role values are in `pkgs/preflight/data/themes.json`, generated
+  by `data/gen-themes.py` from the palette contract.
+
 ### Fixed
 
 - **OpenCode Desktop 2.6.6 builds again.** Upstream replaced the Electron app with
