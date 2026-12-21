@@ -89,6 +89,9 @@ in
       # .deb. Derivation + version/hash-bump notes live in pkgs/opencode-desktop/.
       # MIT license.
       ++ [ (import ../../pkgs { inherit pkgs; }).opencode-desktop ]
+      # OpenCode Dev — the Rune app's dev channel, installed beside stable
+      # (own binary, own desktop entry). Pinned by hand: see pkgs/opencode-desktop-dev/.
+      ++ [ (import ../../pkgs { inherit pkgs; }).opencode-desktop-dev ]
       # Goose Desktop — official Block AI agent app, repackaged from the .deb.
       # Deliberately not upstream's Flatpak (tested 2026-12-09): Flatpak resets
       # the XDG directories after any override, so the app could not share
