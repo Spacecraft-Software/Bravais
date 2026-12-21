@@ -18,6 +18,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **OpenCode Dev, beside the stable OpenCode Desktop.** The blue Rune "OpenCode Dev"
+  app is installed as `opencode-desktop-dev` with its own menu entry; the stable
+  app is unchanged. The dev build is pinned by hand (constraint #65), because
+  upstream publishes it only on its update feed.
+
 - **F12 opens your browser, and Shift+F12 lets you pick which one.** The
   ThinkPad's star key (F12 without Fn) starts the saved browser in every
   session. Shift+F12 shows a list of every installed browser, Flatpaks
