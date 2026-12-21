@@ -332,16 +332,41 @@ in
       # pam_debug standing in for each module: a correct password is still
       # accepted after a skipped retry, and the retry never runs after a
       # mismatch.
-      (lib.optionalAttrs cosmicGreeterIsLockScreen {
-        cosmic-greeter.rules.auth = {
-          fprintd.control = lib.mkForce "[success=done authinfo_unavail=ignore default=1]";
-          fprintd-retry = {
-            order = config.security.pam.services.cosmic-greeter.rules.auth.fprintd.order + 10;
-            control = "sufficient";
-            modulePath = "${config.services.fprintd.package}/lib/security/pam_fprintd.so";
+      #
+      # TWO RETRIES, AND `debug` (2026-12-21). One retry stopped being enough:
+      # after the 22:28 -> 00:21 sleep the lock screen offered no fingerprint
+      # at all, and the journal held NO pam_fprintd or fprintd line for that
+      # wake (fprintd just idle-exited 10 s later, cleanly) -- unlike the
+      # 2026-12-21 18:53 wakes, which logged "device was disconnected" and are
+      # the case the first retry covers. A second retry covers a reader that
+      # needs longer than one failed attempt to come back. `debug` makes every
+      # pam_fprintd call on this service log its result, so the next wake that
+      # still fails says WHICH return code the stack saw. Remove `debug` once
+      # a suspend -> resume -> fingerprint has been confirmed working.
+      (lib.optionalAttrs cosmicGreeterIsLockScreen (
+        let
+          fprintdModule = "${config.services.fprintd.package}/lib/security/pam_fprintd.so";
+          fprintdOrder = config.security.pam.services.cosmic-greeter.rules.auth.fprintd.order;
+        in
+        {
+          cosmic-greeter.rules.auth = {
+            fprintd.control = lib.mkForce "[success=done authinfo_unavail=ignore default=2]";
+            fprintd.args = [ "debug" ];
+            fprintd-retry = {
+              order = fprintdOrder + 10;
+              control = "[success=done authinfo_unavail=ignore default=1]";
+              modulePath = fprintdModule;
+              args = [ "debug" ];
+            };
+            fprintd-retry2 = {
+              order = fprintdOrder + 20;
+              control = "sufficient";
+              modulePath = fprintdModule;
+              args = [ "debug" ];
+            };
           };
-        };
-      })
+        }
+      ))
     ];
   };
 }
