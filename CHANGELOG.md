@@ -11,6 +11,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **COSMIC lock screen: second fingerprint retry, and pam_fprintd `debug`.**
+  After a long sleep the lock screen offered no fingerprint, and the journal
+  held no pam_fprintd line for that wake, so the single retry from #375 never
+  ran. `cosmic-greeter` now has two retries after a reader error (a mismatch
+  still goes straight to the password) and logs every pam_fprintd return code,
+  so the next failed wake shows the cause. Remove `debug` once a suspend,
+  resume and fingerprint unlock is confirmed (constraint #39).
 - **`preflight` follows the Spacecraft CLI and palette standards.** A bad flag
   now gets a structured `INVALID_ARGUMENT` error with a hint (exit 2) when the
   caller is a machine, instead of clap's plain text. New global flags:
