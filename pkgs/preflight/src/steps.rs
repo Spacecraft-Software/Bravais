@@ -1130,7 +1130,7 @@ fn commit_bumps(r: &mut Runner, opts: Options, switch: Switch) {
         );
     }
 
-    let date = jiff::Zoned::now().strftime("%Y-%m-%d").to_string();
+    let date = jiff::Timestamp::now().strftime("%Y-%m-%d").to_string();
     crate::ui::begin_step(r.out, "deps-commit", None);
     match deps_commit::commit(FLAKE_DIR, &base, &r.bumps, &date) {
         Ok(c) => r.record(

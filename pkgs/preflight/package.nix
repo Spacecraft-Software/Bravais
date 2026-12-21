@@ -26,6 +26,14 @@ rustPlatform.buildRustPackage {
     STEELBORE_OS_URL = identity.urls.home;
   };
 
+  # Standard §3.2.2: the checkPhase runs the release profile, where overflow
+  # checks are off, which would trip the canary in src/output.rs. Force them on
+  # for the tests only (the build above is untouched), which is also the
+  # release-path coverage item 4 asks for.
+  preCheck = ''
+    export CARGO_PROFILE_RELEASE_OVERFLOW_CHECKS=true
+  '';
+
   # No nativeBuildInputs and no buildInputs: every dependency is pure Rust.
   # `rustix` talks to the kernel through linux-raw-sys rather than libc here, so
   # there is nothing for pkg-config to find.

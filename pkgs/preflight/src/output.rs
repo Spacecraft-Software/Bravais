@@ -9,9 +9,12 @@
 // them would mean threading `OutputMode` through three modules that each hold a
 // third of the answer.
 
+use std::fmt::Write as _;
 use std::io::{IsTerminal, Write};
 
 use serde::Serialize;
+
+use crate::shaped;
 
 /// Wire format for a successful command (CLI Standard §6).
 ///
@@ -138,8 +141,39 @@ impl AppError {
 pub enum Format {
     Human,
     Json,
+    /// One record per line (CLI Standard §3): the streaming form for agents.
+    Jsonl,
+    Yaml,
+    Csv,
     /// Interactive full-screen TUI mode (CLI Standard §5)
     Explore,
+}
+
+impl Format {
+    /// Every format that is data for a program rather than text for a person:
+    /// diagnostics and errors on stderr are JSON objects for all of them.
+    pub const fn machine(self) -> bool {
+        !matches!(self, Self::Human | Self::Explore)
+    }
+}
+
+/// Payload shaping asked for on the command line (`--fields`, `--print0`),
+/// set once at startup. A process-wide setting rather than a field of [`Out`]
+/// because `Out` is `Copy` and a field list is not.
+#[derive(Debug, Default)]
+pub struct Shape {
+    pub fields: Vec<String>,
+    pub print0: bool,
+}
+
+static SHAPE: std::sync::OnceLock<Shape> = std::sync::OnceLock::new();
+
+pub fn configure(shape: Shape) {
+    let _ = SHAPE.set(shape);
+}
+
+fn shape() -> &'static Shape {
+    SHAPE.get_or_init(Shape::default)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, clap::ValueEnum)]
@@ -169,15 +203,16 @@ impl Level {
         }
     }
 
-    /// Steelbore Modern role tokens, as the nearest 256-color ANSI index:
-    /// info -> structure, ok -> success, warn -> warning, error -> error.
-    const fn ansi(self) -> &'static str {
-        match self {
-            Self::Info => "\x1b[38;5;141m",
-            Self::Ok => "\x1b[38;5;154m",
-            Self::Warn => "\x1b[38;5;207m",
-            Self::Error => "\x1b[38;5;203m",
-        }
+    /// The active theme's role colour: info -> structure, ok -> success,
+    /// warn -> warning, error -> error (Standard §11.1, §11.6).
+    fn ansi(self) -> String {
+        let role = match self {
+            Self::Info => crate::theme::Role::Structure,
+            Self::Ok => crate::theme::Role::Success,
+            Self::Warn => crate::theme::Role::Warning,
+            Self::Error => crate::theme::Role::Error,
+        };
+        crate::theme::active().sgr(role)
     }
 }
 
@@ -258,7 +293,7 @@ pub fn a11y_hint() -> bool {
 }
 
 /// What the caller asked of the display, beyond the output format.
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Clone, Default)]
 pub struct UiRequest {
     /// `--tui`: the full-screen task view, asked for explicitly.
     pub tui: bool,
@@ -269,6 +304,8 @@ pub struct UiRequest {
     pub default_tui: bool,
     /// `--accessible` (`Some(true)`) / `--no-accessible` (`Some(false)`).
     pub accessible: Option<bool>,
+    /// `--theme <SLUG>`, the top source of theme resolution (§11.6).
+    pub theme: Option<String>,
 }
 
 impl Out {
@@ -283,7 +320,7 @@ impl Out {
         color: ColorWhen,
         verbose: bool,
         quiet: bool,
-        ui: UiRequest,
+        ui: &UiRequest,
     ) -> Self {
         let agent = is_agent_env();
         let tty = std::io::stdout().is_terminal();
@@ -329,6 +366,10 @@ impl Out {
 
         let (attended, ascii) = crate::progress::detect(format == Format::Human, agent);
         let (accessible, a11y_source) = resolve_a11y(ui.accessible, a11y_env(), a11y_hint());
+        crate::theme::install(crate::theme::Active::resolve(&crate::theme::Inputs::from_env(
+            ui.theme.clone(),
+            accessible,
+        )));
         // The full-screen view also needs a keyboard to read, and is never
         // offered to accessible mode: a screen reader reads the character
         // grid, so a redrawn grid is a speech loop (Standard §18.2.3).
@@ -362,6 +403,11 @@ impl Out {
                     a11y_source.name()
                 ),
             );
+            let t = crate::theme::active();
+            out.say(
+                Level::Info,
+                &format!("theme: {} ({}, {:?} colour)", t.slug, t.source, t.depth),
+            );
         }
         out
     }
@@ -387,14 +433,17 @@ impl Out {
         if level < self.floor {
             return;
         }
-        if self.format == Format::Json {
-            let obj = serde_json::json!({
-                "diagnostic": {
-                    "level": format!("{level:?}").to_lowercase(),
-                    "message": msg,
-                    "timestamp": now_utc(),
-                }
+        if self.format.machine() {
+            let (message, hint) = split_hint(msg);
+            let mut diagnostic = serde_json::json!({
+                "level": format!("{level:?}").to_lowercase(),
+                "message": message,
+                "timestamp": now_utc(),
             });
+            if let (Some(h), Some(map)) = (hint, diagnostic.as_object_mut()) {
+                map.insert("hint".to_owned(), serde_json::Value::from(h));
+            }
+            let obj = serde_json::json!({ "diagnostic": diagnostic });
             let _ = writeln!(std::io::stderr().lock(), "{obj}");
             return;
         }
@@ -414,7 +463,7 @@ impl Out {
     /// A multi-line block (the disk report) for the human at the terminal,
     /// routed like [`Out::say`] so a live display is not written over.
     pub fn block(self, text: &str) {
-        if self.format == Format::Json {
+        if self.format.machine() {
             return;
         }
         if crate::ui::emit_block(text) {
@@ -435,32 +484,60 @@ impl Out {
     /// Emit the payload on stdout.
     pub fn emit<T: Serialize>(self, command: &str, data: &T, dry_run: bool, human: &str) {
         let mut sink = std::io::stdout().lock();
-        match self.format {
-            Format::Json => {
-                let env = Response::new(command.to_owned(), data, dry_run);
-                match serde_json::to_string(&env) {
-                    Ok(s) => {
-                        let _ = writeln!(sink, "{s}");
-                    }
-                    // Serializing our own types cannot fail in practice; report
-                    // rather than panic so a rebuild is never aborted by an
-                    // output bug (M-PANIC-IS-STOP: this is not a bug we can act
-                    // on at runtime, but it is also not worth killing a switch).
-                    Err(e) => {
-                        self.say(Level::Error, &format!("cannot serialize output: {e}"));
-                    }
-                }
-            }
-            Format::Human | Format::Explore => {
+        if !self.format.machine() {
+            if shape().print0 {
+                let _ = write!(sink, "{}", human.replace('\n', "\0"));
+            } else {
                 let _ = write!(sink, "{human}");
             }
+            return;
         }
+        let env = Response::new(command.to_owned(), data, dry_run);
+        // Serializing our own types cannot fail in practice; report rather than
+        // panic so a rebuild is never aborted by an output bug.
+        let mut value = match serde_json::to_value(&env) {
+            Ok(v) => v,
+            Err(e) => {
+                self.say(Level::Error, &format!("cannot serialize output: {e}"));
+                return;
+            }
+        };
+        let fields = &shape().fields;
+        if !fields.is_empty() {
+            if let Some(d) = value.get_mut("data") {
+                shaped::keep_fields(d, fields);
+            }
+        }
+        let end = if shape().print0 { '\0' } else { '\n' };
+        let text = match self.format {
+            Format::Jsonl => {
+                let data = value.get("data").cloned().unwrap_or(serde_json::Value::Null);
+                shaped::records(&data).iter().fold(String::new(), |mut o, r| {
+                    let _ = write!(o, "{r}{end}");
+                    o
+                })
+            }
+            Format::Yaml => shaped::yaml(&value),
+            Format::Csv => {
+                let data = value.get("data").cloned().unwrap_or(serde_json::Value::Null);
+                shaped::csv(&shaped::records(&data))
+            }
+            // Straight from the typed envelope when nothing was trimmed, so the
+            // keys keep their declared order (`metadata` first) rather than the
+            // alphabetical order of a `Value`.
+            _ if fields.is_empty() => match serde_json::to_string(&env) {
+                Ok(s) => format!("{s}\n"),
+                Err(_) => format!("{value}\n"),
+            },
+            _ => format!("{value}\n"),
+        };
+        let _ = write!(sink, "{text}");
     }
 
     /// Emit a structured error and return its exit code.
     pub fn fail(self, err: &AppError) -> i32 {
         let mut sink = std::io::stderr().lock();
-        if self.format == Format::Json {
+        if self.format.machine() {
             let obj = serde_json::json!({ "error": err });
             let _ = writeln!(sink, "{obj}");
         } else {
@@ -478,6 +555,49 @@ impl Out {
     }
 }
 
+/// Split a diagnostic written for people (`… — run: <command>   (or: <other>)`)
+/// into the message and the runnable command, so a machine reads the command
+/// from the `hint` field instead of fishing it out of prose (agentic §3: a
+/// hint is a field, never a severity). Only the first command is the hint; a
+/// trailing `(or: …)` is an alternative and stays out of it. Human output keeps
+/// the original sentence.
+pub fn split_hint(msg: &str) -> (&str, Option<&str>) {
+    const MARK: &str = " — run: ";
+    let Some((head, rest)) = msg.split_once(MARK) else {
+        return (msg, None);
+    };
+    let cmd = rest.split("   (or:").next().unwrap_or(rest).trim();
+    if cmd.is_empty() {
+        (msg, None)
+    } else {
+        (head, Some(cmd))
+    }
+}
+
+/// Whether a command line that failed to parse should be answered as a machine
+/// would want it: the same cascade as [`Out::resolve`], read from the raw
+/// arguments because there is no parsed `Cli` yet. `human` and `explore` formats
+/// ask for prose; every other `--format`, `--json`, an agent environment or a
+/// non-terminal stdout asks for structure.
+pub fn machine_requested(args: &[String]) -> bool {
+    let mut format: Option<&str> = None;
+    let mut it = args.iter().skip(1).map(String::as_str);
+    while let Some(a) = it.next() {
+        if a == "--json" {
+            return true;
+        } else if a == "--format" {
+            format = it.next();
+        } else if let Some(v) = a.strip_prefix("--format=") {
+            format = Some(v);
+        }
+    }
+    match format {
+        Some("human" | "explore") => false,
+        Some(_) => true,
+        None => is_agent_env() || !std::io::stdout().is_terminal(),
+    }
+}
+
 fn is_agent_env() -> bool {
     for v in ["AI_AGENT", "AGENT"] {
         if let Ok(val) = std::env::var(v) {
@@ -487,4 +607,44 @@ fn is_agent_env() -> bool {
         }
     }
     matches!(std::env::var("CI").as_deref(), Ok(v) if !v.is_empty() && v != "0" && v != "false")
+}
+
+#[cfg(test)]
+mod hint_tests {
+    use super::*;
+
+    #[test]
+    fn splits_the_command_off_a_prose_diagnostic() {
+        let (m, h) = split_hint(
+            "2 AppImage update(s) available — run: preflight --update-appimages   (or: flatpak run x)",
+        );
+        assert_eq!(m, "2 AppImage update(s) available");
+        assert_eq!(h, Some("preflight --update-appimages"));
+    }
+
+    #[test]
+    fn leaves_a_message_without_a_command_alone() {
+        assert_eq!(split_hint("github-token: from gh"), ("github-token: from gh", None));
+    }
+
+    #[test]
+    fn a_usage_error_is_a_machine_error_for_json_and_prose_for_human() {
+        let args = |v: &[&str]| v.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
+        assert!(machine_requested(&args(&["preflight", "--json", "--bogus"])));
+        assert!(machine_requested(&args(&["preflight", "--format", "yaml"])));
+        assert!(!machine_requested(&args(&["preflight", "--format=human", "--bogus"])));
+    }
+
+    /// Standard §3.2.2 canary: fails when this build has overflow checks off,
+    /// so a weakened build reports itself instead of passing quietly.
+    #[test]
+    fn overflow_checks_are_on() {
+        let wrapped = std::panic::catch_unwind(|| {
+            std::hint::black_box(u8::MAX) + std::hint::black_box(1u8)
+        });
+        assert!(
+            wrapped.is_err(),
+            "overflow checks are off in this build (Standard §3.2.2)"
+        );
+    }
 }
