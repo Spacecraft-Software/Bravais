@@ -314,7 +314,7 @@ in
         })
       )
 
-      # ONE RETRY AFTER A RESUME, cosmic-greeter only.
+      # RETRIES AFTER A RESUME, cosmic-greeter only (two; see the end of this note).
       #
       # The reader loses power in S3 even with power/persist=1. cosmic-greeter
       # arms pam_fprintd when it locks, BEFORE the suspend, so its one identify
@@ -328,10 +328,11 @@ in
       # PAM_MAXTRIES) skips the retry, so failed scans still reach the password
       # after the usual three tries.
       #
-      # The jump (`default=1`) skips only the retry. Checked on Linux-PAM with
-      # pam_debug standing in for each module: a correct password is still
-      # accepted after a skipped retry, and the retry never runs after a
-      # mismatch.
+      # The jumps skip only the retries: `default=2` on the first scan skips
+      # both, `default=1` on the first retry skips the second. Checked on
+      # Linux-PAM with pam_debug standing in for each module (one retry
+      # version): a correct password is still accepted after skipped retries,
+      # and a retry never runs after a mismatch.
       #
       # TWO RETRIES, AND `debug` (2026-12-21). One retry stopped being enough:
       # after the 22:28 -> 00:21 sleep the lock screen offered no fingerprint
