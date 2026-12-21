@@ -83,6 +83,7 @@ in
   grok-bot = pkgs.callPackage ./grok-bot/package.nix { };
   bravais-mcp = pkgs.callPackage ./bravais-mcp/package.nix { };
   opencode-desktop = pkgs.callPackage ./opencode-desktop/package.nix { };
+  opencode-desktop-dev = pkgs.callPackage ./opencode-desktop-dev/package.nix { };
   goose-desktop = pkgs.callPackage ./goose-desktop/package.nix { };
   grok-build = pkgs.callPackage ./grok-build/package.nix { };
   codex-desktop = pkgs.callPackage ./codex-desktop/package.nix { };
