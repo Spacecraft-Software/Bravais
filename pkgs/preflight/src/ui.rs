@@ -1221,6 +1221,9 @@ struct Palette {
     error: Color,
     warning: Color,
     focus: Color,
+    /// The theme's canvas, painted under the full-screen TUI on a truecolor
+    /// terminal only (`Active::canvas`); `None` leaves the terminal's own.
+    canvas: Option<Color>,
 }
 
 use crate::theme::Role;
@@ -1236,6 +1239,7 @@ impl Palette {
                 error: Color::Red,
                 warning: Color::Yellow,
                 focus: Color::Green,
+                canvas: None,
             };
         }
         // Role tokens of the resolved theme (Standard §11.6); see theme.rs.
@@ -1247,6 +1251,9 @@ impl Palette {
             error: themed(Role::Error),
             warning: themed(Role::Warning),
             focus: themed(Role::Focus), // Acid Lime in Modern (§18 focus indicator)
+            canvas: crate::theme::active()
+                .canvas()
+                .map(|(r, g, b)| Color::Rgb(r, g, b)),
         }
     }
 }
@@ -1260,7 +1267,7 @@ fn themed(role: crate::theme::Role) -> Color {
         (Some((r, g, b)), Depth::True) => Color::Rgb(r, g, b),
         (Some(rgb), Depth::Indexed) => Color::Indexed(crate::theme::nearest_256(rgb)),
         _ => match role {
-            Role::Foreground => Color::Reset,
+            Role::Background | Role::Foreground => Color::Reset,
             Role::Accent => Color::White,
             Role::Structure => Color::Blue,
             Role::Success | Role::Focus => Color::Green,
@@ -1642,9 +1649,18 @@ fn copy_selection(st: &mut State) {
     push_log(st, &msg);
 }
 
+/// Fill `area` with the theme's canvas, if the palette paints one. Widgets drawn
+/// after it set only foregrounds, so the canvas shows through them.
+fn paint_canvas(f: &mut ratatui::Frame<'_>, area: Rect, pal: &Palette) {
+    if let Some(bg) = pal.canvas {
+        f.render_widget(Block::default().style(Style::default().bg(bg)), area);
+    }
+}
+
 fn draw_tui(f: &mut ratatui::Frame<'_>, st: &mut State) {
     let pal = Palette::for_out(st.out);
     let area = f.area();
+    paint_canvas(f, area, &pal);
 
     // Output on top (or left), the task list below it (or right), then the
     // key hints, with the overall gauge on the bottom rows -- where the
@@ -1772,6 +1788,7 @@ fn draw_help(f: &mut ratatui::Frame<'_>, area: Rect, st: &mut State, pal: &Palet
         .border_style(Style::default().fg(pal.focus))
         .padding(ratatui::widgets::Padding::horizontal(1));
     f.render_widget(Clear, rect);
+    paint_canvas(f, rect, pal);
     f.render_widget(Paragraph::new(lines).block(block), rect);
 }
 

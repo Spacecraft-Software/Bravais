@@ -29,6 +29,7 @@ pub type Rgb = (u8, u8, u8);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Role {
+    Background,
     Foreground,
     Accent,
     Structure,
@@ -40,6 +41,7 @@ pub enum Role {
 
 #[derive(Debug, Deserialize)]
 struct Tokens {
+    background: String,
     foreground: String,
     accent: String,
     structure: String,
@@ -222,6 +224,7 @@ impl Active {
     pub fn resolve(i: &Inputs) -> Self {
         let (slug, source) = resolve_slug(i);
         let roles = table().themes.get(&slug).map(|t| Tokens {
+            background: t.background.clone(),
             foreground: t.foreground.clone(),
             accent: t.accent.clone(),
             structure: t.structure.clone(),
@@ -247,6 +250,7 @@ impl Active {
     pub fn rgb(&self, role: Role) -> Option<Rgb> {
         let t = self.roles.as_ref()?;
         let hex = match role {
+            Role::Background => &t.background,
             Role::Foreground => &t.foreground,
             Role::Accent => &t.accent,
             Role::Structure => &t.structure,
@@ -256,6 +260,18 @@ impl Active {
             Role::Focus => &t.focus,
         };
         parse_hex(hex)
+    }
+
+    /// The theme's canvas, when the terminal can show it exactly: truecolor
+    /// only, never mono. On a 256-colour or 4-bit terminal the nearest
+    /// substitute changes the hue and voids the palette's measured contrast,
+    /// so the terminal keeps its own background (Mohamed's choice, PR #393).
+    pub fn canvas(&self) -> Option<Rgb> {
+        if self.depth == Depth::True {
+            self.rgb(Role::Background)
+        } else {
+            None
+        }
     }
 
     /// SGR foreground sequence for a role at this terminal's colour depth.
@@ -273,6 +289,7 @@ impl Active {
 /// 256-colour support.
 pub const fn basic_slot(role: Role) -> u8 {
     match role {
+        Role::Background => 49,
         Role::Foreground => 39,
         Role::Accent => 97,
         Role::Structure => 34,
@@ -411,6 +428,18 @@ mod tests {
         let i = Inputs { user_file: Some(f), accessible: true, ..inputs() };
         assert_eq!(resolve_slug(&i).0, "steelbore-cvd-high-contrast");
         let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn the_canvas_is_painted_on_truecolor_only() {
+        let mut a = Active::resolve(&inputs());
+        a.depth = Depth::True;
+        assert_eq!(a.canvas(), Some((0x00, 0x00, 0x27)));
+        a.depth = Depth::Indexed;
+        assert_eq!(a.canvas(), None);
+        let mut m = Active::resolve(&Inputs { no_color: true, ..inputs() });
+        m.depth = Depth::True;
+        assert_eq!(m.canvas(), None);
     }
 
     #[test]
