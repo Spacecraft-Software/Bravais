@@ -1,0 +1,388 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+
+cosmic-osd 1.12.0 shows only an airplane icon, and only when every rfkill device
+is blocked. Read /dev/rfkill here instead and show which radio was switched.
+
+diff --git a/Cargo.toml b/Cargo.toml
+index 8cf40c2..18cf234 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -34,7 +34,7 @@ cosmic-login1-zbus = { git = "https://github.com/pop-os/dbus-settings-bindings"
+ rust-embed = "8.11.0"
+ serde = { version = "1.0.228", features = ["derive"] }
+ serde_json = "1.0.149"
+-tokio = { version = "1.52.1", features = ["process", "macros"] }
++tokio = { version = "1.52.1", features = ["process", "macros", "net", "time"] }
+ tokio-stream = "0.1.18"
+ uzers = "0.12.2"
+ xdg = "3.0"
+diff --git a/src/components/app.rs b/src/components/app.rs
+index 9a02518..1be1893 100644
+--- a/src/components/app.rs
++++ b/src/components/app.rs
+@@ -3,7 +3,7 @@ use crate::components::{osd_indicator, polkit_dialog};
+ use crate::cosmic_session::CosmicSessionProxy;
+ use crate::fl;
+ use crate::session_manager::SessionManagerProxy;
+-use crate::subscriptions::{dbus, keyboard_layout, polkit_agent};
++use crate::subscriptions::{dbus, keyboard_layout, polkit_agent, radio};
+ use clap::Parser;
+ use cosmic::app::{CosmicFlags, Task};
+ use cosmic::cctk::sctk::shell::wlr_layer;
+@@ -33,7 +33,6 @@ use cosmic::widget::{self, autosize, button, container, icon, text};
+ use cosmic::{Apply, Element, theme};
+ use cosmic_comp_config::{CosmicCompConfig, XkbConfig, input::TouchpadOverride};
+ use cosmic_login1_zbus::manager::ManagerProxy;
+-use cosmic_settings_airplane_mode_subscription as airplane_mode;
+ use cosmic_settings_audio_client::{self as audio_client, CosmicAudioProxy};
+ use cosmic_settings_daemon_subscription as settings_daemon;
+ use cosmic_settings_upower_subscription::kbdbacklight::{
+@@ -208,7 +207,7 @@ pub enum Msg {
+     PolkitDialog((SurfaceId, polkit_dialog::Msg)),
+     SettingsDaemon(settings_daemon::Event),
+     OsdIndicator(osd_indicator::Msg),
+-    AirplaneMode(bool),
++    Radio(radio::Event),
+     KeyboardBacklight(KeyboardBacklightUpdate),
+     Overlap(OverlapNotifyEvent),
+     Size(window::Id, Size),
+@@ -244,7 +243,6 @@ pub(crate) struct App {
+     audio: super::audio::model::Model,
+     audio_client: Option<Rc<RefCell<audio_client::Client>>>,
+     sink_last_playback: Instant,
+-    airplane_mode: Option<bool>,
+     overlap: HashMap<String, Rectangle>,
+     size: Option<Size>,
+     action_to_confirm: Option<(SurfaceId, OsdTask, u8)>,
+@@ -600,7 +598,6 @@ impl cosmic::Application for App {
+             audio_client: None,
+             audio: super::audio::model::Model::default(),
+             sink_last_playback: Instant::now(),
+-            airplane_mode: None,
+             overlap: HashMap::new(),
+             size: None,
+             action_to_confirm: None,
+@@ -829,15 +826,11 @@ impl cosmic::Application for App {
+                     }
+                 }
+             }
+-            Msg::AirplaneMode(state) => {
+-                if self.airplane_mode.is_none() {
+-                    self.airplane_mode = Some(state);
+-                } else if self.airplane_mode != Some(state) {
+-                    self.airplane_mode = Some(state);
+-                    return self.create_indicator(osd_indicator::Params::AirplaneMode(state));
+-                }
+-                Task::none()
+-            }
++            Msg::Radio(event) => self.create_indicator(match event {
++                radio::Event::Airplane(on) => osd_indicator::Params::AirplaneMode(on),
++                radio::Event::Bluetooth(on) => osd_indicator::Params::Bluetooth(on),
++                radio::Event::Wifi(on) => osd_indicator::Params::Wifi(on),
++            }),
+             Msg::KeyboardBacklight(update) => match update {
+                 KeyboardBacklightUpdate::Sender(_) => Task::none(),
+                 KeyboardBacklightUpdate::MaxBrightness(max_brightness) => {
+@@ -1284,7 +1277,7 @@ impl cosmic::Application for App {
+             )
+         }));
+ 
+-        subscriptions.push(airplane_mode::subscription().map(Msg::AirplaneMode));
++        subscriptions.push(radio::subscription().map(Msg::Radio));
+ 
+         subscriptions.push(kbd_backlight_subscription("kbd-backlight").map(Msg::KeyboardBacklight));
+ 
+diff --git a/src/components/osd_indicator.rs b/src/components/osd_indicator.rs
+index 47a9233..8d33cb0 100644
+--- a/src/components/osd_indicator.rs
++++ b/src/components/osd_indicator.rs
+@@ -33,6 +33,8 @@ pub enum Params {
+     SinkVolume(NodeVolume),
+     SourceVolume(NodeVolume),
+     AirplaneMode(bool),
++    Bluetooth(bool),
++    Wifi(bool),
+     TouchpadEnabled(TouchpadOverride),
+ }
+ 
+@@ -51,6 +53,10 @@ impl Params {
+             Self::KeyboardLayout(_) => "input-keyboard-symbolic",
+             Self::AirplaneMode(true) => "airplane-mode-symbolic",
+             Self::AirplaneMode(false) => "airplane-mode-disabled-symbolic",
++            Self::Bluetooth(true) => "bluetooth-active-symbolic",
++            Self::Bluetooth(false) => "bluetooth-disabled-symbolic",
++            Self::Wifi(true) => "network-wireless-symbolic",
++            Self::Wifi(false) => "network-wireless-disconnected-symbolic",
+             Self::SinkVolume(NodeVolume { volume, mute }) => {
+                 if *volume == 0 || *mute {
+                     "audio-volume-muted-symbolic"
+@@ -120,7 +126,7 @@ impl Params {
+                 volume,
+                 mute: false,
+             }) => Some(*volume),
+-            Self::AirplaneMode(_) => None,
++            Self::AirplaneMode(_) | Self::Bluetooth(_) | Self::Wifi(_) => None,
+             Self::TouchpadEnabled(_) => None,
+             Self::DisplayToggle(_) => None,
+             Self::DisplayNumber(_) => None,
+diff --git a/src/subscriptions/mod.rs b/src/subscriptions/mod.rs
+index 5a24763..50e8ce6 100644
+--- a/src/subscriptions/mod.rs
++++ b/src/subscriptions/mod.rs
+@@ -2,3 +2,4 @@ pub mod dbus;
+ pub mod keyboard_layout;
+ pub mod polkit_agent;
+ pub mod polkit_agent_helper;
++pub mod radio;
+diff --git a/src/subscriptions/radio.rs b/src/subscriptions/radio.rs
+new file mode 100644
+index 0000000..0fc8bf3
+--- /dev/null
++++ b/src/subscriptions/radio.rs
+@@ -0,0 +1,246 @@
++//! Which radio was switched on or off, read from `/dev/rfkill`.
++//!
++//! The airplane-mode subscription only reports "every rfkill device is
++//! blocked", so switching Bluetooth or Wi-Fi alone showed nothing, or the
++//! airplane icon when it happened to be the last radio on.
++
++use cosmic::iced;
++use cosmic::iced::futures::SinkExt;
++use cosmic::iced::futures::channel::mpsc;
++use std::collections::HashMap;
++use std::io::{self, Read};
++use std::os::unix::fs::OpenOptionsExt;
++use std::time::Duration;
++use tokio::io::unix::AsyncFd;
++
++/// Airplane mode blocks the radios one after the other, and a laptop's
++/// Bluetooth adapter leaves and rejoins the bus. Report once this is over.
++const SETTLE: Duration = Duration::from_millis(700);
++
++/// `O_NONBLOCK`, from the kernel's asm-generic/fcntl.h.
++const O_NONBLOCK: i32 = 0o4000;
++
++// linux/rfkill.h
++const TYPE_WLAN: u8 = 1;
++const TYPE_BLUETOOTH: u8 = 2;
++const OP_ADD: u8 = 0;
++const OP_DEL: u8 = 1;
++const OP_CHANGE: u8 = 2;
++
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum Event {
++    /// Wi-Fi and Bluetooth switched together; `true` when both are now off.
++    Airplane(bool),
++    /// `true` when Bluetooth is now on.
++    Bluetooth(bool),
++    /// `true` when Wi-Fi is now on.
++    Wifi(bool),
++}
++
++#[derive(Clone, Copy, Debug)]
++struct Device {
++    kind: u8,
++    blocked: bool,
++}
++
++/// `None` for a radio with no rfkill device (yet).
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
++struct Radios {
++    wifi: Option<bool>,
++    bluetooth: Option<bool>,
++}
++
++impl Radios {
++    fn new(devices: &HashMap<u32, Device>) -> Self {
++        // One blocked device means the radio is off: a ThinkPad lists its
++        // Bluetooth adapter and a platform switch, and COSMIC Settings blocks
++        // only the adapter.
++        let on = |kind| {
++            let mut devices = devices.values().filter(|d| d.kind == kind).peekable();
++            devices.peek()?;
++            Some(devices.all(|d| !d.blocked))
++        };
++        Self {
++            wifi: on(TYPE_WLAN),
++            bluetooth: on(TYPE_BLUETOOTH),
++        }
++    }
++
++    /// Move to `new` and say what the user switched. A radio that is missing
++    /// keeps its last state, so an adapter that resets shows nothing.
++    fn update(&mut self, new: Self) -> Option<Event> {
++        fn changed(old: &mut Option<bool>, new: Option<bool>) -> Option<bool> {
++            let new = new?;
++            old.replace(new).filter(|old| *old != new).map(|_| new)
++        }
++        match (
++            changed(&mut self.wifi, new.wifi),
++            changed(&mut self.bluetooth, new.bluetooth),
++        ) {
++            (Some(wifi), Some(bluetooth)) if wifi == bluetooth => Some(Event::Airplane(!wifi)),
++            (_, Some(on)) => Some(Event::Bluetooth(on)),
++            (Some(on), None) => Some(Event::Wifi(on)),
++            (None, None) => None,
++        }
++    }
++}
++
++pub fn subscription() -> iced::Subscription<Event> {
++    iced::Subscription::run(|| {
++        iced::stream::channel(4, |sender: mpsc::Sender<Event>| async move {
++            if let Err(err) = watch(sender).await {
++                log::error!("Failed to monitor rfkill: {}", err);
++            }
++            std::future::pending::<()>().await
++        })
++    })
++}
++
++async fn watch(mut sender: mpsc::Sender<Event>) -> io::Result<()> {
++    let file = std::fs::File::options()
++        .read(true)
++        .custom_flags(O_NONBLOCK)
++        .open("/dev/rfkill")?;
++    let file = AsyncFd::new(file)?;
++    let mut devices = HashMap::new();
++    let mut radios = Radios::default();
++    loop {
++        read_events(&file, &mut devices).await?;
++        // Every further event restarts the wait.
++        while let Ok(result) = tokio::time::timeout(SETTLE, read_events(&file, &mut devices)).await
++        {
++            result?;
++        }
++        if let Some(event) = radios.update(Radios::new(&devices))
++            && sender.send(event).await.is_err()
++        {
++            return Ok(());
++        }
++    }
++}
++
++/// Wait for events, then read all that are queued.
++async fn read_events(
++    file: &AsyncFd<std::fs::File>,
++    devices: &mut HashMap<u32, Device>,
++) -> io::Result<()> {
++    let mut guard = file.readable().await?;
++    loop {
++        // struct rfkill_event: u32 idx, then u8 type, op, soft, hard. The
++        // kernel hands out one event per read.
++        let mut event = [0; 8];
++        match guard.get_inner().read(&mut event) {
++            Ok(8) => apply(devices, event),
++            Ok(_) => return Err(io::ErrorKind::UnexpectedEof.into()),
++            Err(err) if err.kind() == io::ErrorKind::WouldBlock => {
++                guard.clear_ready();
++                return Ok(());
++            }
++            Err(err) if err.kind() == io::ErrorKind::Interrupted => {}
++            Err(err) => return Err(err),
++        }
++    }
++}
++
++fn apply(devices: &mut HashMap<u32, Device>, event: [u8; 8]) {
++    let [i0, i1, i2, i3, kind, op, soft, hard] = event;
++    let idx = u32::from_ne_bytes([i0, i1, i2, i3]);
++    match op {
++        OP_ADD | OP_CHANGE => {
++            let blocked = soft != 0 || hard != 0;
++            devices.insert(idx, Device { kind, blocked });
++        }
++        OP_DEL => {
++            devices.remove(&idx);
++        }
++        _ => {}
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    const PLATFORM: u8 = 0;
++    const WLAN: u8 = 2;
++    const HCI: u8 = 3;
++
++    /// A ThinkPad with everything on, as `rfkill list` shows it.
++    fn thinkpad() -> (HashMap<u32, Device>, Radios) {
++        let mut devices = HashMap::new();
++        for (idx, kind) in [
++            (PLATFORM, TYPE_BLUETOOTH),
++            (WLAN, TYPE_WLAN),
++            (HCI, TYPE_BLUETOOTH),
++        ] {
++            set(&mut devices, idx, kind, OP_ADD, 0);
++        }
++        let mut radios = Radios::default();
++        // The state at login is not a change.
++        assert_eq!(radios.update(Radios::new(&devices)), None);
++        (devices, radios)
++    }
++
++    fn set(devices: &mut HashMap<u32, Device>, idx: u8, kind: u8, op: u8, soft: u8) {
++        let [a, b, c, d] = u32::from(idx).to_ne_bytes();
++        apply(devices, [a, b, c, d, kind, op, soft, 0]);
++    }
++
++    #[test]
++    fn bluetooth_alone_with_the_adapter_leaving_the_bus() {
++        let (mut devices, mut radios) = thinkpad();
++        set(&mut devices, PLATFORM, TYPE_BLUETOOTH, OP_CHANGE, 1);
++        set(&mut devices, HCI, TYPE_BLUETOOTH, OP_DEL, 0);
++        let event = radios.update(Radios::new(&devices));
++        assert_eq!(event, Some(Event::Bluetooth(false)));
++
++        set(&mut devices, PLATFORM, TYPE_BLUETOOTH, OP_CHANGE, 0);
++        let event = radios.update(Radios::new(&devices));
++        assert_eq!(event, Some(Event::Bluetooth(true)));
++        set(&mut devices, 4, TYPE_BLUETOOTH, OP_ADD, 0);
++        assert_eq!(radios.update(Radios::new(&devices)), None);
++    }
++
++    #[test]
++    fn bluetooth_with_only_the_adapter_blocked() {
++        let (mut devices, mut radios) = thinkpad();
++        set(&mut devices, HCI, TYPE_BLUETOOTH, OP_CHANGE, 1);
++        let event = radios.update(Radios::new(&devices));
++        assert_eq!(event, Some(Event::Bluetooth(false)));
++    }
++
++    #[test]
++    fn last_radio_is_not_airplane_mode() {
++        let (mut devices, mut radios) = thinkpad();
++        set(&mut devices, WLAN, TYPE_WLAN, OP_CHANGE, 1);
++        let event = radios.update(Radios::new(&devices));
++        assert_eq!(event, Some(Event::Wifi(false)));
++        set(&mut devices, PLATFORM, TYPE_BLUETOOTH, OP_CHANGE, 1);
++        let event = radios.update(Radios::new(&devices));
++        assert_eq!(event, Some(Event::Bluetooth(false)));
++    }
++
++    #[test]
++    fn both_together_is_airplane_mode() {
++        let (mut devices, mut radios) = thinkpad();
++        for soft in [1, 0] {
++            set(&mut devices, PLATFORM, TYPE_BLUETOOTH, OP_CHANGE, soft);
++            set(&mut devices, HCI, TYPE_BLUETOOTH, OP_CHANGE, soft);
++            set(&mut devices, WLAN, TYPE_WLAN, OP_CHANGE, soft);
++            let event = radios.update(Radios::new(&devices));
++            assert_eq!(event, Some(Event::Airplane(soft == 1)));
++        }
++    }
++
++    #[test]
++    fn an_adapter_that_resets_shows_nothing() {
++        let mut devices = HashMap::new();
++        let mut radios = Radios::default();
++        set(&mut devices, HCI, TYPE_BLUETOOTH, OP_ADD, 0);
++        assert_eq!(radios.update(Radios::new(&devices)), None);
++        set(&mut devices, HCI, TYPE_BLUETOOTH, OP_DEL, 0);
++        assert_eq!(radios.update(Radios::new(&devices)), None);
++        set(&mut devices, 4, TYPE_BLUETOOTH, OP_ADD, 0);
++        assert_eq!(radios.update(Radios::new(&devices)), None);
++    }
++}

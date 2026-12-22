@@ -72,9 +72,8 @@ let
   # rather than stack. The off branch uses critical urgency so dunst
   # renders it in red oxide (the dunstrc urgency_critical palette) — the
   # toggle-off event is now as unmistakable as the toggle-on one.
-  # Own OSD icons for the radio toggles: the icon theme had no usable
-  # bluetooth names, so the Bluetooth popup fell back to the same glyphs as
-  # Airplane Mode. Plain SVGs in the Steelbore palette, drawn by dunst.
+  # Own Bluetooth popup icons: plain SVGs in the Steelbore palette, drawn by
+  # dunst. Bare WMs only; COSMIC's OSD is cosmic-osd (modules/core/nix.nix).
   btIconOn = pkgs.writeText "steelbore-bluetooth-on.svg" ''
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="48" height="48">
       <path d="M6.5 7.5l11 9-5.5 4.5V3l5.5 4.5-11 9" fill="none" stroke="${steelborePalette.accent}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
