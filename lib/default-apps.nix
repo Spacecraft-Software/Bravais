@@ -84,6 +84,10 @@ let
       mimeTypes = [
         "text/html"
         "application/xhtml+xml"
+        # As some browsers spell it in their own MimeType= line.
+        "application/xhtml_xml"
+        "application/rss+xml"
+        "application/rdf+xml"
         "x-scheme-handler/http"
         "x-scheme-handler/https"
         "x-scheme-handler/about"
@@ -123,6 +127,82 @@ let
         "image/x-nikon-nef"
         "image/x-sony-arw"
         "image/x-fuji-raf"
+      ];
+    };
+
+    # The next five have no environment variable or D-Bus name; they exist
+    # because a type nobody declares is not left alone. COSMIC Files opens it
+    # with the first claimant BY NAME, and every Chromium browser claims
+    # application/pdf, so PDF files opened in Brave (constraint #69).
+    pdfViewer = {
+      description = "PDF viewer";
+      mimeTypes = [ "application/pdf" ];
+    };
+
+    mailClient = {
+      description = "Mail client — mailto: links";
+      mimeTypes = [ "x-scheme-handler/mailto" ];
+    };
+
+    archiveManager = {
+      description = "Archive manager — zip, tar, 7z and the like";
+      mimeTypes = [
+        "application/zip"
+        "application/x-tar"
+        "application/gzip"
+        "application/x-compressed-tar"
+        "application/x-bzip"
+        "application/x-bzip2"
+        "application/x-bzip-compressed-tar"
+        "application/x-bzip2-compressed-tar"
+        "application/x-xz"
+        "application/x-xz-compressed-tar"
+        "application/x-lzma"
+        "application/x-lzma-compressed-tar"
+        "application/zstd"
+        "application/x-zstd-compressed-tar"
+        "application/x-7z-compressed"
+        "application/vnd.rar"
+        "application/x-rar"
+        "application/x-cpio"
+      ];
+    };
+
+    videoPlayer = {
+      description = "Video player";
+      mimeTypes = [
+        "video/mp4"
+        "video/x-m4v"
+        "video/mpeg"
+        "video/webm"
+        "video/ogg"
+        "video/x-matroska"
+        "video/x-msvideo"
+        "video/quicktime"
+        "video/x-ms-wmv"
+        "video/x-flv"
+        "video/3gpp"
+        "video/3gpp2"
+        "video/mp2t"
+      ];
+    };
+
+    audioPlayer = {
+      description = "Audio player";
+      mimeTypes = [
+        "audio/mpeg"
+        "audio/mp4"
+        "audio/aac"
+        "audio/flac"
+        "audio/ogg"
+        "audio/x-vorbis+ogg"
+        "audio/x-opus+ogg"
+        "audio/webm"
+        "audio/x-wav"
+        "audio/vnd.wave"
+        "audio/x-aiff"
+        "audio/x-matroska"
+        "audio/x-ms-wma"
       ];
     };
 
@@ -339,6 +419,100 @@ let
       ];
     };
 
+    # ── pdfViewer ─────────────────────────────────────────────────────────
+    cosmic-reader = {
+      name = "COSMIC Reader";
+      role = "pdfViewer";
+      # Arrives with services.desktopManager.cosmic, not a bundle.
+      desktopId = "com.system76.CosmicReader.desktop";
+    };
+    pdfcraft = {
+      name = "PdfCraft";
+      role = "pdfViewer";
+      # Flatpak, installed by hand.
+      desktopId = "ai.storyteller.pdfcraft.desktop";
+    };
+    okular = {
+      name = "Okular";
+      role = "pdfViewer";
+      # Okular has one entry per format; this is the one that claims PDF.
+      desktopId = "okularApplication_pdf.desktop";
+    };
+    papers = {
+      name = "Papers";
+      role = "pdfViewer";
+      # Arrives with services.desktopManager.gnome.
+      desktopId = "org.gnome.Papers.desktop";
+    };
+
+    # ── mailClient ────────────────────────────────────────────────────────
+    tuta = {
+      name = "Tuta Mail";
+      role = "mailClient";
+      # Flatpak (modules/packages/flatpak.nix), as is Wavebox.
+      desktopId = "com.tutanota.Tutanota.desktop";
+    };
+    wavebox-mail = {
+      name = "Wavebox";
+      role = "mailClient";
+      desktopId = "io.wavebox.Wavebox.desktop";
+    };
+
+    # ── archiveManager ────────────────────────────────────────────────────
+    ark = {
+      name = "Ark";
+      role = "archiveManager";
+      # Arrives with Plasma (modules/desktops/plasma.nix).
+      desktopId = "org.kde.ark.desktop";
+    };
+    nautilus-archives = {
+      name = "Files (Nautilus)";
+      role = "archiveManager";
+      # A slug fills one role, hence the second entry. It extracts beside
+      # the archive instead of showing what is in it.
+      desktopId = "org.gnome.Nautilus.desktop";
+    };
+
+    # ── videoPlayer ───────────────────────────────────────────────────────
+    cosmic-player = {
+      name = "COSMIC Player";
+      role = "videoPlayer";
+      desktopId = "com.system76.CosmicPlayer.desktop";
+    };
+    mpv = {
+      name = "mpv";
+      role = "videoPlayer";
+      desktopId = "mpv.desktop";
+    };
+    vlc = {
+      name = "VLC";
+      role = "videoPlayer";
+      # Flatpak (modules/packages/flatpak.nix).
+      desktopId = "org.videolan.VLC.desktop";
+    };
+
+    # ── audioPlayer ───────────────────────────────────────────────────────
+    cosmic-player-audio = {
+      name = "COSMIC Player";
+      role = "audioPlayer";
+      desktopId = "com.system76.CosmicPlayer.desktop";
+    };
+    amberol = {
+      name = "Amberol";
+      role = "audioPlayer";
+      desktopId = "io.bassi.Amberol.desktop";
+    };
+    mpv-audio = {
+      name = "mpv";
+      role = "audioPlayer";
+      desktopId = "mpv.desktop";
+    };
+    vlc-audio = {
+      name = "VLC";
+      role = "audioPlayer";
+      desktopId = "org.videolan.VLC.desktop";
+    };
+
     # ── termEditor ──────────────────────────────────────────────────────
     msedit = {
       name = "Microsoft Edit";
@@ -502,29 +676,14 @@ in
 {
   inherit roles mimeDefaults;
 
-  # `app now <role> <slug>`: a handler change without a rebuild. The XDG MIME
-  # spec reads $XDG_CONFIG_HOME/<desktop>-mimeapps.list (desktop lowercased,
-  # one per $XDG_CURRENT_DESKTOP entry) BEFORE mimeapps.list, which Home
-  # Manager owns and links read-only. So `app now` writes one of those per
-  # session desktop, and the next activation deletes every file that starts
-  # with `marker` (users/mj/default-apps.nix) — the registry stays the only
-  # durable choice, as with `theme now`. `desktops` is every session this
-  # flake can start; the command also covers the running one if it is not
-  # listed.
-  appNow = {
-    marker = "# steelbore app now: the next rebuild removes this file";
-    desktops = [
-      "gnome"
-      "kde"
-      "cosmic"
-      "niri"
-      "leftwm"
-      "margo"
-    ];
-  };
+  # First line of the files the old, Nushell-only `app now` wrote. Kept so the
+  # next activation can still remove them (users/mj/default-apps.nix); choices
+  # without a rebuild are steelbore-defaults' (pkgs/steelbore-defaults) now.
+  oldAppNowMarker = "# steelbore app now: the next rebuild removes this file";
 
   # Every registered app, pkgs-free — this is what the `app-registry` flake
-  # output serialises and the `app` command reads.
+  # output serialises, the `app` command reads, and steelbore-defaults finds
+  # at ~/.config/steelbore/default-apps.json.
   registry = {
     roles = builtins.listToAttrs (
       map (r: {
@@ -551,7 +710,7 @@ in
           source = sourceOf s;
           active = roles.${merged.${s}.role}.slug == s;
           # What this app would bind if chosen — the role's list, or the
-          # entry's narrower one. `app now` binds exactly this.
+          # entry's narrower one. steelbore-defaults binds exactly this.
           mimeTypes = merged.${s}.mimeTypes or roleDefs.${merged.${s}.role}.mimeTypes;
         };
       }) checkedSlugs

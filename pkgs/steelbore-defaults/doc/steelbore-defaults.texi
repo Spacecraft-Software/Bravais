@@ -1,0 +1,272 @@
+\input texinfo   @c -*- texinfo -*-
+@c SPDX-FileCopyrightText: 2026 Mohamed Hammad <Mohamed.Hammad@SpacecraftSoftware.org>
+@c SPDX-License-Identifier: CC-BY-SA-4.0
+@c
+@c Built by package.nix. By hand: makeinfo --no-split steelbore-defaults.texi
+@c %**start of header
+@setfilename steelbore-defaults.info
+@documentencoding UTF-8
+@documentlanguage en
+@settitle steelbore-defaults
+@c %**end of header
+
+@set VERSION 0.1.0
+@set UPDATED 2026-12-22
+@set SUBDOMAIN https://Bravais.SpacecraftSoftware.org/
+
+@copying
+This manual is for steelbore-defaults (version @value{VERSION}, updated
+@value{UPDATED}), which shows and sets the application that opens each file
+and link type.
+
+Copyright @copyright{} 2026 Mohamed Hammad & Spacecraft Software.
+
+@quotation
+This document is licensed under the Creative Commons Attribution-ShareAlike
+4.0 International License (CC-BY-SA-4.0).  To view a copy of this licence,
+visit @url{https://creativecommons.org/licenses/by-sa/4.0/}.
+@end quotation
+@end copying
+
+@dircategory Spacecraft Software
+@direntry
+* steelbore-defaults: (steelbore-defaults).   Which application opens what.
+@end direntry
+
+@titlepage
+@title steelbore-defaults
+@subtitle Which application opens what
+@subtitle Version @value{VERSION} --- @value{UPDATED}
+@author Mohamed Hammad
+@page
+@vskip 0pt plus 1filll
+@insertcopying
+
+Maintained by Mohamed Hammad
+@email{Mohamed.Hammad@@SpacecraftSoftware.org}.
+@*
+@uref{@value{SUBDOMAIN}}
+@end titlepage
+
+@contents
+
+@ifnottex
+@node Top
+@top steelbore-defaults
+
+@insertcopying
+@end ifnottex
+
+@menu
+* Overview::    Why a PDF file can open in a web browser.
+* Looking::     What opens each type, and what else claims it.
+* Choosing::    Setting a type or a whole role, and going back.
+* Lasting::     Which choices a rebuild keeps.
+* Browsing::    The interactive view and its keys.
+* Settings::    Theme, keys and accessible mode.
+* Scripts::     JSON, exit codes and the schema.
+* Files::       What it reads and writes.
+* Index::       Complete index.
+@end menu
+
+@node Overview
+@chapter Overview
+@cindex PDF files, opened by a browser
+
+Every application says in its launcher which types it can open, and most web
+browsers claim PDF files.  When no default is set, the desktop has to pick one
+of the claimants.  COSMIC Files takes the first by name, so on a system with
+Brave installed a PDF file opened in Brave.
+
+@command{steelbore-defaults} shows such types and sets a default for them.  A
+choice counts at once, in every desktop session, without a rebuild.  It never
+installs an application and never changes a launcher.
+
+@node Looking
+@chapter Looking
+@cindex audit
+
+@example
+steelbore-defaults audit
+steelbore-defaults list --role browser
+steelbore-defaults get .pdf
+steelbore-defaults apps --browsers
+@end example
+
+The first shows the types that a browser claims and that have no working
+default.  The second shows the types of a role, the third every application
+that can open PDF files, and the last what each browser claims.
+
+A type has one of three states.
+
+@table @code
+@item set
+A default is set and installed.
+@item unset
+No default is set.  What opens it is an accident of names.
+@item missing
+A default is set, but that application is not installed.
+@end table
+
+@code{opens} is the application that opens the type in COSMIC Files.  For a
+type that is @code{unset}, other programs may pick a different one.
+
+@node Choosing
+@chapter Choosing
+@cindex roles
+@cindex extensions
+@cindex link schemes
+
+@example
+steelbore-defaults set .pdf okular
+steelbore-defaults set mailto: tuta
+steelbore-defaults set browser firefox
+steelbore-defaults reset .pdf
+@end example
+
+The target is a type such as @code{application/pdf}, a file extension with its
+dot, a link scheme with its colon, or a role.  A role stands for all of its
+types: @code{browser} sets web pages and links together.  The application is a
+name, a short name from the registry, or the ID that @code{app list} shows.
+When two applications share a name, the program lists their IDs and changes
+nothing.
+
+@option{--dry-run} shows what would change.  @code{reset} goes back to what the
+system declares, and @code{reset --all} does so for every choice.
+
+@cindex short forms
+@code{audit}, @code{list}, @code{get}, @code{set} and @code{reset} are short
+for @code{type list --unset --browsers}, @code{type list}, @code{type get},
+@code{type set} and @code{type reset}; @code{apps} and @code{browsers} for
+@code{app list} and @code{app list --browsers}.
+
+@node Lasting
+@chapter Lasting
+@cindex rebuild
+@cindex temporary choices
+
+A choice stays until you reset it.  A rebuild ends it only when the system now
+declares another application for that type, because the newer decision counts.
+
+With @option{--temporary}, a choice ends at the next rebuild or restart.  The
+Nushell command @code{app now} makes such choices.
+
+To change what the system declares, use @code{app set @var{role} @var{slug}} in
+Nushell and rebuild.  The environment variables @env{BROWSER} and @env{EDITOR}
+change only that way.
+
+@node Browsing
+@chapter Browsing
+@cindex keys
+@cindex interactive view
+
+@code{steelbore-defaults type list -E} opens the records full screen;
+@code{app list -E} and @code{type get -E} do the same.  It changes nothing.
+
+@multitable @columnfractions .32 .6
+@headitem Keys @tab Effect
+@item Arrows, @kbd{h j k l} @tab Move between rows and columns
+@item @key{PgUp}, @key{PgDn}, @kbd{Ctrl+B}, @kbd{Ctrl+F} @tab Page up and down
+@item @key{Home}, @key{End}, @kbd{gg}, @kbd{G} @tab First and last row
+@item @key{Tab}, @kbd{w} @tab Next column
+@item @key{Enter} @tab Every field of the row
+@item @kbd{/} @tab Show only rows that contain a text
+@item @key{F3}, @kbd{n}, @kbd{Shift+F3}, @kbd{N} @tab Next and previous match
+@item @kbd{s} @tab Sort by the column: up, down, off
+@item @key{Space} @tab Mark the row
+@item @kbd{e} @tab Write the rows shown to a new JSON file
+@item @key{F1}, @kbd{?} @tab The list of keys
+@item @key{Esc}, @kbd{q}, @kbd{:q}, @kbd{Ctrl+C} @tab Close or quit
+@end multitable
+
+Marked rows are printed as JSON when the view closes; with none marked, the
+rows last exported are.  An export never replaces a file.
+
+The view needs a terminal.  In a pipe, for an agent and in accessible mode the
+records are printed instead.
+
+@node Settings
+@chapter Settings
+@cindex settings
+@cindex theme
+@cindex accessible mode
+
+Settings go in @file{~/.config/steelbore/defaults.json}.  Every part is
+optional:
+
+@example
+@{
+  "accessibility": @{ "enabled": true @},
+  "keys": @{ "down": ["down", "ctrl+n"], "quit": ["q"] @}
+@}
+@end example
+
+@code{keys} replaces the keys of an action.  The actions are @code{up},
+@code{down}, @code{left}, @code{right}, @code{page-up}, @code{page-down},
+@code{top}, @code{bottom}, @code{focus}, @code{open}, @code{mark},
+@code{search}, @code{next}, @code{previous}, @code{sort}, @code{export},
+@code{help}, @code{back} and @code{quit}.  A space makes a sequence, as in
+@code{"g g"}.  @key{Insert} and @key{CapsLock} belong to screen readers and
+are refused.
+
+Colours come from the system theme: @option{--theme}, then
+@file{~/.config/steelbore/theme.toml}, then @env{SPACECRAFT_THEME}, then
+@file{/etc/steelbore/theme.toml}, then Steelbore Modern.  @env{NO_COLOR} and
+@option{--no-color} turn colour off.
+
+Accessible mode prints one @samp{field: value} per line, uses the
+high-contrast theme and opens no interactive view.  Turn it on with
+@option{--accessible}, @code{SPACECRAFT_A11Y=1} or the settings file, and off
+with @option{--no-accessible}.
+
+@node Scripts
+@chapter Scripts
+@cindex JSON
+@cindex exit codes
+@cindex schema
+
+Output is JSON in a pipe, when @env{AI_AGENT}, @env{AGENT} or @env{CI} is set,
+and with @option{--json}.  @option{--format} also takes @code{jsonl},
+@code{yaml} and @code{csv}, and @option{--fields} limits the fields.  Records
+go to standard output, and messages to standard error.
+
+@multitable @columnfractions .1 .8
+@headitem Code @tab Meaning
+@item 0 @tab Success, also when there was nothing to do
+@item 1 @tab Failure
+@item 2 @tab Wrong arguments
+@item 3 @tab No such type, role or application
+@item 4 @tab Permission denied
+@item 5 @tab Conflict: a shared name, or a damaged record or setting
+@end multitable
+
+Each error carries a @code{hint} with the command to run next.
+@code{steelbore-defaults schema} describes every command as JSON Schema;
+@option{--format} @code{anthropic}, @code{openai}, @code{gemini} or @code{mcp}
+prints it as tool definitions.
+
+@node Files
+@chapter Files
+@cindex mimeapps.list
+
+@table @file
+@item ~/.config/mimeapps.list
+What the system declares.  Home Manager writes it; this program only reads it.
+@item ~/.config/@var{desktop}-mimeapps.list
+Your choices, one file for each desktop.  Desktops read these first.  Lines
+that this program did not write, such as a default set in COSMIC Files, are
+kept unless you set or reset the same type here.
+@item ~/.config/steelbore/default-apps.json
+The roles and short names, written by Home Manager.
+@item ~/.local/share/steelbore-defaults/choices.json
+The record of your choices.
+@end table
+
+A file that is a symbolic link belongs to something else.  It is left alone,
+and a warning says so.
+
+@node Index
+@unnumbered Index
+@printindex cp
+
+@bye

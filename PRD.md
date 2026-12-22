@@ -304,11 +304,13 @@ application, and switching is a single edit.
 
 ```nix
 { editor = "cosmic-edit"; browser = "chrome"; fileManager = "cosmic-files";
-  imageViewer = "oculante"; termEditor = "msedit"; }   # default-apps.nix
+  imageViewer = "oculante"; pdfViewer = "cosmic-reader"; mailClient = "tuta";
+  archiveManager = "ark"; videoPlayer = "cosmic-player";
+  audioPlayer = "cosmic-player-audio"; termEditor = "msedit"; }   # default-apps.nix
 ```
 
 `lib/default-apps.nix` — builtins-only, like `lib/palette.nix`, so it never
-drags in a system config — defines five **handler roles** and resolves each to a
+drags in a system config — defines ten **handler roles** and resolves each to a
 catalog entry, threaded as `steelboreApps`. `users/mj/default-apps.nix` is the
 only consumer, and holds the only `xdg.mimeApps` block in the tree.
 
@@ -318,6 +320,7 @@ only consumer, and holds the only `xdg.mimeApps` block in the tree.
 | `browser` | `text/html`, `application/xhtml+xml`, `x-scheme-handler/*`, and `$BROWSER` |
 | `fileManager` | `inode/directory` **and** the `org.freedesktop.FileManager1` D-Bus name, which "Show in folder" resolves instead (with `cosmic-files`, Plasma answers with Dolphin and GNOME with Nautilus: the COSMIC applet would draw its desktop icons over their windows) |
 | `imageViewer` | Image types incl. PSD, EXR and camera RAW formats |
+| `pdfViewer`, `mailClient`, `archiveManager`, `videoPlayer`, `audioPlayer` | Their file types and `mailto:`. Undeclared, these opened in whichever claimant came first by name, a browser for PDF (CONSTRAINTS.md #69) |
 | `termEditor` | `$EDITOR`, `$VISUAL`, the `edit` alias, `git core.editor`. Binds no MIME types |
 
 **The role owns the MIME list, not the application** (CONSTRAINTS.md #22). An
@@ -619,6 +622,7 @@ nixpkgs blanks the five URLs and `ANSI_COLOR` once `ID ≠ nixos` and hardcodes 
 - **Touchpad key:** `steelbore-touchpad-toggle` (Rust, `pkgs/steelbore-touchpad-toggle`), enabled as `steelbore.hardware.touchpad` in `hosts/thinkpad/default.nix` (module `modules/hardware/touchpad.nix`). `toggle`, `on`, `off` and `status --json` write the kernel's input `inhibited` attribute (Linux 5.6+) of every device that reports `BTN_TOOL_FINGER` and is not a touch screen, so the touchpad goes quiet below evdev for every session; the TrackPoint is a separate device. A udev rule on the event node (`ID_INPUT_TOUCHPAD=1`) gives the `input` group write access to the parent's `inhibited` file, so there is no sudo and no daemon. Super+Ctrl+T in all six sessions (docs/keybindings.md); a notification through `notify-send`. Desktop touchpad settings do not see it, and it resets to on at boot (constraint #63)
 - **Browser key:** `steelbore-browser` (Rust, `pkgs/steelbore-browser`, on PATH from `modules/desktops/shared.nix` whenever a desktop is on). F12, the ThinkPad star key (`XF86Favorites`), runs `steelbore-browser open`, which starts the saved browser or, with none saved, the `x-scheme-handler/https` default; Shift+F12 runs `pick`, a rofi list (rofi by store path, so GNOME, Plasma and COSMIC get it too) of every desktop entry with the `WebBrowser` category or an `https` handler, found in the XDG data directories at run time (Flatpak exports included), and saves the choice to `~/.config/steelbore/browser` with no rebuild. `set`, `list` and `status` with `--json`, plus `schema` and `describe`, per the CLI Standard. All six sessions (docs/keybindings.md)
 - **One menu entry per application:** `steelbore-menu` (Rust, `pkgs/steelbore-menu`), enabled as `steelbore.menu` in `hosts/common.nix` (module `modules/desktops/menu.nix`). `duplicate list` shows the names some session lists twice, `duplicate apply` keeps one of each and hides the rest, `entry keep`, `entry hide`, `duplicate allow` and `entry restore` change single decisions, `entry list` shows entries (`--broken`, `--hidden`), and people have short forms (`duplicates`, `fix`, `keep`, `hide`, `allow`, `undo`, `list`). Per the CLI Standard: `--json` everywhere, `--dry-run` on every change, `schema` (also as Anthropic, OpenAI, Gemini and MCP tools), `describe`, and a browse view (`-E`) with remappable CUA and Vim keys. Colours come from the §11.6 system theme, accessible mode prints one `field: value` per line, and the manual is `info steelbore-menu`. Hiding writes a copy with `NoDisplay=true` and the same ID into `~/.local/share/applications`, which overrides Nix and Flatpak entries in every session; the user's own files are backed up first and nothing is deleted. A shared name alone never hides anything: the target, window class or ID must agree, or the other entry must be unable to start. A user service repeats the decisions at login and when launchers change, brings an entry back when the one kept instead is gone, and only notifies about new duplicates. Names in `steelbore.menu.allow` are left alone (constraint #68)
+- **Default application per type:** `steelbore-defaults` (Rust, `pkgs/steelbore-defaults`, installed by `users/mj/default-apps.nix`). `type list` shows every file and link type, what opens it and what else claims it (`--unset --browsers`, short form `audit`, for those a browser may open by accident), `type get` the candidates of one type, `app list --browsers` what each browser claims. `type set` and `type reset` change a type, a `.extension`, a `scheme:` or a whole role live in every session; choices outlive rebuilds until the declaration changes, except with `--temporary`, which `app now` uses. Same output layer, themes, accessible mode and `-E` view as `steelbore-menu`; the manual is `info steelbore-defaults` (constraint #69)
 - **Keyboard settings key:** F11, the ThinkPad keyboard key (`XF86KbdLightOnOff`), opens the session's keyboard settings: GNOME Settings, `systemsettings kcm_keyboard`, `cosmic-settings keyboard`; it is unbound under Niri, Margo and LeftWM, by the maintainer's choice. gsd's and PowerDevil's keyboard-backlight toggles give the key up; `steelbore-kbd-light-cycle` stays installed but unbound (the firmware's Fn+Space sets the backlight)
 - **Console mouse:** `steelbore-reticle` (Rust, `pkgs/steelbore-reticle`), enabled as `steelbore.console.mouse` in `hosts/common.nix` (module `modules/core/reticle.nix`). It replaced gpm. It drives the kernel's own selection ioctls (`TIOCLINUX`: `TIOCL_SETSEL`, `TIOCL_PASTESEL`, `TIOCL_GETMOUSEREPORTING`), so the console that greetd and the themed getty run on is untouched: left-drag selects (double click a word, triple click a line), right-click extends, middle-click pastes, and a program that enables xterm mouse reporting gets the clicks. Input is read from every evdev pointing device without grabbing (mice, the TrackPoint, Escape Pod's virtual pointer, touchpads with tap-to-click, absolute tablets), with hotplug through inotify on `/dev/input`. The service runs as root bounded to `CAP_SYS_ADMIN` (required by `TIOCL_SETSEL` since Linux 6.7) and sandboxed; `steelbore-reticle device list` / `console get` / `schema` / `describe` follow the CLI Standard. No `/dev/gpmctl` protocol and no wheel (the console has no scrollback since Linux 5.9)
 - **Input method:** iBus enabled with an empty engine list — the daemon idles on US-only input but provides the D-Bus surface that the iBus Wayland panel autostart expects, which otherwise surfaces an error popup (notably under COSMIC)
@@ -2275,8 +2279,9 @@ to tokens or the toolkit default for a local theme.
 **Default applications.** One word per role in `default-apps.nix`; roles and
 catalog in `lib/default-apps.nix`; drop-ins in `apps/<slug>.nix`;
 `users/mj/default-apps.nix` is the only `xdg.mimeApps` consumer. `app now` switches a
-role live through the per-desktop `<desktop>-mimeapps.list` files the XDG spec reads
-first, and the next activation deletes them. The role owns the
+role live through `steelbore-defaults`, which writes the per-desktop
+`<desktop>-mimeapps.list` files desktops read first; the next activation ends the
+choice. `steelbore-defaults type set` makes one that lasts (CONSTRAINTS.md #69). The role owns the
 MIME list, never the app (CONSTRAINTS.md #22). See §2.6 and the `default-apps`
 skill.
 

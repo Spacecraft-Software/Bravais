@@ -10,12 +10,21 @@
 #   app now <role> <slug>    switch live until the next rebuild (no edit here)
 #   app now off [role]       drop the live switch
 #
+# One type instead of a whole role, live, and kept across rebuilds:
+#   steelbore-defaults audit             types a browser may open by accident
+#   steelbore-defaults set .pdf okular   and `reset .pdf` to come back here
+#
 # Registered slugs (see lib/default-apps.nix for the catalog):
 #   editor        cosmic-edit  gnome-text-editor  gedit  zed  lapce  vscode
 #                 vscodium  vscodium-flatpak  kate  kwrite
 #   browser       chrome  brave  edge  opera  browseros
 #   fileManager   cosmic-files  nautilus
 #   imageViewer   oculante  loupe  gwenview  feh
+#   pdfViewer     cosmic-reader  pdfcraft  okular  papers
+#   mailClient    tuta  wavebox-mail
+#   archiveManager  ark  nautilus-archives
+#   videoPlayer   cosmic-player  mpv  vlc
+#   audioPlayer   cosmic-player-audio  amberol  mpv-audio  vlc-audio
 #   termEditor    msedit  helix  nvim  vim
 #
 # Drop-ins live in ./apps/ — one file per app, filename is the slug. A drop-in
@@ -29,5 +38,10 @@
   browser = "browseros";
   fileManager = "cosmic-files";
   imageViewer = "oculante";
+  pdfViewer = "cosmic-reader";
+  mailClient = "tuta";
+  archiveManager = "ark";
+  videoPlayer = "cosmic-player";
+  audioPlayer = "cosmic-player-audio";
   termEditor = "msedit";
 }

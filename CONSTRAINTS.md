@@ -521,3 +521,29 @@ What it relies on, and must keep:
 The record and the backups of the user's own launchers are in
 `~/.local/share/steelbore-menu`. The six sessions were not checked on the
 machine yet.
+
+### 69. A type nobody declares opens in the first claimant by name
+
+COSMIC Files opened a PDF in Brave (2026-12-22) although neither `xdg-mime` nor
+`gio` named it. It reads only the `mimeapps.list` files, not `mimeinfo.cache`
+(`src/mime_app.rs`), and for a type without a default it sorts the applications
+that claim it by name and takes the first. Every Chromium browser claims
+`application/pdf`. `xdg-mime query default` answers from a different rule, so it
+does not show the problem; `steelbore-defaults audit` does.
+
+- **The durable fix is a role** in `lib/default-apps.nix`. `pdfViewer`,
+  `mailClient`, `archiveManager`, `videoPlayer` and `audioPlayer` exist for this
+  reason alone and drive no environment variable.
+- **`~/.config/<desktop>-mimeapps.list` is the user's.** Desktops read it before
+  Home Manager's `mimeapps.list`. `steelbore-defaults` writes one per session
+  (`DESKTOPS` in `src/store.rs`; a new session goes there too), and COSMIC Files
+  writes `cosmic-mimeapps.list` once it exists, dropping comments. So ownership
+  is per line, by the record in `~/.local/share/steelbore-defaults`, never by a
+  marker in the file, and nothing may delete these files wholesale.
+- **COSMIC looks up the whole `XDG_CURRENT_DESKTOP`**, lowercased, not each part
+  as the XDG spec says. Margo's is `margo:mango`, hence a file of that name too.
+- **The activation runs `type sync`**, which ends temporary choices and those
+  whose declaration changed. It must not fail the activation (#30).
+- **`output.rs`, `table.rs`, `shaped.rs` and `explore.rs` are links into
+  `pkgs/steelbore-menu`**, and the theme files into `pkgs/preflight`;
+  `package.nix` replaces them with the files. `cargo fmt` follows the links.

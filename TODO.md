@@ -508,6 +508,9 @@ This document tracks the implementation status of the Bravais NixOS distribution
 - [✓] **`shell.nix` / `development.nix`**: `$EDITOR`, `$VISUAL`, `$BROWSER`, both `edit` aliases and `git core.editor` read the registry — six hardcoded sites collapsed to one
 - [✓] **`shell.nix`**: `app list` / `show` / `candidates` / `set` Nushell command, mirroring `theme`
 - [✓] **`shell.nix`**: `app now <role> <slug>` / `app now off [role]` — a live switch, like `theme now`: writes `~/.config/<desktop>-mimeapps.list` for every session desktop (the XDG spec reads it before the read-only `mimeapps.list`); the next activation deletes every file carrying its marker line
+- [✓] **`lib/default-apps.nix`**: Roles `pdfViewer`, `mailClient`, `archiveManager`, `videoPlayer`, `audioPlayer`, so none of these types is left to a by-name pick (constraint #69)
+- [✓] **`pkgs/steelbore-defaults`**: Rust tool to audit and set the default per type or role, live and lasting; `app now` uses it with `--temporary`
+- [ ] Verify on hardware: a PDF opens in COSMIC Reader from COSMIC Files, `steelbore-defaults set .pdf okular` takes effect in all six sessions, and the choice survives a rebuild
 
 ---
 

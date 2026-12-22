@@ -6,6 +6,9 @@
 // pkgs/preflight/src/output.rs; shaped.rs renders the `yaml` and `csv` forms
 // and table.rs the human one. Colours are roles of the active theme (theme.rs,
 // Standard §11.1, §11.6); none is named here.
+//
+// pkgs/steelbore-defaults links to this file, table.rs, shaped.rs and
+// explore.rs, so nothing in them may name this tool.
 
 use std::io::{IsTerminal, Write};
 use std::sync::OnceLock;
@@ -69,7 +72,7 @@ pub fn set_command(line: String) {
 }
 
 pub fn command() -> &'static str {
-    COMMAND.get().map_or("steelbore-menu", String::as_str)
+    COMMAND.get().map_or(env!("CARGO_PKG_NAME"), String::as_str)
 }
 
 /// One word of a command line that can be pasted into a shell. Entry IDs and
@@ -113,7 +116,7 @@ fn detect_tool_agent() -> Option<String> {
     None
 }
 
-/// Canonical exit codes (CLI Standard §4). `steelbore-menu schema`
+/// Canonical exit codes (CLI Standard §4). The `schema` command
 /// publishes this table.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u8)]
@@ -122,7 +125,7 @@ pub enum Exit {
     Usage = 2,
     NotFound = 3,
     Permission = 4,
-    /// The record file is damaged.
+    /// The record file is damaged, or a name fits more than one thing.
     Conflict = 5,
 }
 
@@ -254,7 +257,7 @@ impl A11ySource {
         match self {
             Self::Flag => "--accessible / --no-accessible",
             Self::Env => "SPACECRAFT_A11Y",
-            Self::Config => "menu.json",
+            Self::Config => "settings file",
             Self::Hint => "NO_COLOR, TERM=dumb or GTK_MODULES",
             Self::Default => "default",
         }

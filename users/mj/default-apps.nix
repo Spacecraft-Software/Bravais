@@ -12,6 +12,7 @@
 let
   roles = steelboreApps.roles;
   fm = roles.fileManager;
+  inherit (import ../../pkgs { inherit pkgs; }) steelbore-defaults;
 
   # Roles whose app is not already carried by a modules/packages bundle
   # install themselves, so a drop-in (apps/majestic.nix) needs no second
@@ -57,6 +58,7 @@ in
   #
   # To change a handler:  app set <role> <slug>   (then `rebuild`)
   # To see the options:   app candidates <role>
+  # Without a rebuild:    steelbore-defaults set <type or role> <app>
   #
   # The bindings are generated from the ROLE's MIME list, never from the
   # application's own MimeType= line. That is the whole point — see the
@@ -82,22 +84,28 @@ in
     associations.added = lib.mapAttrs (_: id: [ id ]) mimeBindings;
   };
 
-  home.packages = activePackages;
+  home.packages = activePackages ++ [ steelbore-defaults ];
 
-  # Undo every `app now` at activation (see appNow in lib/default-apps.nix):
-  # delete the per-desktop mimeapps files it wrote, identified by their first
-  # line so a hand-written <desktop>-mimeapps.list is never touched, and its
-  # state file. After a rebuild the registry alone decides again.
-  home.activation.appNowReset = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+  # What steelbore-defaults knows the roles, slugs and declared handlers from.
+  xdg.configFile."steelbore/default-apps.json".text = builtins.toJSON steelboreApps.registry;
+
+  # After the registry above is linked: drop the temporary choices (`app now`)
+  # and those this generation's declarations replace; lasting ones stay. It
+  # touches only lines it wrote itself. A failure must not stop the activation,
+  # which would strand every other user-level change (CONSTRAINTS.md #30).
+  # First, the files of the earlier `app now`, known by their first line.
+  home.activation.defaultAppsSync = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
     cfg="''${XDG_CONFIG_HOME:-$HOME/.config}"
     for f in "$cfg"/*-mimeapps.list; do
       if [ -f "$f" ] && [ ! -L "$f" ] \
-        && [ "$(head -n 1 "$f")" = ${lib.escapeShellArg steelboreApps.appNow.marker} ]; then
+        && [ "$(head -n 1 "$f")" = ${lib.escapeShellArg steelboreApps.oldAppNowMarker} ]; then
         $DRY_RUN_CMD rm -f "$f"
       fi
     done
     $DRY_RUN_CMD rm -f "$cfg/steelbore/app-now.json"
     unset cfg f
+    $DRY_RUN_CMD ${lib.getExe steelbore-defaults} type sync --format human \
+      || echo "steelbore-defaults: live choices were not synced; run: steelbore-defaults type sync" >&2
   '';
 
   xdg.dataFile = {
