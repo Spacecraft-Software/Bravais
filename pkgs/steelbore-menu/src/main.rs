@@ -765,6 +765,7 @@ impl Run {
         ask: bool,
     ) -> Outcome {
         self.check_fields(Records::Steps)?;
+        after.inherit_backups(before);
         let Steps { steps, warnings } =
             world
                 .store

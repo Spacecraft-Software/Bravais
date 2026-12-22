@@ -67,6 +67,18 @@ impl State {
         hidden.chain(shown).collect()
     }
 
+    /// Take over the backups `before` knows of for entries still covered here.
+    /// An entry that goes from hidden to shown, or back, gets a new record,
+    /// and its cover is the only file left in place of the user's.
+    pub fn inherit_backups(&mut self, before: &Self) {
+        let known = self.backups();
+        for (id, path) in before.backups() {
+            if !known.contains_key(&id) {
+                self.set_backup(&id, Some(path));
+            }
+        }
+    }
+
     fn set_backup(&mut self, id: &str, path: Option<PathBuf>) {
         if let Some(h) = self.hidden.get_mut(id) {
             h.backup = path;

@@ -226,6 +226,42 @@ fn a_left_over_web_app_loses_to_the_working_one() {
 }
 
 #[test]
+fn two_web_apps_of_one_name_wait_for_a_choice() {
+    let h = Home::new();
+    let chrome = h.program("chrome");
+    for id in ["aaa", "bbb"] {
+        desktop(
+            &h.user(&format!("chrome-{id}-Default.desktop")),
+            "Mail",
+            &format!("{chrome} --app-id={id}"),
+            &format!("StartupWMClass=crx_{id}\n"),
+        );
+    }
+    assert!(h.ok(&["duplicate", "apply", "--yes"]).is_empty());
+    let roles = h.ok(&["duplicate", "list"]);
+    assert!(roles.iter().any(|r| r["role"] == "undecided"));
+}
+
+#[test]
+fn changing_ones_mind_does_not_lose_the_users_launcher() {
+    let h = Home::new();
+    let app = h.program("app");
+    desktop(&h.system("a.desktop"), "App", &app, "");
+    desktop(&h.user("b.desktop"), "App", &app, "NotShowIn=KDE;\n");
+    let own = fs::read_to_string(h.user("b.desktop")).unwrap();
+    for last in ["a.desktop", "b.desktop"] {
+        // Hidden, then shown everywhere, then hidden again.
+        for id in ["a.desktop", "b.desktop", last] {
+            h.ok(&["entry", "keep", id]);
+            assert_ne!(fs::read_to_string(h.user("b.desktop")).unwrap(), own);
+        }
+        h.ok(&["entry", "restore", "--all"]);
+        assert_eq!(fs::read_to_string(h.user("b.desktop")).unwrap(), own);
+        assert!(!h.user("a.desktop").exists());
+    }
+}
+
+#[test]
 fn different_programs_of_one_name_wait_for_a_choice() {
     let h = Home::new();
     h.program("gnome-system-monitor");

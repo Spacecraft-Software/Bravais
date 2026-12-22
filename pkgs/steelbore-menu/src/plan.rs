@@ -95,11 +95,9 @@ fn same_app(a: &Entry, b: &Entry, places: &Places) -> Option<Evidence> {
     if ta.is_some() && ta == tb {
         return Some(Evidence::SameTarget);
     }
-    if matches!(
-        (&ta, &tb),
-        (Some(Target::WebApp(_)), Some(Target::WebApp(_)))
-    ) {
-        return Some(Evidence::SameApp);
+    // Two sites called "Mail" are two applications.
+    if let (Some(Target::WebApp(_)), Some(Target::WebApp(_))) = (&ta, &tb) {
+        return None;
     }
     let class = |e: &Entry| e.fields.wm_class.as_ref().map(|c| c.to_lowercase());
     if class(a).is_some() && class(a) == class(b) {
