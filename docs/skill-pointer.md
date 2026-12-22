@@ -16,7 +16,8 @@ symlink per Construct skill, each pointing through the mutable pointer:
 ~/.agents/skills/                    real directory, owned by the activation script
 ~/.agents/skills/<skill>          -> ~/.local/state/construct/current/<skill>   # one per Construct skill
 ~/.agents/skills/<other>/            a real directory another installer owns (Orca's three) — ignored: never replaced or pruned
-~/.claude/skills/<skill>          -> ~/.local/state/construct/current/<skill>   # `per-skill` agentPaths: Claude Code, Kiro, Qwen, Antigravity (~/.gemini/config/skills)
+~/.kiro/skills/<skill>            -> ~/.local/state/construct/current/<skill>   # `per-skill` agentPaths: Kiro, Qwen, Antigravity (~/.gemini/config/skills)
+~/.claude/skills/synced/             written by Claude Code from the claude.ai account — `none`: `skills-sync` does not reach it, uploads to claude.ai do
 ~/.codex/skills, ~/.opencode/skills   nothing from Construct — `none`: those harnesses read ~/.agents/skills themselves
 ```
 

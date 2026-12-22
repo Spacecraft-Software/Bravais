@@ -11,6 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Claude Code takes Construct skills from claude.ai only.** `.claude/skills`
+  is now `none` in `agentPaths`, because the copies claude.ai syncs into
+  `~/.claude/skills/synced` listed the same skills a second time. Links made by
+  earlier generations are not pruned; delete those pointing into
+  `~/.local/state/construct/current` once after the rebuild. `skills-sync` no
+  longer updates Claude Code; upload to claude.ai does (constraint #41).
 - **The skills sync is a Rust tool.** `nix run .#sync-skills` (`--check` to
   report only) replaces the Nushell script `pkgs/sync-skills.nu`; `preflight`
   and the Skills Drift workflow run it. It checks that every listed skill
