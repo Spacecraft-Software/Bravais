@@ -33,12 +33,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **The bar's Bluetooth icon follows the adapter, and Bluetooth has its own OSD
-  icons.** `steelbore-bt-state` now reads BlueZ's adapter power (what the
-  settings panels show) and uses rfkill only when BlueZ gives no answer, so the
-  bar no longer says "off" while settings say "on". `steelbore-bt-toggle`
-  flips the same state, and its popup uses Steelbore SVG icons instead of the
-  theme names that fell back to the Airplane Mode icons.
+- **COSMIC shows which radio was switched.** `cosmic-osd` knew only the airplane
+  icon, and showed it only when every rfkill device was blocked, so Bluetooth or
+  Wi-Fi alone gave no popup, or the airplane when it was the last radio on. A
+  patch (`pkgs/cosmic-osd/radio-osd.patch`, constraint #66) gives each its own on
+  and off icon and keeps the airplane for both going together.
+- **COSMIC's Bluetooth applet really is restarted when the adapter returns.**
+  The watcher's `pkill -x` could not match the applet's name, so after a resume
+  the panel kept showing Bluetooth as off. It now matches the command line.
+- **The Niri, Margo and LeftWM bars' Bluetooth icon follows the adapter.**
+  `steelbore-bt-state` now reads BlueZ's adapter power and uses rfkill only when
+  BlueZ gives no answer. `steelbore-bt-toggle` flips the same state, and its
+  popup has its own Steelbore SVG icons.
 
 - **OpenCode Desktop 2.6.6 builds again.** Upstream replaced the Electron app with
   a native one and moved the launcher, so the bump failed and `preflight`

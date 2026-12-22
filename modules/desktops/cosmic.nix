@@ -296,7 +296,9 @@ in
           | while read -r _; do
               # Let bluez finish registering the adapter first.
               sleep 2
-              pkill -x -u "$(id -u)" cosmic-applet-bluetooth || true
+              # -f, on argv[0]: every applet is the one cosmic-applets binary
+              # behind a wrapper, so the process name never says which.
+              pkill -u "$(id -u)" -f '^([^ ]*/)?cosmic-applet-bluetooth( |$)' || true
             done
       '';
       serviceConfig = {
