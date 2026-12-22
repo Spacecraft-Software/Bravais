@@ -498,7 +498,7 @@ impl<'a> View<'a> {
         ])
         .areas(f.area());
 
-        let mut head = format!("steelbore-menu  {} rows", self.shown.len());
+        let mut head = format!("{}  {} rows", env!("CARGO_PKG_NAME"), self.shown.len());
         if !self.filter.is_empty() {
             let _ = write!(head, "  containing `{}`", clean(&self.filter));
         }

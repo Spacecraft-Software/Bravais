@@ -36,8 +36,8 @@ pub fn pad(text: &str, width: usize) -> String {
 /// The colour of a cell. The word itself says the same.
 pub fn role(text: &str) -> Role {
     match text {
-        "keep" | "visible" | "yes" => Role::Success,
-        "undecided" | "no" => Role::Warning,
+        "keep" | "visible" | "yes" | "set" => Role::Success,
+        "undecided" | "no" | "unset" | "missing" => Role::Warning,
         _ => Role::Foreground,
     }
 }

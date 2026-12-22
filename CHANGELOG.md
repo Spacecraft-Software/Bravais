@@ -9,6 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`steelbore-defaults`: which application opens what, and changing it live.**
+  A Rust tool that lists every file and link type with its default and every
+  claimant (`audit` for those a browser may open by accident), and sets a type,
+  an extension, a link scheme or a whole role in every session without a
+  rebuild. Choices last until reset or until the declared default changes.
+  `app now` goes through it with `--temporary`, so it now also reaches COSMIC
+  applications under Margo and keeps defaults set in COSMIC Files.
+- **Default-application roles for PDF, mail, archives, video and audio.**
+  COSMIC Reader, Tuta, Ark and COSMIC Player; change them with `app set`.
+
 ### Changed
 
 - **Claude Code takes Construct skills from claude.ai only.** `.claude/skills`
@@ -50,6 +62,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **PDF files no longer open in Brave from COSMIC Files.** No default was
+  declared for them, and COSMIC Files then takes the first claimant by name
+  (constraint #69).
 - **COSMIC shows which radio was switched.** `cosmic-osd` knew only the airplane
   icon, and showed it only when every rfkill device was blocked, so Bluetooth or
   Wi-Fi alone gave no popup, or the airplane when it was the last radio on. A

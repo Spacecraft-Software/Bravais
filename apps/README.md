@@ -13,7 +13,8 @@ touching the resolver.
 # apps/majestic.nix
 {
   name = "Majestic";
-  role = "editor";                    # editor | browser | fileManager | imageViewer | termEditor
+  role = "editor";                    # or browser, fileManager, imageViewer, pdfViewer, mailClient,
+                                      # archiveManager, videoPlayer, audioPlayer, termEditor
   desktopId = "org.spacecraftsoftware.Majestic.desktop";
 
   # Optional. `pkgs -> drv`. Installed by users/mj/default-apps.nix while this

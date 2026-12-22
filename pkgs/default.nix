@@ -55,6 +55,7 @@ in
   steelbore-cosmic-hotcorner = pkgs.callPackage ./steelbore-cosmic-hotcorner/package.nix { };
   steelbore-cosmic-monitor = pkgs.callPackage ./steelbore-cosmic-monitor/package.nix { };
   steelbore-cosmic-theme = pkgs.callPackage ./steelbore-cosmic-theme/package.nix { };
+  steelbore-defaults = pkgs.callPackage ./steelbore-defaults/package.nix { };
   steelbore-gnome-banner = pkgs.callPackage ./steelbore-gnome-banner/package.nix { };
   steelbore-gnome-overview = pkgs.callPackage ./steelbore-gnome-overview/package.nix { };
   steelbore-menu = pkgs.callPackage ./steelbore-menu/package.nix { };

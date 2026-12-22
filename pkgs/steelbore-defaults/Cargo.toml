@@ -1,0 +1,51 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+[package]
+name = "steelbore-defaults"
+version = "0.1.0"
+edition = "2021"
+description = "Show which application opens each file and link type, and choose it live in every desktop session."
+license = "GPL-3.0-or-later"
+authors = ["Mohamed Hammad <Mohamed.Hammad@SpacecraftSoftware.org>"]
+
+[features]
+default = ["tui"]
+# The interactive view (`--format explore`).
+tui = ["dep:crossterm", "dep:ratatui", "dep:signal-hook"]
+
+[dependencies]
+clap = { version = "4", features = ["derive"] }
+crossterm = { version = "0.29", optional = true }
+jiff = "0.2"
+ratatui = { version = "0.30", default-features = false, features = ["crossterm"], optional = true }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# Restores the terminal on SIGTERM and SIGHUP. Already in the lock through
+# crossterm.
+signal-hook = { version = "0.3", optional = true }
+unicode-width = "0.2"
+
+# Release tuning (Standard §3.2.1). Applied: LTO, one codegen unit, stripped.
+# Not applied: `-C target-cpu=native`, which breaks reproducible Nix builds and
+# binary-cache reuse for a tool that spends its time reading small files.
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+
+[lints.rust]
+ambiguous_negative_literals = "warn"
+missing_debug_implementations = "warn"
+redundant_imports = "warn"
+redundant_lifetimes = "warn"
+trivial_numeric_casts = "warn"
+unsafe_op_in_unsafe_fn = "warn"
+unused_lifetimes = "warn"
+
+[lints.clippy]
+complexity = { level = "warn", priority = -1 }
+correctness = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+perf = { level = "warn", priority = -1 }
+style = { level = "warn", priority = -1 }
+suspicious = { level = "warn", priority = -1 }

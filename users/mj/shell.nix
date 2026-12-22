@@ -909,6 +909,7 @@ in
         #   app candidates <role>     every app that can fill a role
         #   app set <role> <slug>     rewrite default-apps.nix (then rebuild)
         #   app now <role> <slug>     switch it live, until the next rebuild
+        #                             (steelbore-defaults keeps a choice longer)
         #   app now off [role]        drop the live switch (one role, or all)
         def "app registry" [] {
           let repo = "/spacecraft-software/bravais"
@@ -936,7 +937,7 @@ in
                 let id = (if ($r.info.desktopId | is-empty) { "—" } else { $r.info.desktopId })
                 let n = ($r.info.mimeTypes | length)
                 let types = (if $n == 0 { "env vars only" } else if $n == 1 { "1 MIME type" } else { $"($n) MIME types" })
-                print $"  (ansi cyan)($r.role | fill -a l -w 12)(ansi reset) (ansi green)($r.info.slug | fill -a l -w 20)(ansi reset) ($id | fill -a l -w 34) (ansi dark_gray)($types)(ansi reset)"
+                print $"  (ansi cyan)($r.role | fill -a l -w 14)(ansi reset) (ansi green)($r.info.slug | fill -a l -w 20)(ansi reset) ($id | fill -a l -w 34) (ansi dark_gray)($types)(ansi reset)"
               }
             }
             "show" => {
@@ -997,66 +998,36 @@ in
               print $"run (ansi cyan)rebuild(ansi reset) to apply, or (ansi cyan)app set ($a) ($cur)(ansi reset) to undo"
             }
             "now" => {
-              # Live, like `theme now`: per-desktop mimeapps files, which the
-              # XDG MIME spec reads before the read-only, Home Manager-owned
-              # mimeapps.list. The next activation deletes them (appNow in
-              # lib/default-apps.nix), so the registry stays the durable choice.
-              let cfg = ($env.XDG_CONFIG_HOME? | default $"($env.HOME)/.config")
-              let state = $"($cfg)/steelbore/app-now.json"
-              let marker = ${builtins.toJSON steelboreApps.appNow.marker}
-              let running = ($env.XDG_CURRENT_DESKTOP? | default "" | split row ":" | where {|d| $d != "" } | each {|d| $d | str lowercase })
-              let desktops = (${builtins.toJSON steelboreApps.appNow.desktops} | append $running | uniq)
-              mut picks = (if ($state | path exists) { open $state } else { {} })
+              # Live, like `theme now`. steelbore-defaults does the work;
+              # `--temporary` is what ends the choice at the next activation.
               if $a == "off" {
-                $picks = (if $b == null { {} } else { $picks | reject -o $b })
-              } else {
-                if ($a == null) or ($b == null) {
-                  print $"(ansi red)app now needs a role and a slug — e.g. app now browser brave(ansi reset)"
-                  print $"(ansi dark_gray)roles: ($roleList); undo with: app now off [role](ansi reset)"; return
+                if $b == null {
+                  ^steelbore-defaults type reset --all --temporary
+                } else {
+                  ^steelbore-defaults type reset $b --temporary
                 }
-                if not ($a in $roles.role) {
-                  print $"(ansi red)unknown role '($a)' — try: ($roleList)(ansi reset)"; return
-                }
-                let cand = ($reg.roles | get $a | get candidates)
-                if not ($b in $cand) {
-                  print $"(ansi red)'($b)' cannot fill the role '($a)'(ansi reset)"
-                  print $"(ansi dark_gray)candidates: ($cand | str join ', ')(ansi reset)"; return
-                }
-                if ($reg.catalog | get $b | get mimeTypes | is-empty) {
-                  print $"(ansi red)'($a)' binds no MIME types — it sets environment variables, which only a rebuild changes(ansi reset)"
-                  print $"(ansi dark_gray)use: app set ($a) ($b), then rebuild(ansi reset)"; return
-                }
-                # Naming the registry's own choice just removes the override.
-                $picks = (if $b == ($reg.roles | get $a | get slug) { $picks | reject -o $a } else { $picks | upsert $a $b })
-              }
-
-              let entries = ($picks | transpose role slug | each {|p| $reg.catalog | get $p.slug })
-              let defaults = ($entries | each {|e| $e.mimeTypes | each {|m| $"($m)=($e.desktopId)" } } | flatten)
-              # Defaults only: GIO refuses [Added Associations] outside the
-              # shared mimeapps.list, so "Open with" ranking waits for a rebuild.
-              let body = ([$marker "[Default Applications]"] | append $defaults | append "" | str join "\n")
-              for d in $desktops {
-                let f = $"($cfg)/($d)-mimeapps.list"
-                if ($f | path exists) and ((open --raw $f | lines | get -o 0) != $marker) {
-                  print $"(ansi yellow)left alone: ($f) was not written by app now(ansi reset)"
-                  continue
-                }
-                if ($picks | is-empty) { rm -f $f } else { $body | save -f $f }
-              }
-              if ($picks | is-empty) {
-                rm -f $state
-                print $"(ansi green)no live switches — the registry decides again(ansi reset)"
                 return
               }
-              mkdir ($state | path dirname)
-              $picks | to json | save -f $state
-              for p in ($picks | transpose role slug) {
-                let e = ($reg.catalog | get $p.slug)
-                print $"(ansi green)live: ($p.role) → ($e.name)(ansi reset) (ansi dark_gray)\(($e.mimeTypes | length) MIME types, ($e.desktopId)\)(ansi reset)"
+              if ($a == null) or ($b == null) {
+                print $"(ansi red)app now needs a role and a slug — e.g. app now browser brave(ansi reset)"
+                print $"(ansi dark_gray)roles: ($roleList); undo with: app now off [role](ansi reset)"; return
               }
-              print $"(ansi dark_gray)applies to links and files opened from now on, in every session, until the next rebuild.(ansi reset)"
-              if "browser" in ($picks | columns) {
-                print $"(ansi dark_gray)$BROWSER keeps the registry's value; to make it stick: app set browser ($picks.browser), then rebuild(ansi reset)"
+              if not ($a in $roles.role) {
+                print $"(ansi red)unknown role '($a)' — try: ($roleList)(ansi reset)"; return
+              }
+              let cand = ($reg.roles | get $a | get candidates)
+              if not ($b in $cand) {
+                print $"(ansi red)'($b)' cannot fill the role '($a)'(ansi reset)"
+                print $"(ansi dark_gray)candidates: ($cand | str join ', ')(ansi reset)"; return
+              }
+              if ($reg.catalog | get $b | get mimeTypes | is-empty) {
+                print $"(ansi red)'($a)' binds no MIME types — it sets environment variables, which only a rebuild changes(ansi reset)"
+                print $"(ansi dark_gray)use: app set ($a) ($b), then rebuild(ansi reset)"; return
+              }
+              ^steelbore-defaults type set $a $b --temporary
+              print $"(ansi dark_gray)until the next rebuild or restart; to keep it: steelbore-defaults set ($a) ($b), or app set ($a) ($b) and rebuild(ansi reset)"
+              if $a == "browser" {
+                print $"(ansi dark_gray)$BROWSER keeps the registry's value until app set and a rebuild(ansi reset)"
               }
             }
             "help" => { help app }

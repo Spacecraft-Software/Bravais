@@ -1,6 +1,6 @@
 ---
 name: default-apps
-description: How to change which program handles a file type or role in the Bravais NixOS config. Use when asked to change the default editor, browser, file manager, image viewer, or terminal editor, or to add an app that is not in nixpkgs yet. Covers the app list/show/candidates/set commands, the role-to-MIME registry in lib/default-apps.nix, drop-ins at apps/<slug>.nix, and the app-registry JSON output.
+description: How to change which program handles a file type or role in the Bravais NixOS config. Use when asked to change the default editor, browser, file manager, image viewer, PDF viewer, mail client, archive manager, video or audio player, or terminal editor, when a file opens in the wrong program, or to add an app that is not in nixpkgs yet. Covers the app list/show/candidates/set commands, the role-to-MIME registry in lib/default-apps.nix, drop-ins at apps/<slug>.nix, and the app-registry JSON output.
 ---
 
 Which program handles what is a registry, shaped exactly like the theme system.
@@ -16,18 +16,28 @@ app set editor zed        # rewrite default-apps.nix, then `rebuild`
 app now browser brave     # live, until the next rebuild; `app now off [role]` undoes
 ```
 
-`app now` is the `theme now` of handlers. `mimeapps.list` is Home Manager's
-read-only link, so it writes `~/.config/<desktop>-mimeapps.list` for every session
-desktop (`appNow.desktops` in `lib/default-apps.nix`, plus the running one); the
-XDG MIME spec reads those first. Only `[Default Applications]` goes there: GIO
-rejects association groups outside the shared file. The first line is
-`appNow.marker`, and `home.activation.appNowReset` deletes every file that starts
-with it, so a rebuild hands the decision back to `default-apps.nix` and a
-hand-written per-desktop file is never touched. Roles that bind no MIME types
-(`termEditor`) and `$BROWSER` still need `app set` + `rebuild`.
+`app now` is the `theme now` of handlers: it calls `steelbore-defaults type set
+--temporary`. That Rust tool (`pkgs/steelbore-defaults`) also does what the
+registry cannot: one type instead of a role, and choices that outlive a rebuild.
+
+```sh
+steelbore-defaults audit             # types a browser may open by accident
+steelbore-defaults get .pdf          # everything that can open PDF files
+steelbore-defaults set .pdf okular   # live in every session; `reset .pdf` undoes
+```
+
+`mimeapps.list` is Home Manager's read-only link, so live choices go to
+`~/.config/<desktop>-mimeapps.list`, which desktops read first. Only
+`[Default Applications]` goes there: GIO rejects association groups outside the
+shared file. The activation runs `type sync`, which ends temporary choices and
+those whose declaration changed. `termEditor` binds no MIME types, and `$BROWSER`
+is an environment variable, so those need `app set` + `rebuild`.
+
+A type that `audit` lists belongs in a role here (constraint #69).
 
 Roles: `editor` (GUI — what double-clicking a text file opens), `browser`,
-`fileManager`, `imageViewer`, `termEditor` (`$EDITOR`/`$VISUAL`/`git core.editor`
+`fileManager`, `imageViewer`, `pdfViewer`, `mailClient`, `archiveManager`,
+`videoPlayer`, `audioPlayer`, `termEditor` (`$EDITOR`/`$VISUAL`/`git core.editor`
 — binds no MIME types). `editor` and `termEditor` are deliberately separate.
 
 **The ROLE owns the MIME list, never the application.** An app's own `MimeType=`

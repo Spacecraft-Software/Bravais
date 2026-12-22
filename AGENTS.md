@@ -139,6 +139,8 @@ Which program handles what is a registry: **one word per role** in `default-apps
 
 **The ROLE owns the MIME list, never the application** — an app's own `MimeType=` line is not a reliable statement of what it can open (constraint #22). **Never hardcode a `.desktop` id, a browser command, or an editor path in a consumer** — thread `steelboreApps` from `specialArgs`/`extraSpecialArgs` instead. Adding a second `xdg.mimeApps` block anywhere is the specific mistake this design replaced: two blocks merge silently until the day both name the same type, which is an eval-time conflict.
 
+**`steelbore-defaults`** (Rust, `pkgs/steelbore-defaults`) shows what opens every type and changes one type or a whole role live, in every session; a choice outlives rebuilds until the declaration for that type changes. `app now` is its `--temporary` form (constraint #69).
+
 The `app` commands, the role list, and how to add an app via `apps/<slug>.nix` are in the `default-apps` skill (`.claude/skills/default-apps/`).
 
 ## Key conventions
@@ -243,6 +245,7 @@ One rule per trap. The full entry — the evidence, how it fails, how it was dia
 62. **The symbolic emblem follows the colour scheme only under an icon theme with `FollowsColorScheme=true`** (Breeze, Papirus) — KIconLoader rewrites its `current-color-scheme` stylesheet only then; under any other theme it falls back to the palette's pale `foreground` and vanishes on a light panel again.
 63. **The touchpad key writes the kernel's `inhibited` flag, so no desktop's own touchpad setting shows it off** — a udev rule gives the `input` group that one file (`modules/hardware/touchpad.nix`); it resets to on at boot, keep it that way, and run `udevadm trigger --subsystem-match=input --action=change` after the first rebuild.
 68. **`steelbore-menu` hides entries by overriding them, so its files in `~/.local/share/applications` (`X-Steelbore-Menu=`) are never edited or deleted by hand** — use `steelbore-menu entry restore`; a shared name alone must never hide anything, and an entry is hidden only while the one kept instead still works.
+69. **A file or link type nobody declares is opened by whichever claimant sorts first by name in COSMIC Files** — that is how PDF files opened in Brave. Find such types with `steelbore-defaults audit` and give them a role in `lib/default-apps.nix`; `~/.config/<desktop>-mimeapps.list` holds the user's live choices (`steelbore-defaults`, `app now`, COSMIC Files) and is never declared in Nix or deleted.
 
 ## Delegating to OpenCode Go
 
