@@ -2,8 +2,8 @@
 # Steelbore Bravais — one menu entry per application (steelbore-menu)
 #
 # An application installed twice (Nix and Flatpak), or one that registers its
-# own launcher beside another, shows twice in every menu. `steelbore-menu fix`
-# keeps one and hides the rest by writing a `NoDisplay=true` file with the same
+# own launcher beside another, shows twice in every menu. `steelbore-menu
+# duplicate apply` keeps one and hides the rest by writing a `NoDisplay=true` file with the same
 # ID into ~/.local/share/applications, which every session's menu honours.
 #
 # The user service only repeats decisions already made with that command: after
@@ -49,7 +49,7 @@ in
       enableDefaultPath = false;
       serviceConfig = {
         Type = "oneshot";
-        ExecStart = "${lib.getExe steelbore-menu} refresh --notify --quiet";
+        ExecStart = "${lib.getExe steelbore-menu} entry sync --notify --quiet";
       };
     };
 

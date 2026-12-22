@@ -1,0 +1,265 @@
+\input texinfo   @c -*- texinfo -*-
+@c SPDX-FileCopyrightText: 2026 Mohamed Hammad <Mohamed.Hammad@SpacecraftSoftware.org>
+@c SPDX-License-Identifier: CC-BY-SA-4.0
+@c
+@c Built by package.nix. By hand: makeinfo --no-split steelbore-menu.texi
+@c %**start of header
+@setfilename steelbore-menu.info
+@documentencoding UTF-8
+@documentlanguage en
+@settitle steelbore-menu
+@c %**end of header
+
+@set VERSION 0.1.0
+@set UPDATED 2026-12-22
+@set SUBDOMAIN https://Bravais.SpacecraftSoftware.org/
+
+@copying
+This manual is for steelbore-menu (version @value{VERSION}, updated
+@value{UPDATED}), which keeps one application-menu entry per application.
+
+Copyright @copyright{} 2026 Mohamed Hammad & Spacecraft Software.
+
+@quotation
+This document is licensed under the Creative Commons Attribution-ShareAlike
+4.0 International License (CC-BY-SA-4.0).  To view a copy of this licence,
+visit @url{https://creativecommons.org/licenses/by-sa/4.0/}.
+@end quotation
+@end copying
+
+@dircategory Spacecraft Software
+@direntry
+* steelbore-menu: (steelbore-menu).   One menu entry per application.
+@end direntry
+
+@titlepage
+@title steelbore-menu
+@subtitle One menu entry per application
+@subtitle Version @value{VERSION} --- @value{UPDATED}
+@author Mohamed Hammad
+@page
+@vskip 0pt plus 1filll
+@insertcopying
+
+Maintained by Mohamed Hammad
+@email{Mohamed.Hammad@@SpacecraftSoftware.org}.
+@*
+@uref{@value{SUBDOMAIN}}
+@end titlepage
+
+@contents
+
+@ifnottex
+@node Top
+@top steelbore-menu
+
+@insertcopying
+@end ifnottex
+
+@menu
+* Overview::            What it does and what it never does.
+* Settling Duplicates:: From a doubled menu to one entry each.
+* Choosing::            How it decides, and what it leaves to you.
+* Browsing::            The interactive view and its keys.
+* Settings::            Files, theme and accessible mode.
+* Scripts::             JSON, exit codes and the schema.
+* Files::               What it writes, and the login service.
+* Index::               Complete index.
+@end menu
+
+@node Overview
+@chapter Overview
+@cindex override
+@cindex hiding, how it works
+
+An application installed twice, from Nix and as a Flatpak for example, shows
+twice in every menu.  So does one that registers a second launcher of its own.
+Most of these launchers are read-only and cannot be deleted.
+
+@command{steelbore-menu} hides the extra ones.  For each it writes a file with
+the same name into @file{~/.local/share/applications} that says
+@code{NoDisplay=true}.  Every desktop gives that directory precedence, so the
+entry disappears from the menus of all of them at once.
+
+It never uninstalls an application and never deletes a launcher.  Launcher
+files of your own are backed up before they are replaced, and
+@code{entry restore} brings any entry back.
+
+@node Settling Duplicates
+@chapter Settling Duplicates
+@cindex duplicates
+
+@example
+steelbore-menu duplicate list
+steelbore-menu duplicate apply --dry-run
+steelbore-menu duplicate apply
+@end example
+
+The first shows each name that some desktop lists more than once, which entry
+would be kept, and why.  The second shows what would change.  The third does
+it, after asking.  Add @option{--yes} to skip the question.
+
+@table @code
+@item duplicate allow @var{name}@dots{}
+Leave the duplicates of these names alone.  @option{--remove} takes that back.
+@item entry keep @var{id}
+Keep this entry and hide every other one with its name.
+@item entry hide @var{id}@dots{}
+Hide entries, whether or not they have a duplicate.
+@item entry restore @var{id}@dots{}
+Bring hidden entries back; @option{--all} brings back every one.
+@item entry list
+Show the entries.  @option{--broken} shows those that can no longer start,
+@option{--hidden} those this program hid.
+@item entry sync
+Put earlier decisions back in place.  The login service runs this.
+@end table
+
+@cindex short forms
+At a prompt, @code{duplicates}, @code{fix} and @code{allow} are short for
+@code{duplicate list}, @code{duplicate apply} and @code{duplicate allow};
+@code{list}, @code{keep}, @code{hide} and @code{undo} for @code{entry list},
+@code{entry keep}, @code{entry hide} and @code{entry restore}.
+
+@node Choosing
+@chapter Choosing
+@cindex names, shared
+
+Two applications may share a name.  GNOME and KDE both have a System Monitor,
+for example.  A shared name alone therefore never hides anything:
+@code{duplicate apply} acts only when the program, the window class or the
+application part of the ID agrees, or when the other entry cannot start.
+What is left is yours to settle with @code{entry keep} or
+@code{duplicate allow}.
+
+``Cannot start'' means that the program in the launcher does not exist.  A
+program that exists but does not work, such as a game without its data, still
+counts, so name the entry you want:
+
+@example
+steelbore-menu entry keep 'Ion Fury.desktop'
+@end example
+
+Entries that no desktop shows together are not duplicates.  If the entry that
+is kept shows only in some desktops, it is made visible in all of them.
+
+@node Browsing
+@chapter Browsing
+@cindex keys
+@cindex interactive view
+
+@code{steelbore-menu duplicate list -E} opens the records full screen;
+@code{entry list -E} does the same.  It changes no menu entry.
+
+@multitable @columnfractions .32 .6
+@headitem Keys @tab Effect
+@item Arrows, @kbd{h j k l} @tab Move between rows and columns
+@item @key{PgUp}, @key{PgDn}, @kbd{Ctrl+B}, @kbd{Ctrl+F} @tab Page up and down
+@item @key{Home}, @key{End}, @kbd{gg}, @kbd{G} @tab First and last row
+@item @key{Tab}, @kbd{w} @tab Next column
+@item @key{Enter} @tab Every field of the row
+@item @kbd{/} @tab Show only rows that contain a text
+@item @key{F3}, @kbd{n}, @kbd{Shift+F3}, @kbd{N} @tab Next and previous match
+@item @kbd{s} @tab Sort by the column: up, down, off
+@item @key{Space} @tab Mark the row
+@item @kbd{e} @tab Write the rows shown to a new JSON file
+@item @key{F1}, @kbd{?} @tab The list of keys
+@item @key{Esc}, @kbd{q}, @kbd{:q}, @kbd{Ctrl+C} @tab Close or quit
+@end multitable
+
+Marked rows are printed as JSON when the view closes; with none marked, the
+rows last exported are.  An export goes under your home or the current
+directory and never replaces a file.
+
+The view needs a terminal.  In a pipe, for an agent and in accessible mode the
+records are printed instead.
+
+@node Settings
+@chapter Settings
+@cindex settings
+@cindex theme
+@cindex accessible mode
+
+NixOS writes @file{/etc/steelbore/menu.json} from @code{steelbore.menu.allow}.
+Your own settings go in @file{~/.config/steelbore/menu.json}.  Every part is
+optional:
+
+@example
+@{
+  "allow": ["VSCodium"],
+  "accessibility": @{ "enabled": true @},
+  "keys": @{ "down": ["down", "ctrl+n"], "quit": ["q"] @}
+@}
+@end example
+
+@code{keys} replaces the keys of an action.  The actions are @code{up},
+@code{down}, @code{left}, @code{right}, @code{page-up}, @code{page-down},
+@code{top}, @code{bottom}, @code{focus}, @code{open}, @code{mark},
+@code{search}, @code{next}, @code{previous}, @code{sort}, @code{export},
+@code{help}, @code{back} and @code{quit}.  A space makes a sequence, as in
+@code{"g g"}.  @key{Insert} and @key{CapsLock} belong to screen readers and
+are refused.
+
+Colours come from the system theme: @option{--theme}, then
+@file{~/.config/steelbore/theme.toml}, then @env{SPACECRAFT_THEME}, then
+@file{/etc/steelbore/theme.toml}, then Steelbore Modern.  An unknown name is
+skipped.  @env{NO_COLOR} and @option{--no-color} turn colour off.
+@option{--verbose} says which theme was used and why.
+
+Accessible mode prints one @samp{field: value} per line, uses the
+high-contrast theme and opens no interactive view.  Turn it on with
+@option{--accessible}, @code{SPACECRAFT_A11Y=1} or the settings file, and off
+with @option{--no-accessible}.
+
+@node Scripts
+@chapter Scripts
+@cindex JSON
+@cindex exit codes
+@cindex schema
+
+Output is JSON in a pipe, when @env{AI_AGENT}, @env{AGENT} or @env{CI} is set,
+and with @option{--json}.  @option{--format} also takes @code{jsonl},
+@code{yaml} and @code{csv}, and @option{--fields} limits the fields.  Records
+go to standard output, and messages to standard error.
+
+@multitable @columnfractions .1 .8
+@headitem Code @tab Meaning
+@item 0 @tab Success, also when there was nothing to do
+@item 1 @tab Failure
+@item 2 @tab Wrong arguments, or a confirmation is needed
+@item 3 @tab No such entry or name
+@item 4 @tab Permission denied
+@item 5 @tab Conflict
+@end multitable
+
+Each error carries a @code{hint} with the command to run next.
+@code{steelbore-menu schema} describes every command as JSON Schema;
+@option{--format} @code{anthropic}, @code{openai}, @code{gemini} or @code{mcp}
+prints it as tool definitions.
+
+@node Files
+@chapter Files
+@cindex backups
+@cindex login service
+
+@table @file
+@item ~/.local/share/applications
+The overrides, each marked with @code{X-Steelbore-Menu}.  Do not edit them.
+@item ~/.local/share/steelbore-menu
+The record of your decisions, and the backups.
+@end table
+
+With @code{steelbore.menu.enable}, a user service runs @code{entry sync} at
+login and whenever a launcher is written.  It repeats your decisions after an
+update, and brings a hidden entry back when the one kept instead is gone.  It
+decides nothing new: about new duplicates it only sends a notification.
+
+@example
+systemctl --user status steelbore-menu
+@end example
+
+@node Index
+@unnumbered Index
+@printindex cp
+
+@bye

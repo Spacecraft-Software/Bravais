@@ -50,7 +50,7 @@ pub struct State {
     pub shown: BTreeMap<String, Shown>,
     /// Lower-cased names whose duplicates the user wants to keep.
     pub allowed: BTreeSet<String>,
-    /// Names already announced by `refresh --notify`.
+    /// Names already announced by `entry sync --notify`.
     pub notified: BTreeSet<String>,
 }
 

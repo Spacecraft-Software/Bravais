@@ -492,10 +492,11 @@ hidden application could still be picked to open a file.
 What it relies on, and must keep:
 
 - **A shared name is not proof.** GNOME's and KDE's System Monitor share one.
-  `fix` acts only when the target, the window class or the ID's application
+  `duplicate apply` acts only when the target, the window class or the ID's application
   part agrees, or when the other entry cannot start. `Exec=` existing is all
   "can start" means: the nixpkgs Ion Fury launcher exists but has no game data,
-  so that choice needs `steelbore-menu keep 'Ion Fury.desktop'`.
+  so that choice needs
+  `steelbore-menu entry keep 'Ion Fury.desktop'`.
 - **Entries no session shows together are not duplicates** (the two Ringboard
   entries, split by `OnlyShowIn`/`NotShowIn=leftwm`). The session names are
   `DESKTOPS` in `src/entry.rs`; a new session goes there too.
@@ -505,6 +506,8 @@ What it relies on, and must keep:
 - **The search paths are added to, not only read from the environment**: a user
   service has a shorter `XDG_DATA_DIRS`, and a kept entry that merely was not
   found would bring every duplicate back.
+- **`src/theme.rs` and `data/themes.json` are links into `pkgs/preflight`**, so
+  the palette has one copy; `package.nix` replaces them with the files.
 - **Links in the user directory belong to Home Manager** and are never replaced.
 
 The record and the backups of the user's own launchers are in

@@ -2,11 +2,11 @@
 //
 // steelbore-menu — one entry per application in every desktop's menu.
 //
-//   steelbore-menu duplicates       names that some desktop shows twice
-//   steelbore-menu fix              keep one of each, hide the rest
-//   steelbore-menu keep ID          decide one yourself
-//   steelbore-menu undo ID          take a decision back
-//   steelbore-menu refresh          put the decisions back after an update
+//   steelbore-menu duplicate list       names that some desktop shows twice
+//   steelbore-menu duplicate apply      keep one of each, hide the rest
+//   steelbore-menu entry keep ID        decide one yourself
+//   steelbore-menu entry restore ID     take a decision back
+//   steelbore-menu entry sync           put the decisions back after an update
 //
 // Duplicates come from installing an application twice (Nix and Flatpak),
 // from launchers a removed browser left behind, and from AppImages that
@@ -16,7 +16,10 @@
 // menu that follows the Desktop Entry Specification, which is GNOME, Plasma,
 // COSMIC and the launchers used under Niri, Margo and LeftWM (entry.rs).
 //
-// plan.rs decides what is a duplicate, store.rs changes files.
+// plan.rs decides what is a duplicate, store.rs changes files, cli.rs and
+// schema.rs hold the command surface, output.rs, table.rs and explore.rs show
+// the result. theme.rs and data/themes.json are preflight's, linked here so
+// the palette is generated in one place.
 //
 // Standard §3.1: no `unwrap`/`expect` on a fallible runtime path; there is no
 // `unsafe` code. Standard §3.2: single-threaded; a scan is a few hundred
@@ -24,38 +27,41 @@
 //
 // Rust guideline compliant 2026-05-18
 
+mod cli;
+mod config;
 mod entry;
+#[cfg(feature = "tui")]
+mod explore;
 mod output;
 mod plan;
+mod schema;
 mod shaped;
 mod store;
+mod table;
 mod target;
+#[cfg_attr(
+    not(feature = "tui"),
+    allow(dead_code, reason = "the canvas is painted by explore.rs only")
+)]
+mod theme;
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::fmt::Write as _;
+use std::ffi::OsString;
 use std::io::{IsTerminal, Write as _};
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, ExitCode};
 
-use clap::{Parser, Subcommand};
+use clap::FromArgMatches;
 use serde_json::{json, Value};
 
+use cli::{Cli, DuplicateVerb, EntryVerb, Noun};
+use config::{env_path, Config};
 use entry::{Entry, Origin};
-use output::{AppError, ColorWhen, Exit, Format, Level, Out};
+use output::{clean, quote, AppError, ColorWhen, Exit, Format, Level, Out, Request};
 use plan::{Evidence, Group, Rules};
+use schema::Records;
 use store::{State, Step, Steps, Store};
 use target::Places;
-
-const ABOUT: &str = "Find duplicate application-menu entries and keep one of each, in every desktop session, reversibly.";
-
-/// Names the system configuration keeps twice on purpose
-/// (`steelbore.menu.allow`), as `{"allow": ["Name"]}`.
-const SYSTEM_CONFIG: &str = "/etc/steelbore/menu.json";
-/// Overrides [`SYSTEM_CONFIG`]; the tests use it.
-const CONFIG_ENV: &str = "STEELBORE_MENU_CONFIG";
-
-/// Longest name or ID accepted on the command line (a file name's limit).
-const MAX_ARG: usize = 255;
 
 /// Store paths when packaged, bare names for a `cargo build` outside Nix.
 const NOTIFY_SEND: &str = match option_env!("STEELBORE_NOTIFY_SEND") {
@@ -67,198 +73,6 @@ const UPDATE_DATABASE: &str = match option_env!("STEELBORE_UPDATE_DESKTOP_DATABA
     None => "update-desktop-database",
 };
 
-const LIST_FIELDS: [&str; 7] = ["id", "name", "origin", "state", "works", "desktops", "path"];
-const DUPLICATE_FIELDS: [&str; 6] = ["name", "id", "role", "evidence", "origin", "works"];
-const STEP_FIELDS: [&str; 6] = ["action", "id", "path", "from", "to", "applied"];
-
-fn argument(s: &str) -> Result<String, String> {
-    if s.is_empty() || s.len() > MAX_ARG {
-        Err(format!("must be 1 to {MAX_ARG} bytes long"))
-    } else if s.chars().any(char::is_control) {
-        Err("control characters are not allowed".to_owned())
-    } else {
-        Ok(s.to_owned())
-    }
-}
-
-/// An entry ID, with or without its `.desktop` ending.
-fn entry_id(s: &str) -> Result<String, String> {
-    let s = argument(s)?;
-    let id = if s.ends_with(".desktop") {
-        s
-    } else {
-        format!("{s}.desktop")
-    };
-    if entry::valid_id(&id) {
-        Ok(id)
-    } else {
-        Err("not a desktop entry ID (a file name such as `codium.desktop`)".to_owned())
-    }
-}
-
-#[derive(Parser, Debug)]
-#[command(
-    name = "steelbore-menu",
-    version,
-    // §15.2: --version carries the maintainer and the project URL.
-    long_version = concat!(
-        env!("CARGO_PKG_VERSION"), "\n",
-        "Maintained by Mohamed Hammad <Mohamed.Hammad@SpacecraftSoftware.org>\n",
-        "Copyright (C) 2026 Mohamed Hammad & Spacecraft Software  |  License: GPL-3.0-or-later\n",
-        env!("STEELBORE_OS_URL")
-    ),
-    about = ABOUT,
-    after_help = concat!(
-        "EXAMPLES:\n",
-        "  steelbore-menu duplicates                      What shows twice, and why\n",
-        "  steelbore-menu fix --dry-run                   What fix would change\n",
-        "  steelbore-menu fix                             Keep one of each (asks first)\n",
-        "  steelbore-menu keep 'Ion Fury.desktop'         Keep this one, hide its namesakes\n",
-        "  steelbore-menu allow VSCodium                  Leave both of these alone\n",
-        "  steelbore-menu undo fury.desktop               Bring a hidden entry back\n",
-        "  steelbore-menu list --hidden --json            Hidden entries, as JSON\n",
-        "\n",
-        "Nothing is deleted: hidden entries stay installed, and your own launcher files are\n",
-        "backed up in ~/.local/share/steelbore-menu/backup.\n",
-        "\n",
-        "Maintained by Mohamed Hammad <Mohamed.Hammad@SpacecraftSoftware.org>\n",
-        env!("STEELBORE_OS_URL")
-    )
-)]
-#[expect(
-    clippy::struct_excessive_bools,
-    reason = "this IS the global flag surface the CLI Standard fixes; enums would only rename the same switches"
-)]
-struct Cli {
-    #[command(subcommand)]
-    command: Cmd,
-
-    /// Emit machine-readable JSON (alias for --format json)
-    #[arg(long, global = true)]
-    json: bool,
-
-    /// Output format
-    #[arg(long, global = true, value_enum)]
-    format: Option<Format>,
-
-    /// Restrict the records to these fields (comma-separated)
-    #[arg(long, global = true, value_delimiter = ',')]
-    fields: Vec<String>,
-
-    /// End records with NUL instead of a newline
-    #[arg(long, short = '0', global = true)]
-    print0: bool,
-
-    /// Report what would change and change nothing
-    #[arg(long, global = true)]
-    dry_run: bool,
-
-    /// Do not ask before changing anything
-    #[arg(long, visible_alias = "force", global = true)]
-    yes: bool,
-
-    /// Colour policy
-    #[arg(long, global = true, value_enum, default_value = "auto")]
-    color: ColorWhen,
-
-    /// Disable colour (equivalent to --color never)
-    #[arg(long, global = true)]
-    no_color: bool,
-
-    /// Accepted for the CLI Standard; every time shown is already absolute UTC
-    #[arg(long, global = true)]
-    absolute_time: bool,
-
-    /// Lower the severity floor to info
-    #[arg(long, short, global = true, conflicts_with = "quiet")]
-    verbose: bool,
-
-    /// Raise the severity floor to errors only
-    #[arg(long, short, global = true)]
-    quiet: bool,
-}
-
-#[derive(Subcommand, Debug)]
-enum Cmd {
-    /// Show menu entries
-    List {
-        /// Only entries that can no longer start
-        #[arg(long)]
-        broken: bool,
-        /// Only entries this tool has hidden
-        #[arg(long)]
-        hidden: bool,
-    },
-    /// Show the names that some desktop lists more than once
-    Duplicates,
-    /// Keep one entry of each application and hide its duplicates
-    ///
-    /// Entries that share only a name are listed by `duplicates` and left
-    /// alone here, because they may be different programs; decide those with
-    /// `keep`.
-    Fix {
-        /// Only these names (default: every duplicate)
-        #[arg(value_parser = argument)]
-        names: Vec<String>,
-        /// Keep the copy from this source when there is a working one
-        #[arg(long, value_enum)]
-        prefer: Option<Origin>,
-    },
-    /// Keep this entry and hide every other one with its name
-    Keep {
-        #[arg(value_parser = entry_id)]
-        id: String,
-    },
-    /// Hide entries, whether or not they have a duplicate
-    Hide {
-        #[arg(required = true, value_parser = entry_id)]
-        ids: Vec<String>,
-    },
-    /// Leave the duplicates of these names alone
-    Allow {
-        #[arg(required = true, value_parser = argument)]
-        names: Vec<String>,
-        /// Stop allowing them
-        #[arg(long)]
-        remove: bool,
-    },
-    /// Bring hidden entries back
-    Undo {
-        #[arg(value_parser = entry_id, required_unless_present = "all", conflicts_with = "all")]
-        ids: Vec<String>,
-        /// Every hidden entry
-        #[arg(long)]
-        all: bool,
-    },
-    /// Put earlier decisions back in place after updates; decides nothing new
-    Refresh {
-        /// Send a desktop notification when there are new duplicates
-        #[arg(long)]
-        notify: bool,
-    },
-    /// Emit the JSON Schema of the command surface
-    Schema,
-    /// Emit a compact capability manifest
-    Describe,
-}
-
-impl Cmd {
-    const fn path(&self) -> &'static str {
-        match self {
-            Self::List { .. } => "steelbore-menu list",
-            Self::Duplicates => "steelbore-menu duplicates",
-            Self::Fix { .. } => "steelbore-menu fix",
-            Self::Keep { .. } => "steelbore-menu keep",
-            Self::Hide { .. } => "steelbore-menu hide",
-            Self::Allow { .. } => "steelbore-menu allow",
-            Self::Undo { .. } => "steelbore-menu undo",
-            Self::Refresh { .. } => "steelbore-menu refresh",
-            Self::Schema => "steelbore-menu schema",
-            Self::Describe => "steelbore-menu describe",
-        }
-    }
-}
-
 /// The directories of this run.
 struct World {
     store: Store,
@@ -266,14 +80,8 @@ struct World {
     dirs: Vec<PathBuf>,
     places: Places,
     defaults: BTreeSet<String>,
-    /// Names the system configuration allows.
+    /// Names the settings files allow.
     allowed: BTreeSet<String>,
-}
-
-fn env_path(name: &str) -> Option<PathBuf> {
-    std::env::var_os(name)
-        .map(PathBuf::from)
-        .filter(|p| p.is_absolute())
 }
 
 fn env_list(name: &str) -> Vec<PathBuf> {
@@ -302,10 +110,10 @@ fn default_handlers(files: &[PathBuf]) -> BTreeSet<String> {
 }
 
 impl World {
-    fn from_env() -> Result<Self, String> {
+    fn from_env(settings: &Config) -> Result<Self, String> {
         let home = env_path("HOME").ok_or("HOME is not set to an absolute path")?;
         let data = env_path("XDG_DATA_HOME").unwrap_or_else(|| home.join(".local/share"));
-        let config = env_path("XDG_CONFIG_HOME").unwrap_or_else(|| home.join(".config"));
+        let config = config::home().unwrap_or_else(|| home.join(".config"));
         let user = std::env::var("USER").unwrap_or_default();
 
         // A service starts with a shorter environment than a login shell. The
@@ -332,22 +140,6 @@ impl World {
         path.extend(profiles.iter().map(|p| p.join("bin")));
         path.extend([home.join(".local/bin"), home.join(".cargo/bin")]);
 
-        let system = env_path(CONFIG_ENV).unwrap_or_else(|| PathBuf::from(SYSTEM_CONFIG));
-        let allowed = match std::fs::read_to_string(&system) {
-            Ok(text) => {
-                let v: Value = serde_json::from_str(&text)
-                    .map_err(|e| format!("cannot read {}: {e}", system.display()))?;
-                v.get("allow")
-                    .and_then(Value::as_array)
-                    .into_iter()
-                    .flatten()
-                    .filter_map(Value::as_str)
-                    .map(plan::name_key)
-                    .collect()
-            }
-            Err(_) => BTreeSet::new(),
-        };
-
         Ok(Self {
             store: Store::new(&data),
             dirs: dirs.into_iter().map(|d| d.join("applications")).collect(),
@@ -356,7 +148,7 @@ impl World {
                 config.join("mimeapps.list"),
                 data.join("applications/mimeapps.list"),
             ]),
-            allowed,
+            allowed: settings.allow.iter().map(|n| plan::name_key(n)).collect(),
         })
     }
 
@@ -398,95 +190,235 @@ impl World {
     }
 }
 
-/// One run: the parsed flags and where to report.
-struct Run<'a> {
-    cli: &'a Cli,
+/// One run: the parsed flags, the settings, and where to report.
+struct Run {
+    cli: Cli,
+    settings: Config,
     out: Out,
-    command: &'static str,
 }
 
 /// Boxed: the error object is large and the success value is nothing.
 type Outcome = Result<(), Box<AppError>>;
 
-fn main() -> std::process::ExitCode {
-    let cli = match Cli::try_parse() {
+fn main() -> ExitCode {
+    let args = cli::expand(std::env::args_os().collect());
+    let words: Vec<String> = args
+        .iter()
+        .skip(1)
+        .map(|a| quote(&a.to_string_lossy()))
+        .collect();
+    output::set_command(
+        format!("steelbore-menu {}", words.join(" "))
+            .trim_end()
+            .to_owned(),
+    );
+
+    // A panic is reported like any other error, not as a backtrace on a
+    // stream that promises one JSON object per line.
+    std::panic::set_hook(Box::new(|_| {}));
+    std::panic::catch_unwind(|| start(&args)).unwrap_or_else(|panic| {
+        let text = panic
+            .downcast_ref::<String>()
+            .map(String::as_str)
+            .or_else(|| panic.downcast_ref::<&str>().copied())
+            .unwrap_or("unknown");
+        let error = AppError::new(
+            "INTERNAL_ERROR",
+            Exit::Failure,
+            format!("unexpected failure: {text}"),
+            "steelbore-menu describe --json",
+        );
+        ExitCode::from(before_parsing(&args).fail(&error))
+    })
+}
+
+fn start(args: &[OsString]) -> ExitCode {
+    let parsed = cli::command()
+        .try_get_matches_from(args)
+        .and_then(|m| Cli::from_arg_matches(&m));
+    let cli = match parsed {
         Ok(cli) => cli,
-        Err(e) => return usage_error(&e),
+        Err(e) => return usage_error(&e, args),
     };
-    let color = if cli.no_color {
-        ColorWhen::Never
-    } else {
-        cli.color
+    let (settings, broken) = match config::load() {
+        Ok(c) => (c, None),
+        Err(e) => (Config::default(), Some(e)),
     };
     let format = if cli.json {
         Some(Format::Json)
+    } else if cli.explore {
+        Some(Format::Explore)
     } else {
         cli.format
     };
-    let out = Out::resolve(format, color, cli.verbose, cli.quiet, cli.print0);
-    let run = Run {
-        cli: &cli,
-        out,
-        command: cli.command.path(),
+    let out = Out::resolve(&Request {
+        format,
+        color: if cli.no_color {
+            ColorWhen::Never
+        } else {
+            cli.color
+        },
+        verbose: cli.verbose,
+        quiet: cli.quiet,
+        print0: cli.print0,
+        theme: cli.theme.clone(),
+        accessible: match (cli.accessible, cli.no_accessible) {
+            (true, _) => Some(true),
+            (_, true) => Some(false),
+            _ => None,
+        },
+        config_accessible: settings.accessibility.enabled,
+    });
+    let run = Run { cli, settings, out };
+    let result = match (&run.cli.command, broken) {
+        (Noun::Entry(_) | Noun::Duplicate(_), Some((path, why))) => Err(error(
+            "INVALID_CONFIG",
+            Exit::Failure,
+            format!("cannot read `{}`: {why}", path.display()),
+            format!("cat {}", quote(&path.to_string_lossy())),
+        )),
+        _ => run.dispatch(),
     };
-    match run.dispatch() {
-        Ok(()) => std::process::ExitCode::SUCCESS,
-        Err(e) => std::process::ExitCode::from(u8::try_from(out.fail(&e)).unwrap_or(1)),
+    match result {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) => ExitCode::from(out.fail(&e)),
     }
+}
+
+/// The output policy when there are no parsed flags to read it from.
+fn before_parsing(args: &[OsString]) -> Out {
+    let args: Vec<_> = args.iter().map(|a| a.to_string_lossy()).collect();
+    let asked = args.iter().enumerate().find_map(|(i, a)| {
+        if a == "--json" {
+            return Some("json");
+        }
+        a.strip_prefix("--format=")
+            .or_else(|| (a == "--format").then(|| args.get(i + 1).map_or("", |v| v.as_ref())))
+    });
+    let never = args
+        .iter()
+        .any(|a| a == "--no-color" || a == "--color=never");
+    Out::resolve(&Request {
+        // Any other format is for a program.
+        format: asked.map(|f| {
+            if f == "human" {
+                Format::Human
+            } else {
+                Format::Json
+            }
+        }),
+        color: if never {
+            ColorWhen::Never
+        } else {
+            ColorWhen::Auto
+        },
+        verbose: false,
+        quiet: false,
+        print0: false,
+        theme: None,
+        accessible: None,
+        config_accessible: None,
+    })
+}
+
+/// The command the arguments name, as far as they do: `steelbore-menu entry`.
+fn named_command(args: &[OsString]) -> (String, Option<&'static schema::Command>) {
+    let words: Vec<&str> = args.iter().skip(1).filter_map(|a| a.to_str()).collect();
+    let found = schema::COMMANDS.iter().find(|c| {
+        words
+            .iter()
+            .position(|w| *w == c.noun)
+            .is_some_and(|i| c.verb.is_empty() || words.get(i + 1) == Some(&c.verb))
+    });
+    let path = found.map(schema::Command::path).or_else(|| {
+        let noun = schema::COMMANDS.iter().find(|c| words.contains(&c.noun))?;
+        Some(format!("steelbore-menu {}", noun.noun))
+    });
+    (path.unwrap_or_else(|| "steelbore-menu".to_owned()), found)
 }
 
 /// A parse failure. `--help` and `--version` print as clap renders them;
 /// every real usage error becomes the structured error object in machine
 /// mode, so an agent gets `hint` and exit 2 rather than prose.
-fn usage_error(e: &clap::Error) -> std::process::ExitCode {
-    use clap::error::ErrorKind;
-    if matches!(
-        e.kind(),
-        ErrorKind::DisplayHelp
-            | ErrorKind::DisplayVersion
-            | ErrorKind::DisplayHelpOnMissingArgumentOrSubcommand
-    ) {
+fn usage_error(e: &clap::Error, args: &[OsString]) -> ExitCode {
+    use clap::error::{ContextKind, ContextValue, ErrorKind};
+    if matches!(e.kind(), ErrorKind::DisplayHelp | ErrorKind::DisplayVersion) {
         let _ = e.print();
-        return std::process::ExitCode::from(if e.use_stderr() { 2 } else { 0 });
+        return ExitCode::SUCCESS;
     }
-    // The flags were not parsed, so read the format request off argv.
-    let args: Vec<String> = std::env::args().collect();
-    let human = args.iter().any(|a| a == "--format=human")
-        || args
-            .windows(2)
-            .any(|w| w[0] == "--format" && w[1] == "human");
-    let machine = args
-        .iter()
-        .any(|a| a == "--json" || a == "--format" || a.starts_with("--format="));
-    let format = if human {
-        Some(Format::Human)
-    } else {
-        machine.then_some(Format::Json)
+    let out = before_parsing(args);
+    let (path, found) = named_command(args);
+    let schema_hint = path.replacen("steelbore-menu", "steelbore-menu schema", 1);
+    let missing =
+        |what: String, hint: String| AppError::new("MISSING_ARGUMENT", Exit::Usage, what, hint);
+    let error = match e.kind() {
+        ErrorKind::DisplayHelpOnMissingArgumentOrSubcommand | ErrorKind::MissingSubcommand => {
+            if out.format == Format::Human {
+                let _ = e.print();
+                return ExitCode::from(2);
+            }
+            missing(format!("`{path}` needs a command"), schema_hint)
+        }
+        ErrorKind::MissingRequiredArgument => {
+            let names = match e.get(ContextKind::InvalidArg) {
+                Some(ContextValue::Strings(s)) => s.join(" "),
+                Some(ContextValue::String(s)) => s.clone(),
+                _ => String::new(),
+            };
+            // The whole call with its placeholder, never a guessed value.
+            missing(
+                format!("`{path}` needs `{names}`"),
+                format!("{path} {names} --json"),
+            )
+        }
+        _ => {
+            let detail = e.to_string();
+            let first = detail.lines().next().unwrap_or("invalid arguments");
+            AppError::new(
+                "INVALID_ARGUMENT",
+                Exit::Usage,
+                first.trim_start_matches("error: "),
+                if found.is_some() || path != "steelbore-menu" {
+                    schema_hint
+                } else {
+                    "steelbore-menu describe --json".to_owned()
+                },
+            )
+        }
     };
-    let out = Out::resolve(format, ColorWhen::Auto, false, false, false);
-    if out.format == Format::Human {
-        let _ = e.print();
-        return std::process::ExitCode::from(2);
-    }
-    let detail = e.to_string();
-    let first = detail.lines().next().unwrap_or("invalid arguments");
-    out.fail(&AppError::new(
-        "INVALID_ARGUMENT",
-        Exit::Usage,
-        first.trim_start_matches("error: "),
-        "steelbore-menu schema --json",
-        &args.join(" "),
-    ));
-    std::process::ExitCode::from(2)
+    ExitCode::from(out.fail(&error))
 }
 
-const fn evidence_text(e: Evidence) -> &'static str {
-    match e {
-        Evidence::SameTarget => "starts the same thing",
-        Evidence::SameApp => "same application",
-        Evidence::Broken => "can no longer start",
-        Evidence::NameOnly => "same name only",
-    }
+fn error(
+    code: &'static str,
+    exit: Exit,
+    msg: impl Into<String>,
+    hint: impl Into<String>,
+) -> Box<AppError> {
+    Box::new(AppError::new(code, exit, msg, hint))
+}
+
+fn io_error(e: &std::io::Error, store: &Store) -> Box<AppError> {
+    let (code, exit) = match e.kind() {
+        std::io::ErrorKind::PermissionDenied => ("PERMISSION_DENIED", Exit::Permission),
+        std::io::ErrorKind::InvalidData => ("DAMAGED_RECORD", Exit::Conflict),
+        _ => ("FAILURE", Exit::Failure),
+    };
+    error(
+        code,
+        exit,
+        format!("cannot use `{}`: {e}", store.dir.display()),
+        format!("ls -la {}", quote(&store.dir.to_string_lossy())),
+    )
+}
+
+fn not_found(id: &str) -> Box<AppError> {
+    error(
+        "NOT_FOUND",
+        Exit::NotFound,
+        format!("no menu entry `{id}`"),
+        "steelbore-menu entry list --json --fields id,name",
+    )
 }
 
 /// Steps as records. `to_value` cannot fail on these types; a failure would
@@ -502,13 +434,22 @@ fn step_records(steps: &[Step], applied: bool) -> Value {
         .collect()
 }
 
-fn step_text(step: &Step) -> String {
-    match step {
-        Step::Backup { id, to, .. } => format!("back up  {id}  ->  {}", to.display()),
-        Step::Hide { id, .. } => format!("hide     {id}"),
-        Step::Show { id, .. } => format!("show     {id}  in every desktop"),
-        Step::Restore { id, .. } => format!("restore  {id}"),
-        Step::Uncover { id, .. } => format!("unhide   {id}"),
+/// What a set of steps did, for the confirmation line.
+fn summary(steps: &[Step]) -> String {
+    let mut counts = [0usize; 2];
+    for s in steps {
+        match s {
+            Step::Hide { .. } => counts[0] += 1,
+            Step::Restore { .. } | Step::Uncover { .. } => counts[1] += 1,
+            Step::Backup { .. } | Step::Show { .. } => {}
+        }
+    }
+    let noun = |n: usize| if n == 1 { "entry" } else { "entries" };
+    match counts {
+        [0, 0] => "updated the menu".to_owned(),
+        [h, 0] => format!("hid {h} {}", noun(h)),
+        [0, r] => format!("brought back {r} {}", noun(r)),
+        [h, r] => format!("hid {h} and brought back {r} {}", noun(r)),
     }
 }
 
@@ -534,49 +475,40 @@ fn prune(state: &mut State) {
     state.shown.retain(|id, _| kept.contains(id));
 }
 
-impl Run<'_> {
-    fn error(
-        &self,
-        code: &'static str,
-        exit: Exit,
-        msg: String,
-        hint: impl Into<String>,
-    ) -> Box<AppError> {
-        Box::new(AppError::new(code, exit, msg, hint, self.command))
-    }
-
-    fn io_error(&self, e: &std::io::Error, store: &Store) -> Box<AppError> {
-        let (code, exit) = match e.kind() {
-            std::io::ErrorKind::PermissionDenied => ("PERMISSION_DENIED", Exit::Permission),
-            std::io::ErrorKind::InvalidData => ("DAMAGED_RECORD", Exit::Conflict),
-            _ => ("FAILURE", Exit::Failure),
-        };
-        self.error(
-            code,
-            exit,
-            format!("cannot use {}: {e}", store.dir.display()),
-            format!("ls -la '{}'", store.dir.display()),
-        )
-    }
-
+impl Run {
     fn dispatch(&self) -> Outcome {
-        match &self.cli.command {
-            Cmd::Schema => {
-                let schema = schema();
-                self.out
-                    .emit(self.command, &schema, &format!("{schema:#}\n"));
-                return Ok(());
-            }
-            Cmd::Describe => {
-                let manifest = describe();
-                self.out
-                    .emit(self.command, &manifest, &format!("{manifest:#}\n"));
-                return Ok(());
-            }
-            _ => {}
+        let explore = self.out.format == Format::Explore;
+        let lists = matches!(
+            self.cli.command,
+            Noun::Entry(EntryVerb::List { .. }) | Noun::Duplicate(DuplicateVerb::List)
+        );
+        if explore && !lists {
+            return Err(error(
+                "INVALID_ARGUMENT",
+                Exit::Usage,
+                "only `entry list` and `duplicate list` can be browsed",
+                "steelbore-menu duplicate list --format explore",
+            ));
         }
-        let world = World::from_env().map_err(|m| {
-            self.error(
+        if self.out.format.provider() && !matches!(self.cli.command, Noun::Schema { .. }) {
+            return Err(error(
+                "INVALID_ARGUMENT",
+                Exit::Usage,
+                "only `schema` has that format",
+                "steelbore-menu schema --format mcp",
+            ));
+        }
+        match &self.cli.command {
+            Noun::Schema { noun, verb } => return self.schema(noun.as_deref(), verb.as_deref()),
+            Noun::Describe => {
+                let manifest = schema::describe();
+                self.out.emit(&manifest, false, &shaped::yaml(&manifest));
+                return Ok(());
+            }
+            Noun::Entry(_) | Noun::Duplicate(_) => {}
+        }
+        let world = World::from_env(&self.settings).map_err(|m| {
+            error(
                 "FAILURE",
                 Exit::Failure,
                 m,
@@ -584,68 +516,139 @@ impl Run<'_> {
             )
         })?;
         // Reading takes no lock: a write is a rename, never a partial file.
-        let reads =
-            self.cli.dry_run || matches!(self.cli.command, Cmd::List { .. } | Cmd::Duplicates);
-        let _lock = if reads {
+        let _lock = if lists || self.cli.dry_run {
             None
         } else {
-            Some(
-                world
-                    .store
-                    .lock()
-                    .map_err(|e| self.io_error(&e, &world.store))?,
-            )
+            Some(world.store.lock().map_err(|e| io_error(&e, &world.store))?)
         };
-        let state = world
-            .store
-            .load()
-            .map_err(|e| self.io_error(&e, &world.store))?;
+        let state = world.store.load().map_err(|e| io_error(&e, &world.store))?;
         let entries = world.scan(&state);
 
         match &self.cli.command {
-            Cmd::List { broken, hidden } => self.list(&world, &state, &entries, *broken, *hidden),
-            Cmd::Duplicates => self.duplicates(&world, &state, &entries),
-            Cmd::Fix { names, prefer } => self.fix(&world, &state, &entries, names, *prefer),
-            Cmd::Keep { id } => self.keep(&world, &state, &entries, id),
-            Cmd::Hide { ids } => self.hide(&world, &state, &entries, ids),
-            Cmd::Allow { names, remove } => self.allow(&world, &state, &entries, names, *remove),
-            Cmd::Undo { ids, all } => self.undo(&world, &state, &entries, ids, *all),
-            Cmd::Refresh { notify } => self.refresh(&world, &state, &entries, *notify),
-            Cmd::Schema | Cmd::Describe => Ok(()),
+            Noun::Entry(verb) => match verb {
+                EntryVerb::List { broken, hidden } => {
+                    self.list(&world, &state, &entries, *broken, *hidden)
+                }
+                EntryVerb::Keep { id } => self.keep(&world, &state, &entries, id),
+                EntryVerb::Hide { ids } => self.hide(&world, &state, &entries, ids),
+                EntryVerb::Restore { ids, all } => {
+                    self.restore(&world, &state, &entries, ids, *all)
+                }
+                EntryVerb::Sync { notify } => self.sync(&world, &state, &entries, *notify),
+            },
+            Noun::Duplicate(verb) => match verb {
+                DuplicateVerb::List => self.duplicates(&world, &state, &entries),
+                DuplicateVerb::Apply { names, prefer } => {
+                    self.apply(&world, &state, &entries, names, *prefer)
+                }
+                DuplicateVerb::Allow { names, remove } => {
+                    self.allow(&world, &state, &entries, names, *remove)
+                }
+            },
+            Noun::Schema { .. } | Noun::Describe => Ok(()),
         }
     }
 
-    /// Print records, trimmed to `--fields`.
-    fn print(&self, mut data: Value, known: &[&str], human: &str) -> Outcome {
-        let fields = &self.cli.fields;
-        if let Some(bad) = fields.iter().find(|f| !known.contains(&f.as_str())) {
-            return Err(self.error(
+    /// The schema is a document of its own, so it is printed without the
+    /// envelope and can be handed to a validator or a model as it is.
+    fn schema(&self, noun: Option<&str>, verb: Option<&str>) -> Outcome {
+        let Some(doc) = schema::schema(noun, verb, self.out.format) else {
+            let asked = [noun, verb].into_iter().flatten().collect::<Vec<_>>();
+            return Err(error(
+                "NOT_FOUND",
+                Exit::NotFound,
+                format!("no command `{}`", asked.join(" ")),
+                "steelbore-menu describe --json",
+            ));
+        };
+        Out::raw(&match self.out.format {
+            Format::Human => format!("{doc:#}\n"),
+            Format::Yaml => shaped::yaml(&doc),
+            _ => format!("{doc}\n"),
+        });
+        Ok(())
+    }
+
+    /// Refuse an unknown field before anything is changed.
+    fn check_fields(&self, kind: Records) -> Outcome {
+        let known = kind.fields();
+        match self
+            .cli
+            .fields
+            .iter()
+            .find(|f| !known.contains(&f.as_str()))
+        {
+            None => Ok(()),
+            Some(bad) => Err(error(
                 "INVALID_ARGUMENT",
                 Exit::Usage,
-                format!("unknown field `{bad}`; valid fields: {}", known.join(",")),
-                format!("{} --json --fields {}", self.command, known.join(",")),
-            ));
+                format!(
+                    "unknown field `{bad}`; valid fields are {}",
+                    known.join(", ")
+                ),
+                "steelbore-menu schema",
+            )),
         }
-        if fields.is_empty() {
-            self.out.emit(self.command, &data, human);
-            return Ok(());
+    }
+
+    /// Print records, trimmed to `--fields`. `usual` are the columns a person
+    /// sees without it.
+    fn print(&self, mut data: Value, kind: Records, usual: &[&str]) -> Outcome {
+        self.check_fields(kind)?;
+        let fields: Vec<&str> = self.cli.fields.iter().map(String::as_str).collect();
+        if !fields.is_empty() {
+            shaped::keep_fields(&mut data, &self.cli.fields);
         }
-        shaped::keep_fields(&mut data, fields);
-        let mut table = String::new();
-        for r in shaped::records(&data) {
-            let cells: Vec<String> = fields
-                .iter()
-                .map(|f| match r.get(f.as_str()) {
-                    Some(Value::String(s)) => s.clone(),
-                    Some(v) => v.to_string(),
-                    None => String::new(),
-                })
-                .collect();
-            table.push_str(&cells.join("\t"));
-            table.push('\n');
+        let columns = if fields.is_empty() { usual } else { &fields };
+        if self.out.format == Format::Explore {
+            return self.explore(&data, columns);
         }
-        self.out.emit(self.command, &data, &table);
+        let human = if self.out.format == Format::Human {
+            table::render(&shaped::records(&data), columns, self.out)
+        } else {
+            String::new()
+        };
+        self.out.emit(&data, self.cli.dry_run, &human);
         Ok(())
+    }
+
+    #[cfg(feature = "tui")]
+    fn explore(&self, data: &Value, columns: &[&str]) -> Outcome {
+        let keys = explore::Keys::new(&self.settings.keys).map_err(|m| {
+            error(
+                "INVALID_CONFIG",
+                Exit::Failure,
+                m,
+                "steelbore-menu duplicate list --json",
+            )
+        })?;
+        let picked = explore::run(shaped::records(data), columns, &keys).map_err(|e| {
+            error(
+                "FAILURE",
+                Exit::Failure,
+                format!("the interactive view failed: {e}"),
+                "steelbore-menu duplicate list --json",
+            )
+        })?;
+        if let Some(records) = picked {
+            let out = Out {
+                format: Format::Json,
+                ..self.out
+            };
+            out.emit(&Value::Array(records), false, "");
+        }
+        Ok(())
+    }
+
+    #[cfg(not(feature = "tui"))]
+    #[expect(clippy::unused_self, reason = "same signature as with the feature")]
+    fn explore(&self, _: &Value, _: &[&str]) -> Outcome {
+        Err(error(
+            "FEATURE_UNAVAILABLE",
+            Exit::Usage,
+            "this build has no interactive view",
+            "steelbore-menu duplicate list --json",
+        ))
     }
 
     fn list(
@@ -657,7 +660,6 @@ impl Run<'_> {
         hidden: bool,
     ) -> Outcome {
         let mut records = Vec::new();
-        let mut human = String::new();
         for e in entries.values() {
             let is_hidden = state.hidden.contains_key(&e.id);
             let works = world.works(e);
@@ -667,31 +669,21 @@ impl Run<'_> {
             if !in_menu || (broken && (works || is_hidden)) || (hidden && !is_hidden) {
                 continue;
             }
-            let status = if is_hidden { "hidden" } else { "visible" };
-            let _ = writeln!(
-                human,
-                "{:<32} {:<8} {:<8} {}{}",
-                e.fields.name,
-                serde_json::to_value(e.origin)
-                    .ok()
-                    .as_ref()
-                    .and_then(Value::as_str)
-                    .unwrap_or_default(),
-                status,
-                e.id,
-                if works { "" } else { "  (can no longer start)" },
-            );
             records.push(json!({
                 "id": e.id,
                 "name": e.fields.name,
                 "origin": e.origin,
-                "state": status,
+                "state": if is_hidden { "hidden" } else { "visible" },
                 "works": works,
                 "desktops": if state.shown.contains_key(&e.id) { entry::DESKTOPS.to_vec() } else { e.desktops() },
                 "path": e.path,
             }));
         }
-        self.print(Value::Array(records), &LIST_FIELDS, &human)
+        self.print(
+            Value::Array(records),
+            Records::Entries,
+            &["name", "origin", "state", "works", "id"],
+        )
     }
 
     fn duplicates(
@@ -702,9 +694,7 @@ impl Run<'_> {
     ) -> Outcome {
         let groups = world.groups(entries, state, None, None);
         let mut records = Vec::new();
-        let mut human = String::new();
         for g in &groups {
-            let _ = write!(human, "{}\n  keep  {}\n", g.name, g.keep);
             records.push(json!({
                 "name": g.name, "id": g.keep, "role": "keep", "origin": g.keep_origin,
                 "works": entries.get(&g.keep).is_some_and(|e| world.works(e)),
@@ -715,24 +705,30 @@ impl Run<'_> {
                 } else {
                     "hide"
                 };
-                let mark = if role == "hide" { "hide" } else { "?   " };
-                let _ = writeln!(human, "  {mark}  {}  ({})", o.id, evidence_text(o.evidence));
                 records.push(json!({
                     "name": g.name, "id": o.id, "role": role, "evidence": o.evidence,
                     "origin": o.origin, "works": o.works,
                 }));
             }
         }
-        self.print(Value::Array(records), &DUPLICATE_FIELDS, &human)?;
+        self.print(
+            Value::Array(records),
+            Records::Duplicates,
+            &["name", "role", "evidence", "works", "id"],
+        )?;
+        let certain = groups
+            .iter()
+            .filter(|g| g.certain().next().is_some())
+            .count();
         if groups.is_empty() {
             self.out
                 .say(Level::Ok, "NO_DUPLICATES", "no duplicate entries", None);
-        } else if groups.iter().any(|g| g.certain().next().is_some()) {
+        } else if certain > 0 {
             self.out.say(
                 Level::Ok,
                 "DUPLICATES",
-                "`fix` hides the entries marked `hide`",
-                Some("steelbore-menu fix --dry-run"),
+                &format!("applications that can be reduced to one entry: {certain}"),
+                Some("steelbore-menu duplicate apply --dry-run"),
             );
         }
         self.mention_undecided(&groups);
@@ -743,13 +739,17 @@ impl Run<'_> {
         for g in groups {
             if let Some(o) = g.others.iter().find(|o| o.evidence == Evidence::NameOnly) {
                 self.out.say(
-                    Level::Ok,
+                    Level::Warn,
                     "UNDECIDED",
                     &format!(
-                        "`{}` and `{}` share the name `{}` and may be different programs; choose one with `keep`, or `allow` both",
+                        "`{}` and `{}` share the name `{}` and may be different programs",
                         g.keep, o.id, g.name
                     ),
-                    Some(&format!("steelbore-menu keep '{}'", g.keep)),
+                    // `--dry-run`: which one to keep is not for a hint to say.
+                    Some(&format!(
+                        "steelbore-menu entry keep --dry-run -- {}",
+                        quote(&g.keep)
+                    )),
                 );
             }
         }
@@ -764,6 +764,7 @@ impl Run<'_> {
         entries: &BTreeMap<String, Entry>,
         ask: bool,
     ) -> Outcome {
+        self.check_fields(Records::Steps)?;
         let Steps { steps, warnings } =
             world
                 .store
@@ -773,18 +774,14 @@ impl Run<'_> {
                 Level::Warn,
                 "LEFT_ALONE",
                 w,
-                Some("steelbore-menu list --hidden"),
+                Some("steelbore-menu entry list --hidden"),
             );
         }
-        let mut human = String::new();
-        for s in &steps {
-            human.push_str(&step_text(s));
-            human.push('\n');
-        }
+        let usual = ["action", "id"];
         if self.cli.dry_run {
-            return self.print(step_records(&steps, false), &STEP_FIELDS, &human);
+            return self.print(step_records(&steps, false), Records::Steps, &usual);
         }
-        if ask && !steps.is_empty() && !self.cli.yes && !self.confirm(&human)? {
+        if ask && !steps.is_empty() && !self.cli.yes && !self.confirm(&steps, &usual)? {
             self.out
                 .say(Level::Warn, "CANCELLED", "nothing was changed", None);
             return Ok(());
@@ -793,38 +790,59 @@ impl Run<'_> {
             world
                 .store
                 .apply(&mut after, &steps)
-                .map_err(|e| self.io_error(&e, &world.store))?;
+                .map_err(|e| io_error(&e, &world.store))?;
         }
         if !steps.is_empty() {
             self.update_database(&world.store.apps);
         }
-        self.print(step_records(&steps, true), &STEP_FIELDS, &human)
+        self.print(step_records(&steps, true), Records::Steps, &usual)?;
+        if !steps.is_empty() {
+            self.out.say(
+                Level::Ok,
+                "CHANGED",
+                &summary(&steps),
+                Some("steelbore-menu entry list --hidden"),
+            );
+        }
+        Ok(())
     }
 
-    fn confirm(&self, plan: &str) -> Result<bool, Box<AppError>> {
+    fn confirm(&self, steps: &[Step], columns: &[&str]) -> Result<bool, Box<AppError>> {
+        let again = || {
+            // Right after the program, where no `--` can come before it.
+            output::command().replacen("steelbore-menu", "steelbore-menu --yes", 1)
+        };
         if output::is_agent_env()
             || !std::io::stdin().is_terminal()
             || !std::io::stderr().is_terminal()
         {
-            return Err(self.error(
+            return Err(error(
                 "CONFIRMATION_REQUIRED",
                 Exit::Usage,
-                "nobody is here to confirm the change".to_owned(),
-                format!("{} --yes", self.command),
+                "nobody is here to confirm the change",
+                again(),
             ));
         }
-        eprint!("{plan}Go ahead? [y/N] ");
+        let on_stderr = Out {
+            color: self.out.color_err,
+            ..self.out
+        };
+        let records = shaped::records(&step_records(steps, false));
+        eprint!(
+            "{}\nMake these changes? Type y for yes or n for no (default: n): ",
+            table::render(&records, columns, on_stderr)
+        );
         let _ = std::io::stderr().flush();
         let mut answer = String::new();
         std::io::stdin().read_line(&mut answer).map_err(|e| {
-            self.error(
+            error(
                 "FAILURE",
                 Exit::Failure,
                 format!("cannot read the answer: {e}"),
-                format!("{} --yes", self.command),
+                again(),
             )
         })?;
-        Ok(matches!(answer.trim(), "y" | "Y" | "yes"))
+        Ok(matches!(answer.trim().to_lowercase().as_str(), "y" | "yes"))
     }
 
     /// File associations are read from a cache beside the entries. Never
@@ -843,16 +861,7 @@ impl Run<'_> {
         );
     }
 
-    fn not_found(&self, id: &str) -> Box<AppError> {
-        self.error(
-            "NOT_FOUND",
-            Exit::NotFound,
-            format!("no menu entry `{id}`"),
-            "steelbore-menu list --json --fields id,name",
-        )
-    }
-
-    fn fix(
+    fn apply(
         &self,
         world: &World,
         state: &State,
@@ -881,13 +890,13 @@ impl Run<'_> {
         entries: &BTreeMap<String, Entry>,
         id: &str,
     ) -> Outcome {
-        let entry = entries.get(id).ok_or_else(|| self.not_found(id))?;
+        let entry = entries.get(id).ok_or_else(|| not_found(id))?;
         if !world.works(entry) {
-            return Err(self.error(
+            return Err(error(
                 "CANNOT_KEEP",
                 Exit::Failure,
                 format!("`{id}` can no longer start, so nothing is hidden for it"),
-                "steelbore-menu list --broken --json",
+                "steelbore-menu entry list --broken --json",
             ));
         }
         let key = plan::name_key(&entry.fields.name);
@@ -916,7 +925,7 @@ impl Run<'_> {
     ) -> Outcome {
         let mut after = state.clone();
         for id in ids {
-            let entry = entries.get(id).ok_or_else(|| self.not_found(id))?;
+            let entry = entries.get(id).ok_or_else(|| not_found(id))?;
             let h = after.hidden.entry(id.clone()).or_default();
             h.name.clone_from(&entry.fields.name);
             h.keep = None;
@@ -948,7 +957,7 @@ impl Run<'_> {
         self.commit(world, state, after, entries, false)
     }
 
-    fn undo(
+    fn restore(
         &self,
         world: &World,
         state: &State,
@@ -962,11 +971,11 @@ impl Run<'_> {
         }
         for id in ids {
             if after.hidden.remove(id).is_none() {
-                return Err(self.error(
+                return Err(error(
                     "NOT_FOUND",
                     Exit::NotFound,
                     format!("`{id}` is not hidden by this tool"),
-                    "steelbore-menu list --hidden --json --fields id,name",
+                    "steelbore-menu entry list --hidden --json --fields id,name",
                 ));
             }
         }
@@ -974,7 +983,7 @@ impl Run<'_> {
         self.commit(world, state, after, entries, false)
     }
 
-    fn refresh(
+    fn sync(
         &self,
         world: &World,
         state: &State,
@@ -1007,14 +1016,14 @@ impl Run<'_> {
 
     fn notify(&self, names: &[String]) {
         let body = format!(
-            "{}. Run `steelbore-menu fix` to keep one of each.",
+            "{}. Run `steelbore-menu duplicate apply` to keep one of each.",
             names.join(", ")
         );
         let sent = Command::new(NOTIFY_SEND)
             .args(["--app-name=Menu", "--icon=view-app-grid-symbolic", "--"])
             .arg("Duplicate menu entries")
             // Notification bodies are markup; a name is not.
-            .arg(body.replace('&', "&amp;").replace('<', "&lt;"))
+            .arg(clean(&body).replace('&', "&amp;").replace('<', "&lt;"))
             .status();
         if !matches!(&sent, Ok(s) if s.success()) {
             self.out.say(
@@ -1027,129 +1036,8 @@ impl Run<'_> {
     }
 }
 
-fn schema() -> Value {
-    let ids = json!({ "type": "array", "items": { "type": "string", "maxLength": MAX_ARG }, "minItems": 1, "description": "desktop entry IDs, from `list`" });
-    let names = json!({ "type": "array", "items": { "type": "string", "maxLength": MAX_ARG }, "description": "application names, case-insensitive" });
-    let origin = json!({ "type": "string", "enum": ["nix", "guix", "flatpak", "user", "other"], "description": "where the entry comes from" });
-    let entry_record = json!({ "type": "array", "items": { "type": "object", "properties": {
-        "id": { "type": "string" }, "name": { "type": "string" }, "origin": origin,
-        "state": { "type": "string", "enum": ["visible", "hidden"] }, "works": { "type": "boolean" },
-        "desktops": { "type": "array", "items": { "type": "string" } }, "path": { "type": "string" }
-    } } });
-    let duplicate_record = json!({ "type": "array", "items": { "type": "object", "properties": {
-        "name": { "type": "string" }, "id": { "type": "string" },
-        "role": { "type": "string", "enum": ["keep", "hide", "undecided"] },
-        "evidence": { "type": "string", "enum": ["same-target", "same-app", "broken", "name-only"] },
-        "origin": origin, "works": { "type": "boolean" }
-    } } });
-    let step_record = json!({ "type": "array", "items": { "type": "object", "properties": {
-        "action": { "type": "string", "enum": ["backup", "hide", "show", "restore", "uncover"] },
-        "id": { "type": "string" }, "path": { "type": "string" }, "from": { "type": "string" },
-        "to": { "type": "string" }, "applied": { "type": "boolean" }
-    } } });
-    let command = |name: &str,
-                   about: &str,
-                   required: Value,
-                   properties: Value,
-                   output: &Value,
-                   writes: bool,
-                   example: &str| {
-        json!({
-            "command": format!("steelbore-menu {name}"),
-            "description": about,
-            "parameters": { "type": "object", "required": required, "properties": properties },
-            "output_schema": output,
-            "examples": [{ "command": example, "description": about }],
-            "supports_json": true, "supports_dry_run": writes, "idempotent": true, "destructive": false
-        })
-    };
-    let object = json!({ "type": "object" });
-    json!({
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "title": "steelbore-menu",
-        "description": ABOUT,
-        "commands": [
-            command("list", "Show menu entries", json!([]), json!({ "broken": { "type": "boolean", "description": "only entries that cannot start" }, "hidden": { "type": "boolean", "description": "only entries this tool hid" } }), &entry_record, false, "steelbore-menu list --broken --json"),
-            command("duplicates", "Show names some desktop lists more than once", json!([]), json!({}), &duplicate_record, false, "steelbore-menu duplicates --json"),
-            command("fix", "Keep one entry of each application and hide its duplicates", json!([]), json!({ "names": names, "prefer": origin }), &step_record, true, "steelbore-menu fix --yes --json"),
-            command("keep", "Keep one entry and hide every other one with its name", json!(["id"]), json!({ "id": { "type": "string", "maxLength": MAX_ARG, "description": "desktop entry ID, from `duplicates`" } }), &step_record, true, "steelbore-menu keep codium.desktop --json"),
-            command("hide", "Hide entries that need not have a duplicate", json!(["ids"]), json!({ "ids": ids }), &step_record, true, "steelbore-menu hide fury.desktop --json"),
-            command("allow", "Leave the duplicates of these names alone", json!(["names"]), json!({ "names": names, "remove": { "type": "boolean", "description": "stop allowing them" } }), &step_record, true, "steelbore-menu allow VSCodium --json"),
-            command("undo", "Bring hidden entries back", json!([]), json!({ "ids": ids, "all": { "type": "boolean", "description": "every hidden entry; give this or ids" } }), &step_record, true, "steelbore-menu undo --all --json"),
-            command("refresh", "Put earlier decisions back in place; decides nothing new", json!([]), json!({ "notify": { "type": "boolean", "description": "desktop notification about new duplicates" } }), &step_record, true, "steelbore-menu refresh --json"),
-            command("schema", "This document", json!([]), json!({}), &object, false, "steelbore-menu schema --json"),
-            command("describe", "Capability manifest", json!([]), json!({}), &object, false, "steelbore-menu describe --json")
-        ],
-        "global_flags": GLOBAL_FLAGS,
-        "environment": { CONFIG_ENV: format!("read instead of {SYSTEM_CONFIG}") },
-        "diagnostic_codes": ["NO_DUPLICATES", "DUPLICATES", "UNDECIDED", "LEFT_ALONE", "CANCELLED", "DATABASE", "NOT_NOTIFIED"],
-        "exit_codes": {
-            "0": "SUCCESS",
-            "1": "FAILURE, CANNOT_KEEP: the entry to keep cannot start",
-            "2": "INVALID_ARGUMENT, CONFIRMATION_REQUIRED: `fix` without --yes and nobody to ask",
-            "3": "NOT_FOUND: no such entry",
-            "4": "PERMISSION_DENIED: the data directory is not writable",
-            "5": "DAMAGED_RECORD: menu.json cannot be read; nothing was changed"
-        }
-    })
-}
-
-const GLOBAL_FLAGS: [&str; 12] = [
-    "--json",
-    "--format human|json|jsonl|yaml|csv",
-    "--fields",
-    "--print0",
-    "--dry-run",
-    "--yes",
-    "--color",
-    "--no-color",
-    "--absolute-time",
-    "--verbose",
-    "--quiet",
-    "--version",
-];
-
-fn describe() -> Value {
-    json!({
-        "tool": env!("CARGO_PKG_NAME"),
-        "version": env!("CARGO_PKG_VERSION"),
-        "description": ABOUT,
-        "license": "GPL-3.0-or-later",
-        "maintainer": output::MAINTAINER,
-        "website": output::WEBSITE,
-        "commands": ["list", "duplicates", "fix", "keep", "hide", "allow", "undo", "refresh", "schema", "describe"],
-        "global_flags": GLOBAL_FLAGS,
-        "reads": ["$XDG_DATA_HOME/applications", "$XDG_DATA_DIRS/*/applications", "mimeapps.list", SYSTEM_CONFIG],
-        "writes": ["$XDG_DATA_HOME/applications", "$XDG_DATA_HOME/steelbore-menu"],
-        "privileges": "none"
-    })
-}
-
 #[cfg(test)]
 mod tests {
-    use super::*;
-    use clap::CommandFactory;
-
-    #[test]
-    fn the_flag_surface_is_well_formed() {
-        Cli::command().debug_assert();
-    }
-
-    #[test]
-    fn the_schema_names_every_command() {
-        let schema = schema().to_string();
-        for sub in Cli::command().get_subcommands() {
-            assert!(schema.contains(&format!("steelbore-menu {}\"", sub.get_name())));
-        }
-    }
-
-    #[test]
-    fn an_id_may_leave_out_its_ending() {
-        assert_eq!(entry_id("codium").as_deref(), Ok("codium.desktop"));
-        assert!(entry_id("../x").is_err());
-        assert!(argument("a\u{1b}[31m").is_err());
-    }
-
     /// Standard §3.2.2 canary: fails when this build has overflow checks off.
     #[test]
     fn overflow_checks_are_on() {

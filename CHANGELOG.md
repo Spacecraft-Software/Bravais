@@ -54,11 +54,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **`steelbore-menu` keeps one menu entry per application, in every session.**
-  `steelbore-menu duplicates` shows what is listed twice and why, `fix` keeps
-  one of each and hides the rest, and `undo` brings an entry back. It hides an
+  `steelbore-menu duplicate list` shows what is listed twice and why,
+  `duplicate apply` keeps one of each and hides the rest, and `entry restore`
+  brings an entry back (`duplicates`, `fix` and `undo` for short). `-E` browses
+  the records, and colours come from the system theme. It hides an
   entry with an override in `~/.local/share/applications`, so it works for
   Nix and Flatpak entries too and deletes nothing. Entries that share only a
-  name (GNOME's and KDE's System Monitor) wait for a `keep` or `allow`. A user
+  name (GNOME's and KDE's System Monitor) wait for an
+  `entry keep` or `duplicate allow`. A user
   service keeps the choices in place after updates and reports new duplicates.
 - **OpenCode Dev, beside the stable OpenCode Desktop.** The blue Rune "OpenCode Dev"
   app is installed as `opencode-desktop-dev` with its own menu entry; the stable

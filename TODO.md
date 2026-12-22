@@ -168,8 +168,8 @@ This document tracks the implementation status of the Bravais NixOS distribution
 - [✓] Touchpad off / on key: `steelbore-touchpad-toggle` (kernel `inhibited` flag, udev rule for the `input` group), Super+Ctrl+T in GNOME, Plasma, COSMIC, Niri, LeftWM and Margo (constraint #63)
 - [ ] Verify on hardware: Super+Ctrl+T switches the ThinkPad touchpad off and on in each of the six sessions and the TrackPoint keeps working
 - [✓] Browser key: `steelbore-browser`, F12 (star key) opens the saved browser and Shift+F12 picks it live in rofi, in GNOME, Plasma, COSMIC, Niri, LeftWM and Margo
-- [✓] One menu entry per application: `steelbore-menu` (`duplicates`, `fix`, `keep`, `undo`), login service and launcher watch (constraint #66)
-- [ ] Verify on hardware: `steelbore-menu fix` hides an entry in GNOME, Plasma, COSMIC, Niri, LeftWM and Margo
+- [✓] One menu entry per application: `steelbore-menu` (`duplicate list` / `apply`, `entry keep` / `restore`), login service and launcher watch (constraint #66)
+- [ ] Verify on hardware: `steelbore-menu duplicate apply` hides an entry in GNOME, Plasma, COSMIC, Niri, LeftWM and Margo
 - [✓] Keyboard settings key: F11 (`XF86KbdLightOnOff`) opens the keyboard settings in GNOME, Plasma and COSMIC; unbound in the WMs
 - [ ] Verify on hardware: F11, F12 and Shift+F12 in each of the six sessions
 - [✓] Touchpad swipes through the same unit (`touchpadNames`), one configuration per session: all swipes on LeftWM, 3-finger left/right on COSMIC, none on GNOME or Plasma Wayland (constraint #57); LeftWM Mod+W opens skippy-xd paging
