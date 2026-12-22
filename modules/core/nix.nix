@@ -71,6 +71,20 @@
       # The patch and its 22-minute source build are retired; CONSTRAINTS.md
       # #35.)
 
+      # COSMIC's OSD names the radio that was switched: Bluetooth and Wi-Fi get
+      # their own icons, and the airplane is left for both going together.
+      # Upstream shows only the airplane, and only when every rfkill device is
+      # blocked. A local source build, so the patch is tied to the version it
+      # was tested on: another version comes stock, with a warning, instead of
+      # failing the rebuild. CONSTRAINTS.md #66.
+      cosmic-osd =
+        if prev.cosmic-osd.version == "1.12.0" then
+          prev.cosmic-osd.overrideAttrs (old: {
+            patches = (old.patches or [ ]) ++ [ ../../pkgs/cosmic-osd/radio-osd.patch ];
+          })
+        else
+          prev.lib.warn "cosmic-osd ${prev.cosmic-osd.version}: pkgs/cosmic-osd/radio-osd.patch not applied (made for 1.12.0); no Bluetooth or Wi-Fi OSD in COSMIC" prev.cosmic-osd;
+
       # Silence the "nixfmt-rfc-style is now the same as pkgs.nixfmt" alias
       # warning (nixpkgs 26.05, aliases.nix:1555). `nixfmt-rfc-style` is a
       # `lib.warnOnInstantiate` wrapper around `nixfmt`; any access prints

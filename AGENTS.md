@@ -241,7 +241,7 @@ One rule per trap. The full entry — the evidence, how it fails, how it was dia
 61. **On Plasma, KWallet must not serve the Secret Service** — keep `apiEnabled=false` under `[org.freedesktop.secrets]` in `kwalletrc` and the KDE portal's `Secret` on `gnome-keyring`; otherwise `ksecretd` takes `org.freedesktop.secrets` first and every browser and Electron app reads a different Safe Storage key on Plasma than in every other session, and shows signed out.
 62. **The symbolic emblem follows the colour scheme only under an icon theme with `FollowsColorScheme=true`** (Breeze, Papirus) — KIconLoader rewrites its `current-color-scheme` stylesheet only then; under any other theme it falls back to the palette's pale `foreground` and vanishes on a light panel again.
 63. **The touchpad key writes the kernel's `inhibited` flag, so no desktop's own touchpad setting shows it off** — a udev rule gives the `input` group that one file (`modules/hardware/touchpad.nix`); it resets to on at boot, keep it that way, and run `udevadm trigger --subsystem-match=input --action=change` after the first rebuild.
-66. **`steelbore-menu` hides entries by overriding them, so its files in `~/.local/share/applications` (`X-Steelbore-Menu=`) are never edited or deleted by hand** — use `steelbore-menu entry restore`; a shared name alone must never hide anything, and an entry is hidden only while the one kept instead still works.
+68. **`steelbore-menu` hides entries by overriding them, so its files in `~/.local/share/applications` (`X-Steelbore-Menu=`) are never edited or deleted by hand** — use `steelbore-menu entry restore`; a shared name alone must never hide anything, and an entry is hidden only while the one kept instead still works.
 
 ## Delegating to OpenCode Go
 
