@@ -38,6 +38,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Wi-Fi alone gave no popup, or the airplane when it was the last radio on. A
   patch (`pkgs/cosmic-osd/radio-osd.patch`, constraint #66) gives each its own on
   and off icon and keeps the airplane for both going together.
+- **Plasma shows a popup when a radio is switched.** Plasma has Bluetooth and
+  Wi-Fi popups, but nothing in 6.8 triggers them. A small Rust user service
+  (`steelbore-plasma-radio-osd`, constraint #67) watches rfkill and does, with
+  an airplane popup when both switch together.
 - **COSMIC's Bluetooth applet really is restarted when the adapter returns.**
   The watcher's `pkill -x` could not match the applet's name, so after a resume
   the panel kept showing Bluetooth as off. It now matches the command line.

@@ -6,6 +6,9 @@
   pkgs,
   ...
 }:
+let
+  radioOsd = (import ../../pkgs { inherit pkgs; }).steelbore-plasma-radio-osd;
+in
 {
   options.steelbore.desktops.plasma = {
     enable = lib.mkEnableOption "KDE Plasma 6 Desktop Environment (Wayland)";
@@ -23,6 +26,21 @@
     # KWin opens Kickoff on a lone Meta tap natively in both the X11 and the
     # Wayland session (constraint #55). Never add a tap remapper that sends
     # another launcher key: one tap then toggles the menu open and shut.
+
+    # Plasma can draw Bluetooth, Wi-Fi and airplane popups but nothing in it
+    # asks for them. This service does, whatever did the switching
+    # (pkgs/steelbore-plasma-radio-osd, constraint #67).
+    systemd.user.services.steelbore-plasma-radio-osd = {
+      description = "Plasma popups for switching Bluetooth, Wi-Fi and airplane mode";
+      partOf = [ "plasma-core.target" ];
+      after = [ "plasma-core.target" ];
+      wantedBy = [ "plasma-core.target" ];
+      serviceConfig = {
+        ExecStart = lib.getExe radioOsd;
+        Restart = "on-failure";
+        RestartSec = 5;
+      };
+    };
 
     # Portal routing — services.desktopManager.plasma6 already registers
     # xdg-desktop-portal-kde (+ -gtk). Add the explicit per-DE config so
