@@ -87,19 +87,21 @@
     package = constructSkills;
     # One entry per harness, with the mode its reader needs (CONSTRAINTS.md
     # #41). `per-skill`: a REAL directory holding one link per Construct
-    # skill, for the four readers that see only their own directory — which
-    # is also what keeps Claude Code's claude.ai `synced/` inside
-    # ~/.claude/skills. `none`: nothing, for readers of ~/.agents/skills
-    # itself (the cross-vendor hub) and for paths no installed agent reads;
-    # it also lets Codex keep `.system/` in its own directory.
+    # skill, for the three readers that see only their own directory. `none`:
+    # nothing, for readers of ~/.agents/skills itself (the cross-vendor hub)
+    # and for paths no installed agent reads; it also lets Codex keep
+    # `.system/` in its own directory. Claude Code is `none` for a different
+    # reason: it gets these skills from the claude.ai account, which syncs
+    # them into ~/.claude/skills/synced, and links here would list each twice.
     # Never `dir-symlink`: it exposed those private trees to every agent.
     # `.gemini/skills` stays omitted; Gemini CLI reads ~/.agents/ directly.
     agentPaths = [
-      # readers of their own directory only
+      # supplied by the claude.ai sync; `none` leaves existing links in place
       {
         path = ".claude/skills";
-        mode = "per-skill";
+        mode = "none";
       }
+      # readers of their own directory only
       {
         path = ".kiro/skills";
         mode = "per-skill";
@@ -147,8 +149,9 @@
   # One-time move of the two agent-private trees that landed in the hub
   # through the old directory symlinks (CONSTRAINTS.md #41): claude.ai's
   # `synced/` belongs to Claude Code, Codex's `.system/` to Codex. Runs after
-  # Construct has replaced the symlinks. Each tree moves when its owner's
-  # real directory exists and does not hold one yet; if the owner already
+  # Construct has removed the symlinks. Each owner's real directory is made
+  # if it is missing (`none` creates nothing), and the tree moves there when
+  # the directory does not hold one yet; if the owner already
   # re-created its own (claude.ai re-syncs every ten minutes, Codex rebuilds
   # `.system/` at start), the hub copy is only the leak and is removed. A
   # no-op forever after. Not previewable with a dry run: the guards read
@@ -158,12 +161,22 @@
       ''
         hub="$HOME/.agents/skills"
         claude="$HOME/.claude/skills"
-        if [ -d "$hub/synced" ] && [ -d "$claude" ] && [ ! -L "$claude" ]; then
-          if [ ! -e "$claude/synced" ]; then
-            $DRY_RUN_CMD mv "$hub/synced" "$claude/synced"
-          else
-            echo "steelbore: ~/.claude/skills/synced already exists — removing the hub copy" >&2
-            $DRY_RUN_CMD rm -rf "$hub/synced"
+        if [ -d "$hub/synced" ]; then
+          # Construct removes only a symlink spelled exactly as it wrote it;
+          # any other one that resolves to the hub goes here.
+          if [ -L "$claude" ] && [ "$claude" -ef "$hub" ]; then
+            $DRY_RUN_CMD rm -f "$claude"
+          fi
+          if [ ! -e "$claude" ] && [ ! -L "$claude" ]; then
+            $DRY_RUN_CMD mkdir -p "$claude"
+          fi
+          if [ -d "$claude" ] && [ ! -L "$claude" ]; then
+            if [ ! -e "$claude/synced" ]; then
+              $DRY_RUN_CMD mv "$hub/synced" "$claude/synced"
+            else
+              echo "steelbore: ~/.claude/skills/synced already exists — removing the hub copy" >&2
+              $DRY_RUN_CMD rm -rf "$hub/synced"
+            fi
           fi
         fi
         codex="$HOME/.codex/skills"
