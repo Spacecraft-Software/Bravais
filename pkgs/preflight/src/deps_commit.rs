@@ -36,7 +36,7 @@ use crate::git_sync::{default_branch, exists, git, git_shown, LOCK};
 pub const BRANCH_PREFIX: &str = "chore/deps-bump-";
 
 /// The Copilot agent's lock-derived copy of the Construct skills, rewritten
-/// by `pkgs/sync-skills.nu`. CI's Skills Drift check fails a push that moves
+/// by `pkgs/sync-skills`. CI's Skills Drift check fails a push that moves
 /// `construct` in the lock without it.
 pub const SKILLS_DIR: &str = ".github/skills";
 
@@ -97,7 +97,12 @@ pub fn branch_name(date: &str, taken: impl Fn(&str) -> bool) -> String {
 /// The `construct` rev pinned by a `flake.lock` text.
 fn construct_rev(lock: &str) -> Option<String> {
     let v: serde_json::Value = serde_json::from_str(lock).ok()?;
-    v.pointer("/nodes/construct/locked/rev")?
+    // Through the root input, as pkgs/sync-skills resolves it: a lock may
+    // name the node `construct_2`.
+    let node = v.pointer("/nodes/root/inputs/construct")?.as_str()?;
+    v.get("nodes")?
+        .get(node)?
+        .pointer("/locked/rev")?
         .as_str()
         .map(ToOwned::to_owned)
 }
@@ -239,7 +244,9 @@ mod tests {
 
     #[test]
     fn the_construct_rev_is_read_from_the_lock() {
-        let lock = r#"{"nodes":{"construct":{"locked":{"rev":"abc"}}}}"#;
+        let lock = r#"{"nodes":{"construct":{"locked":{"rev":"other"}},
+            "construct_2":{"locked":{"rev":"abc"}},
+            "root":{"inputs":{"construct":"construct_2"}}}}"#;
         assert_eq!(construct_rev(lock).as_deref(), Some("abc"));
         assert_eq!(construct_rev("{}"), None);
     }

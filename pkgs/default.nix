@@ -66,6 +66,7 @@ in
   steelbore-cosmic-unmax = pkgs.callPackage ./steelbore-cosmic-unmax/package.nix { };
   steelbore-idle-saver = pkgs.callPackage ./steelbore-idle-saver/package.nix { };
   black-ops-one = pkgs.callPackage ./black-ops-one/package.nix { };
+  sync-skills = pkgs.callPackage ./sync-skills/package.nix { };
   update-vendored = pkgs.callPackage ./update-vendored/package.nix { };
   cyclorama = pkgs.callPackage ./cyclorama/package.nix { inherit steelboreToml; };
   steelbore-plasma-banner = pkgs.callPackage ./steelbore-plasma-banner/package.nix { };
