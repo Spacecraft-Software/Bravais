@@ -57,6 +57,7 @@ in
   steelbore-cosmic-theme = pkgs.callPackage ./steelbore-cosmic-theme/package.nix { };
   steelbore-gnome-banner = pkgs.callPackage ./steelbore-gnome-banner/package.nix { };
   steelbore-gnome-overview = pkgs.callPackage ./steelbore-gnome-overview/package.nix { };
+  steelbore-menu = pkgs.callPackage ./steelbore-menu/package.nix { };
   steelbore-plasma-radio-osd = pkgs.callPackage ./steelbore-plasma-radio-osd/package.nix { };
   steelbore-reticle = pkgs.callPackage ./steelbore-reticle/package.nix { };
   steelbore-touchpad-toggle = pkgs.callPackage ./steelbore-touchpad-toggle/package.nix { };

@@ -64,6 +64,11 @@
     # (modules/core/reticle.nix, pkgs/steelbore-reticle).
     console.mouse.enable = true;
 
+    # One menu entry per application (modules/desktops/menu.nix). VSCodium is
+    # installed from nixpkgs and Flathub on purpose (editors.nix).
+    menu.enable = true;
+    menu.allow = [ "VSCodium" ];
+
     # Desktop environments
     desktops.gnome.enable = true;
     desktops.cosmic.enable = true; # stable pkgs (nixos-26.11)

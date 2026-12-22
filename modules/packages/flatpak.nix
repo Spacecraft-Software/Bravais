@@ -317,11 +317,8 @@ in
         origin = "flathub";
       }
 
-      # ── Terminals ──────────────────────────────────────────────────────────
-      {
-        appId = "app.devsuite.Ptyxis";
-        origin = "flathub";
-      } # Ptyxis terminal (GSettings schema org.gnome.Ptyxis — themed via shared host dconf, org/gnome/Ptyxis/Profiles/steelbore)
+      # app.devsuite.Ptyxis → nixpkgs (terminals.nix). uninstallUnmanaged is off,
+      # so an installed copy stays until `flatpak uninstall app.devsuite.Ptyxis`.
 
       # ── Productivity ───────────────────────────────────────────────────────
       {

@@ -31,6 +31,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   date is UTC. Role values are in `pkgs/preflight/data/themes.json`, generated
   by `data/gen-themes.py` from the palette contract.
 
+### Removed
+
+- **The Ptyxis Flatpak.** Ptyxis came from both nixpkgs and Flathub and showed
+  twice in every menu; the nixpkgs one stays. An installed copy goes with
+  `flatpak uninstall app.devsuite.Ptyxis`.
+
 ### Fixed
 
 - **COSMIC shows which radio was switched.** `cosmic-osd` knew only the airplane
@@ -57,6 +63,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **`steelbore-menu` keeps one menu entry per application, in every session.**
+  `steelbore-menu duplicate list` shows what is listed twice and why,
+  `duplicate apply` keeps one of each and hides the rest, and `entry restore`
+  brings an entry back (`duplicates`, `fix` and `undo` for short). `-E` browses
+  the records, and colours come from the system theme. It hides an
+  entry with an override in `~/.local/share/applications`, so it works for
+  Nix and Flatpak entries too and deletes nothing. Entries that share only a
+  name (GNOME's and KDE's System Monitor) wait for an
+  `entry keep` or `duplicate allow`. A user
+  service keeps the choices in place after updates and reports new duplicates.
 - **OpenCode Dev, beside the stable OpenCode Desktop.** The blue Rune "OpenCode Dev"
   app is installed as `opencode-desktop-dev` with its own menu entry; the stable
   app is unchanged. The dev build is pinned by hand (constraint #65), because

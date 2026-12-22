@@ -7,6 +7,7 @@
     ./cosmic-unmax.nix
     ./plasma.nix
     ./shared.nix
+    ./menu.nix
     ./dropdown-terminal.nix
     ./clipboard-history.nix
     ./niri.nix

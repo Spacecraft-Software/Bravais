@@ -478,7 +478,6 @@ From 2.6 the `.deb` holds `/usr/bin/opencode` (a wgpu GUI), `/usr/share/opencode
 
 `pkgs/opencode-desktop-dev` packages the Rune app's dev channel. It is published only on `https://opencode.ai/update/api/dev/desktop/opencode` (JSON with the version and file list), not on GitHub releases, and its `.deb` has its own names (`opencode-dev` binary, `/usr/share/opencode-dev/` with `i18n`, `ai.opencode.desktop.dev.desktop`), so it shares no path with stable (#64) and both can be installed. Its launcher is `opencode-desktop-dev`. `update-vendored` does not bump it: builds are numbered `0.0.0-dev-N`, replaced often, and an old URL can 404, so a bump is a manual edit of `version` and `hash`. Built and checked in the Nix sandbox only.
 
-
 ### 66. COSMIC's radio OSD is a patched `cosmic-osd`, tied to one version
 
 Upstream `cosmic-osd` has one radio icon, the airplane, shown when "every rfkill device is blocked" flips. `pkgs/cosmic-osd/radio-osd.patch` (overlay in `modules/core/nix.nix`) replaces that with its own `/dev/rfkill` reader: Bluetooth alone and Wi-Fi alone get their own icons, and the airplane appears only when both switch the same way within 0.7 s. One blocked Bluetooth device counts as Bluetooth off, because the ThinkPad lists both `hci0` and `tpacpi_bluetooth_sw` and COSMIC blocks only `hci0`. The patch makes `cosmic-osd` a local source build, and the overlay applies it only to version 1.12.0. After a COSMIC bump the rebuild warns and installs the stock OSD; refresh the patch (it carries unit tests) and raise the version in the overlay. The dunst popups of `steelbore-bt-toggle` and `steelbore-airplane-toggle` serve only Niri, Margo and LeftWM.
@@ -486,3 +485,39 @@ Upstream `cosmic-osd` has one radio icon, the airplane, shown when "every rfkill
 ### 67. Plasma's radio popups come from `steelbore-plasma-radio-osd`
 
 plasmashell 6.8 offers `bluetoothEnabledChanged` and `wifiEnabledChanged` on `org.kde.osdService`, but no caller turned up in plasma-workspace, plasma-nm, bluedevil, powerdevil, plasma-desktop, plasma-pa or KWin. The user service (`modules/desktops/plasma.nix`, bound to `plasma-core.target`) watches `/dev/rfkill` and calls them through `busctl`, and uses `showText` for airplane mode. Its rules for telling the three apart are those of #66: change `src/radios.rs` and `pkgs/cosmic-osd/radio-osd.patch` together. If a later Plasma starts calling these itself, popups will double, so drop the service. GNOME is unchanged by choice (Mohamed, 2026-12-22): its own Bluetooth and airplane icons appear for the keys only.
+
+### 68. `steelbore-menu` hides menu entries by overriding them
+
+Most duplicate launchers are read-only (the Nix store, Flatpak exports), so
+none can be deleted. The Desktop Entry Specification gives
+`$XDG_DATA_HOME/applications` precedence over every `$XDG_DATA_DIRS` directory
+for the same file ID, so `steelbore-menu` writes a copy of the entry there with
+`NoDisplay=true` and `X-Steelbore-Menu=hidden`. A copy rather than a bare
+`Hidden=true` keeps icons, window matching and panel pins working. `MimeType`
+is dropped from the copy unless the entry is a default handler, otherwise a
+hidden application could still be picked to open a file.
+
+What it relies on, and must keep:
+
+- **A shared name is not proof.** GNOME's and KDE's System Monitor share one.
+  `duplicate apply` acts only when the target, the window class or the ID's application
+  part agrees, or when the other entry cannot start. `Exec=` existing is all
+  "can start" means: the nixpkgs Ion Fury launcher exists but has no game data,
+  so that choice needs
+  `steelbore-menu entry keep 'Ion Fury.desktop'`.
+- **Entries no session shows together are not duplicates** (the two Ringboard
+  entries, split by `OnlyShowIn`/`NotShowIn=leftwm`). The session names are
+  `DESKTOPS` in `src/entry.rs`; a new session goes there too.
+- **An entry is hidden only while the kept one works.** The login service
+  lifts the override otherwise, so an uninstall cannot remove the last copy
+  from the menu.
+- **The search paths are added to, not only read from the environment**: a user
+  service has a shorter `XDG_DATA_DIRS`, and a kept entry that merely was not
+  found would bring every duplicate back.
+- **`src/theme.rs` and `data/themes.json` are links into `pkgs/preflight`**, so
+  the palette has one copy; `package.nix` replaces them with the files.
+- **Links in the user directory belong to Home Manager** and are never replaced.
+
+The record and the backups of the user's own launchers are in
+`~/.local/share/steelbore-menu`. The six sessions were not checked on the
+machine yet.

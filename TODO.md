@@ -168,6 +168,8 @@ This document tracks the implementation status of the Bravais NixOS distribution
 - [✓] Touchpad off / on key: `steelbore-touchpad-toggle` (kernel `inhibited` flag, udev rule for the `input` group), Super+Ctrl+T in GNOME, Plasma, COSMIC, Niri, LeftWM and Margo (constraint #63)
 - [ ] Verify on hardware: Super+Ctrl+T switches the ThinkPad touchpad off and on in each of the six sessions and the TrackPoint keeps working
 - [✓] Browser key: `steelbore-browser`, F12 (star key) opens the saved browser and Shift+F12 picks it live in rofi, in GNOME, Plasma, COSMIC, Niri, LeftWM and Margo
+- [✓] One menu entry per application: `steelbore-menu` (`duplicate list` / `apply`, `entry keep` / `restore`), login service and launcher watch (constraint #68)
+- [ ] Verify on hardware: `steelbore-menu duplicate apply` hides an entry in GNOME, Plasma, COSMIC, Niri, LeftWM and Margo
 - [✓] Keyboard settings key: F11 (`XF86KbdLightOnOff`) opens the keyboard settings in GNOME, Plasma and COSMIC; unbound in the WMs
 - [ ] Verify on hardware: F11, F12 and Shift+F12 in each of the six sessions
 - [✓] Touchpad swipes through the same unit (`touchpadNames`), one configuration per session: all swipes on LeftWM, 3-finger left/right on COSMIC, none on GNOME or Plasma Wayland (constraint #57); LeftWM Mod+W opens skippy-xd paging
@@ -403,7 +405,8 @@ This document tracks the implementation status of the Bravais NixOS distribution
 - [✓] Define `steelbore.packages.flatpak` option
 - [✓] Configure Flathub remote
 - [✓] Declare Flatpak packages (44+ apps across browsers, communication, networking, security, development, gaming, retro, productivity, terminals, incl. de.haeckerfelix.Fragments torrent client and org.gnome.baobab disk usage analyzer)
-- [✓] Add app.devsuite.Ptyxis flatpak (alongside nixpkgs host install; both themed via shared host dconf `org/gnome/Ptyxis/Profiles/steelbore` — flatpak app id differs but GSettings schema is org.gnome.Ptyxis)
+- [✓] Drop the app.devsuite.Ptyxis Flatpak; the nixpkgs host install stays (the two showed twice in every menu)
+- [ ] On the machine: `flatpak uninstall app.devsuite.Ptyxis` (`uninstallUnmanaged` is off)
 - [✓] Fix VSCode flatpak launch — declarative user override (`xdg.dataFile`) prepends `/app/bin:/usr/bin` to PATH so the `code` entrypoint resolves (was `bwrap: execvp code: No such file or directory`)
 - [✓] Add com.vscodium.codium (Development) — shares the VS Code override text (`ideFlatpakOverride` in `users/mj/apps.nix`) and the `XDG_CURRENT_DESKTOP=GNOME` keyring override; also installed from nixpkgs (editors.nix)
 - [✓] Add io.github.jotd666.gods-deluxe (Gaming) — un-parked from the Retro / Classic block and moved to the active Gaming section, since it is in neither channel and so is a delivery-policy fallback rather than a nixpkgs duplicate
