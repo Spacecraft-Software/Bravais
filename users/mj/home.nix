@@ -87,19 +87,21 @@
     package = constructSkills;
     # One entry per harness, with the mode its reader needs (CONSTRAINTS.md
     # #41). `per-skill`: a REAL directory holding one link per Construct
-    # skill, for the four readers that see only their own directory — which
-    # is also what keeps Claude Code's claude.ai `synced/` inside
-    # ~/.claude/skills. `none`: nothing, for readers of ~/.agents/skills
-    # itself (the cross-vendor hub) and for paths no installed agent reads;
-    # it also lets Codex keep `.system/` in its own directory.
+    # skill, for the three readers that see only their own directory. `none`:
+    # nothing, for readers of ~/.agents/skills itself (the cross-vendor hub)
+    # and for paths no installed agent reads; it also lets Codex keep
+    # `.system/` in its own directory. Claude Code is `none` for a different
+    # reason: it gets these skills from the claude.ai account, which syncs
+    # them into ~/.claude/skills/synced, and links here would list each twice.
     # Never `dir-symlink`: it exposed those private trees to every agent.
     # `.gemini/skills` stays omitted; Gemini CLI reads ~/.agents/ directly.
     agentPaths = [
-      # readers of their own directory only
+      # supplied by the claude.ai sync; `none` leaves existing links in place
       {
         path = ".claude/skills";
-        mode = "per-skill";
+        mode = "none";
       }
+      # readers of their own directory only
       {
         path = ".kiro/skills";
         mode = "per-skill";
