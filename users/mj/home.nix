@@ -149,8 +149,9 @@
   # One-time move of the two agent-private trees that landed in the hub
   # through the old directory symlinks (CONSTRAINTS.md #41): claude.ai's
   # `synced/` belongs to Claude Code, Codex's `.system/` to Codex. Runs after
-  # Construct has replaced the symlinks. Each tree moves when its owner's
-  # real directory exists and does not hold one yet; if the owner already
+  # Construct has removed the symlinks. Each owner's real directory is made
+  # if it is missing (`none` creates nothing), and the tree moves there when
+  # the directory does not hold one yet; if the owner already
   # re-created its own (claude.ai re-syncs every ten minutes, Codex rebuilds
   # `.system/` at start), the hub copy is only the leak and is removed. A
   # no-op forever after. Not previewable with a dry run: the guards read
@@ -160,12 +161,22 @@
       ''
         hub="$HOME/.agents/skills"
         claude="$HOME/.claude/skills"
-        if [ -d "$hub/synced" ] && [ -d "$claude" ] && [ ! -L "$claude" ]; then
-          if [ ! -e "$claude/synced" ]; then
-            $DRY_RUN_CMD mv "$hub/synced" "$claude/synced"
-          else
-            echo "steelbore: ~/.claude/skills/synced already exists — removing the hub copy" >&2
-            $DRY_RUN_CMD rm -rf "$hub/synced"
+        if [ -d "$hub/synced" ]; then
+          # Construct removes only a symlink spelled exactly as it wrote it;
+          # any other one that resolves to the hub goes here.
+          if [ -L "$claude" ] && [ "$claude" -ef "$hub" ]; then
+            $DRY_RUN_CMD rm -f "$claude"
+          fi
+          if [ ! -e "$claude" ] && [ ! -L "$claude" ]; then
+            $DRY_RUN_CMD mkdir -p "$claude"
+          fi
+          if [ -d "$claude" ] && [ ! -L "$claude" ]; then
+            if [ ! -e "$claude/synced" ]; then
+              $DRY_RUN_CMD mv "$hub/synced" "$claude/synced"
+            else
+              echo "steelbore: ~/.claude/skills/synced already exists — removing the hub copy" >&2
+              $DRY_RUN_CMD rm -rf "$hub/synced"
+            fi
           fi
         fi
         codex="$HOME/.codex/skills"
