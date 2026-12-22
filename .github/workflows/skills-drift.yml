@@ -4,7 +4,7 @@
 # Gate `.github/skills/` against the `construct` rev pinned in flake.lock.
 #
 # The vendored copy exists because the Copilot coding agent gets a plain clone
-# and cannot resolve the flake input (see pkgs/sync-skills.nu). Without this
+# and cannot resolve the flake input (see pkgs/sync-skills). Without this
 # job the copy drifts silently — it already did, for ~10 weeks, until the
 # agent was reading skills two renames out of date.
 name: "Skills Drift"
@@ -16,13 +16,17 @@ on:
       - .github/skills/**
       - .github/workflows/skills-drift.yml
       - flake.lock
-      - pkgs/sync-skills.nu
+      - flake.nix
+      - pkgs/default.nix
+      - pkgs/sync-skills/**
   pull_request:
     paths:
       - .github/skills/**
       - .github/workflows/skills-drift.yml
       - flake.lock
-      - pkgs/sync-skills.nu
+      - flake.nix
+      - pkgs/default.nix
+      - pkgs/sync-skills/**
 
 jobs:
   skills-drift:
@@ -35,11 +39,8 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v5
 
-      # Bumped with copilot-setup-steps.yml, which needs Nix 2.28+ to read the
-      # `rapg` relative path input at all (see the comment there). This job does
-      # not evaluate this flake — it only runs `nix run nixpkgs#nushell` — so v27
-      # worked here. Kept in step anyway: two jobs pinning different Nix versions
-      # is a trap for whoever adds a flake evaluation to this one.
+      # `nix run .#sync-skills` evaluates this flake, whose `rapg` relative path
+      # input needs Nix 2.26+ (see copilot-setup-steps.yml): keep v31 or newer.
       - name: Install Nix
         uses: cachix/install-nix-action@v31
         with:
@@ -49,6 +50,9 @@ jobs:
             accept-flake-config = true
 
       # Fails with a per-skill table when the vendored tree no longer matches
-      # Construct. Fix: `nu pkgs/sync-skills.nu` locally, then commit.
+      # Construct. Fix: `nix run .#sync-skills` locally, then commit.
+      # `--no-update-lock-file`: a lock that no longer fits flake.nix must fail
+      # here, not be updated in the runner and then checked in place of the
+      # committed one.
       - name: Check vendored skills against the pinned Construct rev
-        run: nix run nixpkgs#nushell -- pkgs/sync-skills.nu --check
+        run: nix run --no-update-lock-file .#sync-skills -- --check

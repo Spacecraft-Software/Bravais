@@ -1091,19 +1091,22 @@ fn commit_bumps(r: &mut Runner, opts: Options, switch: Switch) {
     // CI's Skills Drift check fails a lock that moves `construct` without
     // the copy of its skills that `.github/skills/` carries.
     if r.bumps.lock && deps_commit::construct_moved(FLAKE_DIR) {
-        let mut cmd = Command::new("nu");
-        cmd.arg("pkgs/sync-skills.nu")
+        // `nix run` from the checkout, so the tool and the skill list it
+        // carries match the tree it rewrites.
+        let mut cmd = Command::new("nix");
+        cmd.args(["run", "--option", "warn-dirty", "false", ".#sync-skills"])
             .current_dir(FLAKE_DIR)
             .stdout(std::io::stderr());
+        // Inherited by the `nix flake prefetch` the tool runs.
+        if let Some(token) = gh_token() {
+            cmd.env("NIX_CONFIG", nix_config_with_token(&token));
+        }
         // Without the re-synced skills the lock bump would fail CI's Skills
         // Drift check, so a failure leaves everything uncommitted.
         if r.run("sync-skills", &mut cmd) {
             r.bumps.skills = deps_commit::changed(FLAKE_DIR, deps_commit::SKILLS_DIR);
         } else {
-            let detail = format!(
-                "pkgs/sync-skills.nu failed; left uncommitted: {}",
-                paths.join(", ")
-            );
+            let detail = format!("sync-skills failed; left uncommitted: {}", paths.join(", "));
             r.out.say(Level::Warn, &format!("deps-commit: {detail}"));
             r.record("deps-commit", Outcome::Skipped, Some(detail));
             return;

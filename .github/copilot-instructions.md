@@ -18,10 +18,10 @@ next sync silently reverts it. Change the skill in Construct instead, then
 re-vendor here.
 
 ```sh
-nu pkgs/sync-skills.nu           # re-vendor from the rev pinned in flake.lock
-nu pkgs/sync-skills.nu --check   # report drift only — this is what CI runs
+nix run .#sync-skills              # re-vendor from the rev pinned in flake.lock
+nix run .#sync-skills -- --check   # report drift only — this is what CI runs
 ```
 
 The `Skills Drift` workflow fails the build when the vendored tree stops
 matching the pinned rev, so a stale copy cannot land. The `SKILLS` list in
-`pkgs/sync-skills.nu` is the authoritative set; it is not repeated here.
+`pkgs/sync-skills/src/main.rs` is the authoritative set; it is not repeated here.

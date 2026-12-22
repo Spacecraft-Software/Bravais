@@ -690,10 +690,10 @@ in
         #
         # It builds the LOCKED rev, never branch HEAD — that is deliberate.
         # flake.lock stays the source of truth, so the vendored Copilot copy in
-        # .github/skills/ (which pkgs/sync-skills.nu derives from that same
+        # .github/skills/ (which pkgs/sync-skills derives from that same
         # locked rev) cannot silently diverge from what runs locally.
         #
-        # This moves flake.lock, so still follow with `nu pkgs/sync-skills.nu`
+        # This moves flake.lock, so still follow with `nix run .#sync-skills`
         # and commit both, or the Skills Drift workflow fails on the next push.
         def skills-sync [topic?: string] {
           if $topic == "help" { ^construct skill sync --help; return }

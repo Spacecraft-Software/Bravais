@@ -23,6 +23,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **`app now` goes through `steelbore-defaults --temporary`.** It now also
   reaches COSMIC applications under Margo and keeps defaults set in COSMIC Files.
+- **The skills sync is a Rust tool.** `nix run .#sync-skills` (`--check` to
+  report only) replaces the Nushell script `pkgs/sync-skills.nu`; `preflight`
+  and the Skills Drift workflow run it. It checks that every listed skill
+  exists upstream before it changes anything, verifies the source against the
+  lock's hash, and adds `--json`, `schema` and `describe`.
 - **COSMIC lock screen: second fingerprint retry, and pam_fprintd `debug`.**
   After a long sleep the lock screen offered no fingerprint, and the journal
   held no pam_fprintd line for that wake, so the single retry from #375 never

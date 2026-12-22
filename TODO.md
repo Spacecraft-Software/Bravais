@@ -415,6 +415,7 @@ This document tracks the implementation status of the Bravais NixOS distribution
 - [✓] Add the Artcraft suite (13 storytold apps, `ai.storyteller.*`) as Flatpak bundles — not on Flathub and no signed remote, so each GitHub-release `.flatpak` is fetched at a pin in `pkgs/artcraft/sources.nix` and installed with nix-flatpak's `bundle`; bumped by `nu pkgs/update-vendored.nu artcraft`. The Artcraft Launcher is left out (it installs apps itself)
 - [✓] Add Inkscape (`org.inkscape.Inkscape`) from Flathub
 - [✓] Port the vendored bumper from Nushell to Rust (`pkgs/update-vendored`, 2026-12-11): same thirteen updaters, `--json` and `schema`, run from the checkout with `nix run .#update-vendored`; Preflight drives it with the `gh` token
+- [✓] Port the Copilot skills sync from Nushell to Rust (`pkgs/sync-skills`, 2026-12-22): run with `nix run .#sync-skills`, by `preflight` and by the Skills Drift workflow
 - [ ] Wire grok-bot into `pkgs/update-vendored` once upstream publishes a discoverable release feed — today the URL carries an opaque build hash and must be refreshed by hand
 - [✓] Open KDE Connect ports 1714-1764/tcp+udp through the GNOME module's `programs.kdeconnect` configuration
 - [ ] Decide which KDE Connect daemon to keep — the nixpkgs one or the COSMIC Flatpak. Two daemons cannot both hold 1714-1764, and a sandboxed one writes its cache under `~/.var/app/` where Connected cannot read it
