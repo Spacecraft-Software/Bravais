@@ -16,12 +16,16 @@ on:
       - .github/skills/**
       - .github/workflows/skills-drift.yml
       - flake.lock
+      - flake.nix
+      - pkgs/default.nix
       - pkgs/sync-skills/**
   pull_request:
     paths:
       - .github/skills/**
       - .github/workflows/skills-drift.yml
       - flake.lock
+      - flake.nix
+      - pkgs/default.nix
       - pkgs/sync-skills/**
 
 jobs:
@@ -47,5 +51,8 @@ jobs:
 
       # Fails with a per-skill table when the vendored tree no longer matches
       # Construct. Fix: `nix run .#sync-skills` locally, then commit.
+      # `--no-update-lock-file`: a lock that no longer fits flake.nix must fail
+      # here, not be updated in the runner and then checked in place of the
+      # committed one.
       - name: Check vendored skills against the pinned Construct rev
-        run: nix run .#sync-skills -- --check
+        run: nix run --no-update-lock-file .#sync-skills -- --check

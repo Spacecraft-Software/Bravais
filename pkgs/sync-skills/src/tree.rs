@@ -11,8 +11,8 @@ use std::io;
 use std::os::unix::fs::{symlink, PermissionsExt as _};
 use std::path::Path;
 
-/// Any of the owner/group/other executable bits.
-const EXEC_BITS: u32 = 0o111;
+/// The owner's executable bit: the one mode bit NAR records.
+const OWNER_EXEC: u32 = 0o100;
 
 /// Whether the trees at `a` and `b` have the same NAR serialization.
 /// A missing path is an error: the caller tells "missing" apart before it asks.
@@ -25,8 +25,8 @@ pub fn same(a: &Path, b: &Path) -> io::Result<bool> {
     if ta.is_file() || tb.is_file() {
         return Ok(ta.is_file()
             && tb.is_file()
-            && (ma.permissions().mode() & EXEC_BITS != 0)
-                == (mb.permissions().mode() & EXEC_BITS != 0)
+            && (ma.permissions().mode() & OWNER_EXEC != 0)
+                == (mb.permissions().mode() & OWNER_EXEC != 0)
             && ma.len() == mb.len()
             && fs::read(a)? == fs::read(b)?);
     }
@@ -75,7 +75,7 @@ pub fn copy(src: &Path, dest: &Path) -> io::Result<()> {
         Ok(())
     } else if ft.is_file() {
         fs::copy(src, dest)?;
-        let mode = if meta.permissions().mode() & EXEC_BITS == 0 {
+        let mode = if meta.permissions().mode() & OWNER_EXEC == 0 {
             0o644
         } else {
             0o755
@@ -175,6 +175,9 @@ mod tests {
         assert!(!same(&a, &b).unwrap(), "executable bit");
         fs::set_permissions(b.join("refs/run.sh"), fs::Permissions::from_mode(0o700)).unwrap();
         assert!(same(&a, &b).unwrap());
+
+        fs::set_permissions(b.join("SKILL.md"), fs::Permissions::from_mode(0o654)).unwrap();
+        assert!(same(&a, &b).unwrap(), "a group-only executable bit");
 
         fs::write(b.join("extra.md"), "").unwrap();
         assert!(!same(&a, &b).unwrap(), "an added file");

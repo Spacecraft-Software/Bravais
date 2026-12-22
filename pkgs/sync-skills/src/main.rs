@@ -382,7 +382,14 @@ fn sync(src: &Path, vendor: &Path, check: bool) -> Result<Vec<Row>, String> {
     let mut rows = Vec::with_capacity(SKILLS.len());
     for skill in SKILLS {
         let (up, dest) = (src.join(skill), vendor.join(skill));
-        let action = if std::fs::symlink_metadata(&dest).is_err() {
+        // Only "not found" means missing; anything else (a permission error)
+        // is a failure, not drift.
+        let absent = match std::fs::symlink_metadata(&dest) {
+            Ok(_) => false,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => true,
+            Err(e) => return Err(io("cannot read", &dest, e)),
+        };
+        let action = if absent {
             if check {
                 Action::Missing
             } else {
@@ -622,6 +629,19 @@ mod tests {
             fs::read_to_string(vendor.join(SKILLS[0]).join("SKILL.md")).unwrap(),
             "edited\n"
         );
+        tree::remove(&d).unwrap();
+    }
+
+    #[test]
+    fn an_unreadable_destination_is_an_error_not_drift() {
+        let d = scratch("unreadable");
+        let src = d.join("src");
+        upstream(&src);
+        // A NUL is refused by the OS layer for any user, root included,
+        // unlike a permission bit.
+        let vendor = d.join("ven\0dor");
+        let err = sync(&src, &vendor, true).unwrap_err();
+        assert!(err.contains("cannot read"), "{err}");
         tree::remove(&d).unwrap();
     }
 
