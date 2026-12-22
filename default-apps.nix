@@ -16,6 +16,7 @@
 #   browser       chrome  brave  edge  opera  browseros
 #   fileManager   cosmic-files  nautilus
 #   imageViewer   oculante  loupe  gwenview  feh
+#   pdfViewer     cosmic-reader  okular  papers  pdfcraft
 #   termEditor    msedit  helix  nvim  vim
 #
 # Drop-ins live in ./apps/ — one file per app, filename is the slug. A drop-in
@@ -29,5 +30,6 @@
   browser = "browseros";
   fileManager = "cosmic-files";
   imageViewer = "oculante";
+  pdfViewer = "cosmic-reader";
   termEditor = "msedit";
 }

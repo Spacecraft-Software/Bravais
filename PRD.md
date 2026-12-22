@@ -304,11 +304,11 @@ application, and switching is a single edit.
 
 ```nix
 { editor = "cosmic-edit"; browser = "chrome"; fileManager = "cosmic-files";
-  imageViewer = "oculante"; termEditor = "msedit"; }   # default-apps.nix
+  imageViewer = "oculante"; pdfViewer = "cosmic-reader"; termEditor = "msedit"; }   # default-apps.nix
 ```
 
 `lib/default-apps.nix` — builtins-only, like `lib/palette.nix`, so it never
-drags in a system config — defines five **handler roles** and resolves each to a
+drags in a system config — defines six **handler roles** and resolves each to a
 catalog entry, threaded as `steelboreApps`. `users/mj/default-apps.nix` is the
 only consumer, and holds the only `xdg.mimeApps` block in the tree.
 
@@ -318,6 +318,7 @@ only consumer, and holds the only `xdg.mimeApps` block in the tree.
 | `browser` | `text/html`, `application/xhtml+xml`, `x-scheme-handler/*`, and `$BROWSER` |
 | `fileManager` | `inode/directory` **and** the `org.freedesktop.FileManager1` D-Bus name, which "Show in folder" resolves instead (with `cosmic-files`, Plasma answers with Dolphin and GNOME with Nautilus: the COSMIC applet would draw its desktop icons over their windows) |
 | `imageViewer` | Image types incl. PSD, EXR and camera RAW formats |
+| `pdfViewer` | `application/pdf` and its compressed variants. Without a pin each file manager chose for itself and COSMIC Files opened a Chromium browser; `steelbore-mime audit` finds every such unpinned type |
 | `termEditor` | `$EDITOR`, `$VISUAL`, the `edit` alias, `git core.editor`. Binds no MIME types |
 
 **The role owns the MIME list, not the application** (CONSTRAINTS.md #22). An

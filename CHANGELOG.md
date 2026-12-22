@@ -9,6 +9,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`steelbore-mime`, and a `pdfViewer` role.** Opening a PDF from COSMIC Files
+  launched Brave: nothing pinned `application/pdf`, so each file manager chose
+  among the apps that claim it, and every Chromium browser claims it. The new
+  `pdfViewer` role in `default-apps.nix` (default `cosmic-reader`; also
+  `okular`, `papers`, `pdfcraft`) binds `application/pdf` and its compressed
+  variants through the registry like every other role. `steelbore-mime`
+  (Rust, `pkgs/steelbore-mime`) finds the rest: `audit` lists the types where a
+  browser is or could become the default, `apps` shows what each installed app
+  claims, `get` explains one type, and `set <app> <type>…` / `set <browser>
+  --web` / `unset` reassign a type live in every session desktop (the same
+  per-desktop file `app now` writes, removed by the next rebuild).
+
 ### Changed
 
 - **COSMIC lock screen: second fingerprint retry, and pam_fprintd `debug`.**

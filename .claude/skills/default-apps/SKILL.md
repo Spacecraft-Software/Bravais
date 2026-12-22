@@ -27,7 +27,7 @@ hand-written per-desktop file is never touched. Roles that bind no MIME types
 (`termEditor`) and `$BROWSER` still need `app set` + `rebuild`.
 
 Roles: `editor` (GUI — what double-clicking a text file opens), `browser`,
-`fileManager`, `imageViewer`, `termEditor` (`$EDITOR`/`$VISUAL`/`git core.editor`
+`fileManager`, `imageViewer`, `pdfViewer`, `termEditor` (`$EDITOR`/`$VISUAL`/`git core.editor`
 — binds no MIME types). `editor` and `termEditor` are deliberately separate.
 
 **The ROLE owns the MIME list, never the application.** An app's own `MimeType=`

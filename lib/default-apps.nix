@@ -126,6 +126,21 @@ let
       ];
     };
 
+    pdfViewer = {
+      # Why this role exists: nothing pinned `application/pdf`, so each file
+      # manager chose for itself, and COSMIC Files picked a Chromium browser
+      # that merely claims the type. `steelbore-mime audit` lists every such
+      # unpinned type.
+      description = "PDF viewer — application/pdf and its compressed variants";
+      mimeTypes = [
+        "application/pdf"
+        "application/x-pdf"
+        "application/x-bzpdf"
+        "application/x-gzpdf"
+        "application/x-xzpdf"
+      ];
+    };
+
     termEditor = {
       # No MIME types by design: this role drives $EDITOR / $VISUAL, the
       # `edit` alias in Nushell and Ion, and git's core.editor. It is
@@ -337,6 +352,32 @@ let
         "image/bmp"
         "image/tiff"
       ];
+    };
+
+    # ── pdfViewer ───────────────────────────────────────────────────────
+    cosmic-reader = {
+      name = "COSMIC Document Reader";
+      role = "pdfViewer";
+      desktopId = "com.system76.CosmicReader.desktop";
+      exec = pkgs: "${pkgs.cosmic-reader}/bin/cosmic-reader";
+    };
+    okular = {
+      name = "Okular";
+      role = "pdfViewer";
+      desktopId = "okularApplication_pdf.desktop";
+      exec = pkgs: "${pkgs.kdePackages.okular}/bin/okular";
+    };
+    papers = {
+      name = "Papers";
+      role = "pdfViewer";
+      desktopId = "org.gnome.Papers.desktop";
+      exec = pkgs: "${pkgs.papers}/bin/papers";
+    };
+    pdfcraft = {
+      name = "PdfCraft";
+      role = "pdfViewer";
+      desktopId = "ai.storyteller.pdfcraft.desktop";
+      exec = _: "flatpak run ai.storyteller.pdfcraft";
     };
 
     # ── termEditor ──────────────────────────────────────────────────────

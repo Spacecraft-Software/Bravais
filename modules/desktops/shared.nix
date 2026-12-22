@@ -839,7 +839,14 @@ in
     # The browser key (F12, the star key; Shift+F12 picks which browser) is
     # bound in all six sessions (docs/keybindings.md), so the helper is on
     # PATH whenever any desktop is. It carries rofi by store path.
-    { environment.systemPackages = [ steelborePkgs.steelbore-browser ]; }
+    # steelbore-mime audits which app opens every file and link type
+    # (`steelbore-mime audit`) and reassigns one live, in every session.
+    {
+      environment.systemPackages = [
+        steelborePkgs.steelbore-browser
+        steelborePkgs.steelbore-mime
+      ];
+    }
     # Caffeine is the one helper the desktop environments share with the bare
     # WMs: Plasma and COSMIC bind Mod+Shift+C to it too (users/mj/plasma.nix,
     # users/mj/desktop-theme.nix), so it must be on PATH when only they are on.

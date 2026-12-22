@@ -140,6 +140,8 @@ Which program handles what is a registry: **one word per role** in `default-apps
 
 The `app` commands, the role list, and how to add an app via `apps/<slug>.nix` are in the `default-apps` skill (`.claude/skills/default-apps/`).
 
+`steelbore-mime` (`pkgs/steelbore-mime`, Rust) audits the *unpinned* types the registry does not cover: `steelbore-mime audit` lists every type where a browser is, or could become, the default (a Chromium browser claims `application/pdf`, and a file manager that finds no pin opens it). When it finds one, add a role (the PDF one is `pdfViewer`) rather than pinning by hand; `steelbore-mime set <app> <type>` is the live, until-rebuild equivalent and writes the same per-desktop file as `app now`.
+
 ## Key conventions
 
 - **SPDX / REUSE**: every hand-written source (`.nix`, `.rs`, `Cargo.toml`, `build.rs`, `.sh`, `.nu`, a package's build-time `.py`) carries the `GPL-3.0-or-later` license tag inline as its first comment; the copyright tag comes from the copyright-only `aggregate` stanza at the bottom of `REUSE.toml` (globbed over `pkgs/*/`, `pkgs/*.nu`, `scripts/` and `users/mj/`). Header-less files (lockfiles, `.claude/**`, `.github/**`) go in the FIRST stanza, which carries both tags; third-party files keep their own stanza (the vendored protocol XML is HPND-sell-variant). Gate: `nix build --no-link '.#checks.x86_64-linux.reuse-lint'` — the same `reuse` CI builds — must pass (Standard §4.3).
