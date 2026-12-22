@@ -478,3 +478,35 @@ From 2.6 the `.deb` holds `/usr/bin/opencode` (a wgpu GUI), `/usr/share/opencode
 
 `pkgs/opencode-desktop-dev` packages the Rune app's dev channel. It is published only on `https://opencode.ai/update/api/dev/desktop/opencode` (JSON with the version and file list), not on GitHub releases, and its `.deb` has its own names (`opencode-dev` binary, `/usr/share/opencode-dev/` with `i18n`, `ai.opencode.desktop.dev.desktop`), so it shares no path with stable (#64) and both can be installed. Its launcher is `opencode-desktop-dev`. `update-vendored` does not bump it: builds are numbered `0.0.0-dev-N`, replaced often, and an old URL can 404, so a bump is a manual edit of `version` and `hash`. Built and checked in the Nix sandbox only.
 
+### 66. `steelbore-menu` hides menu entries by overriding them
+
+Most duplicate launchers are read-only (the Nix store, Flatpak exports), so
+none can be deleted. The Desktop Entry Specification gives
+`$XDG_DATA_HOME/applications` precedence over every `$XDG_DATA_DIRS` directory
+for the same file ID, so `steelbore-menu` writes a copy of the entry there with
+`NoDisplay=true` and `X-Steelbore-Menu=hidden`. A copy rather than a bare
+`Hidden=true` keeps icons, window matching and panel pins working. `MimeType`
+is dropped from the copy unless the entry is a default handler, otherwise a
+hidden application could still be picked to open a file.
+
+What it relies on, and must keep:
+
+- **A shared name is not proof.** GNOME's and KDE's System Monitor share one.
+  `fix` acts only when the target, the window class or the ID's application
+  part agrees, or when the other entry cannot start. `Exec=` existing is all
+  "can start" means: the nixpkgs Ion Fury launcher exists but has no game data,
+  so that choice needs `steelbore-menu keep 'Ion Fury.desktop'`.
+- **Entries no session shows together are not duplicates** (the two Ringboard
+  entries, split by `OnlyShowIn`/`NotShowIn=leftwm`). The session names are
+  `DESKTOPS` in `src/entry.rs`; a new session goes there too.
+- **An entry is hidden only while the kept one works.** The login service
+  lifts the override otherwise, so an uninstall cannot remove the last copy
+  from the menu.
+- **The search paths are added to, not only read from the environment**: a user
+  service has a shorter `XDG_DATA_DIRS`, and a kept entry that merely was not
+  found would bring every duplicate back.
+- **Links in the user directory belong to Home Manager** and are never replaced.
+
+The record and the backups of the user's own launchers are in
+`~/.local/share/steelbore-menu`. The six sessions were not checked on the
+machine yet.

@@ -618,6 +618,7 @@ nixpkgs blanks the five URLs and `ANSI_COLOR` once `ID ≠ nixos` and hardcodes 
 - **Console keymap:** `console.keyMap = "us"`, set in the shared host config (`hosts/common.nix`)
 - **Touchpad key:** `steelbore-touchpad-toggle` (Rust, `pkgs/steelbore-touchpad-toggle`), enabled as `steelbore.hardware.touchpad` in `hosts/thinkpad/default.nix` (module `modules/hardware/touchpad.nix`). `toggle`, `on`, `off` and `status --json` write the kernel's input `inhibited` attribute (Linux 5.6+) of every device that reports `BTN_TOOL_FINGER` and is not a touch screen, so the touchpad goes quiet below evdev for every session; the TrackPoint is a separate device. A udev rule on the event node (`ID_INPUT_TOUCHPAD=1`) gives the `input` group write access to the parent's `inhibited` file, so there is no sudo and no daemon. Super+Ctrl+T in all six sessions (docs/keybindings.md); a notification through `notify-send`. Desktop touchpad settings do not see it, and it resets to on at boot (constraint #63)
 - **Browser key:** `steelbore-browser` (Rust, `pkgs/steelbore-browser`, on PATH from `modules/desktops/shared.nix` whenever a desktop is on). F12, the ThinkPad star key (`XF86Favorites`), runs `steelbore-browser open`, which starts the saved browser or, with none saved, the `x-scheme-handler/https` default; Shift+F12 runs `pick`, a rofi list (rofi by store path, so GNOME, Plasma and COSMIC get it too) of every desktop entry with the `WebBrowser` category or an `https` handler, found in the XDG data directories at run time (Flatpak exports included), and saves the choice to `~/.config/steelbore/browser` with no rebuild. `set`, `list` and `status` with `--json`, plus `schema` and `describe`, per the CLI Standard. All six sessions (docs/keybindings.md)
+- **One menu entry per application:** `steelbore-menu` (Rust, `pkgs/steelbore-menu`), enabled as `steelbore.menu` in `hosts/common.nix` (module `modules/desktops/menu.nix`). `duplicates` lists the names some session shows twice, `fix` keeps one of each and hides the rest, `keep`, `hide`, `allow` and `undo` change single decisions, `list` shows entries (`--broken`, `--hidden`), all with `--json` and `--dry-run`, plus `schema` and `describe`, per the CLI Standard (no `explore` TUI yet). Hiding writes a copy with `NoDisplay=true` and the same ID into `~/.local/share/applications`, which overrides Nix and Flatpak entries in every session; the user's own files are backed up first and nothing is deleted. A shared name alone never hides anything: the target, window class or ID must agree, or the other entry must be unable to start. A user service repeats the decisions at login and when launchers change, brings an entry back when the one kept instead is gone, and only notifies about new duplicates. Names in `steelbore.menu.allow` are left alone (constraint #66)
 - **Keyboard settings key:** F11, the ThinkPad keyboard key (`XF86KbdLightOnOff`), opens the session's keyboard settings: GNOME Settings, `systemsettings kcm_keyboard`, `cosmic-settings keyboard`; it is unbound under Niri, Margo and LeftWM, by the maintainer's choice. gsd's and PowerDevil's keyboard-backlight toggles give the key up; `steelbore-kbd-light-cycle` stays installed but unbound (the firmware's Fn+Space sets the backlight)
 - **Console mouse:** `steelbore-reticle` (Rust, `pkgs/steelbore-reticle`), enabled as `steelbore.console.mouse` in `hosts/common.nix` (module `modules/core/reticle.nix`). It replaced gpm. It drives the kernel's own selection ioctls (`TIOCLINUX`: `TIOCL_SETSEL`, `TIOCL_PASTESEL`, `TIOCL_GETMOUSEREPORTING`), so the console that greetd and the themed getty run on is untouched: left-drag selects (double click a word, triple click a line), right-click extends, middle-click pastes, and a program that enables xterm mouse reporting gets the clicks. Input is read from every evdev pointing device without grabbing (mice, the TrackPoint, Escape Pod's virtual pointer, touchpads with tap-to-click, absolute tablets), with hotplug through inotify on `/dev/input`. The service runs as root bounded to `CAP_SYS_ADMIN` (required by `TIOCL_SETSEL` since Linux 6.7) and sandboxed; `steelbore-reticle device list` / `console get` / `schema` / `describe` follow the CLI Standard. No `/dev/gpmctl` protocol and no wheel (the console has no scrollback since Linux 5.9)
 - **Input method:** iBus enabled with an empty engine list — the daemon idles on US-only input but provides the D-Bus surface that the iBus Wayland panel autostart expects, which otherwise surfaces an error popup (notably under COSMIC)
@@ -1425,8 +1426,8 @@ lists are taken from the `.nix` files; `modules/packages/flatpak.nix` is the aut
 Flatpak list (§11.10). Delivery policy: an app ships from nixpkgs **unless** it is a huge
 source build (VLC, LibreOffice), missing from nixpkgs (Opera) or a sandbox-hostile /
 self-updating GUI (VS Code, RustRover) — then Flatpak. Chrome, Brave and Edge are vendor
-binaries repacked by nixpkgs, never source builds, so they ship from nixpkgs (§11.1). Never both, with two deliberate
-exceptions (VSCodium, §11.2; Ptyxis, §10.1).
+binaries repacked by nixpkgs, never source builds, so they ship from nixpkgs (§11.1). Never both, with one deliberate
+exception (VSCodium, §11.2).
 
 ### 11.1 Browsers (`modules/packages/browsers.nix`)
 
@@ -1823,8 +1824,8 @@ committed **and pushed** before `nix flake update <input>` sees it (§3.1).
 Managed declaratively through nix-flatpak (`services.flatpak.packages`).
 
 - **Delivery policy:** as in §11. Never both: nixpkgs Emacs, Vim, Yakuake, Zed, Bitwarden, Chrome,
-  Brave and Edge replaced their Flatpak copies; VSCodium (separate state) and Ptyxis (host install keeps
-  distrobox integration) are the two deliberate exceptions.
+  Brave, Edge and Ptyxis (the host install keeps distrobox integration) replaced their Flatpak copies;
+  VSCodium (separate state) is the one deliberate exception.
 - **Remotes:** flathub (`https://dl.flathub.org/repo/flathub.flatpakrepo`) and
   cosmic (`https://apt.pop-os.org/cosmic/cosmic.flatpakrepo`, System76's origin
   for the COSMIC applets — declared as the `.flatpakrepo` so the GPG key travels
@@ -1859,7 +1860,6 @@ Managed declaratively through nix-flatpak (`services.flatpak.packages`).
 | Multimedia          | org.gimp.GIMP, org.inkscape.Inkscape, org.videolan.VLC |
 | Office              | org.libreoffice.LibreOffice, org.onlyoffice.desktopeditors |
 | Knowledge & Communication | io.appflowy.AppFlowy, com.tutanota.Tutanota (AFFiNE not on Flathub) |
-| Terminals           | app.devsuite.Ptyxis (alongside the nixpkgs host install, §10.1; themed via shared host dconf) |
 | Productivity        | io.github.Qalculate (org.kde.yakuake removed — nixpkgs `kdePackages.yakuake`) |
 | AI                  | com.jeffser.Alpaca (GTK4 Ollama client — CONSTRAINTS.md #18) |
 | Creative (Artcraft) | ai.storyteller.{wordcraft, photocraft, vectorcraft, filmcraft, lightcraft, pdfcraft, effectcraft, designcraft, figcraft, soundcraft, deckcraft, cadcraft, gridcraft} — storytold's GitHub-release `.flatpak` **bundles**, not a remote: fetched at the pins in `pkgs/artcraft/sources.nix` and installed with nix-flatpak's `bundle`. The weekly update timer cannot reach them; `nix run .#update-vendored -- artcraft` bumps them (§16.4). The Artcraft Launcher is excluded — it installs apps itself, outside nix-flatpak |
