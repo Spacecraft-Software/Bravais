@@ -45,7 +45,7 @@ One reference machine today: a ThinkPad T490s-class laptop (Intel i7-8665U, Whis
 - **Switch theme** — `theme set <slug>` (persist), `theme try <slug>` (live, reverts at the next rebuild), `theme now <slug>` (Standard §11.6-aware apps, no rebuild) (§2.2, §16.3).
 - **Change a default app** — `app set <role> <slug>` rewrites `default-apps.nix` (§2.6, §16.3);
   `app now <role> <slug>` switches it live until the next rebuild, as `theme now` does.
-- **Sync agent skills** — `skills-sync` moves the skill pointer ahead of a rebuild; follow with `nu pkgs/sync-skills.nu` (§16.2).
+- **Sync agent skills** — `skills-sync` moves the skill pointer ahead of a rebuild; follow with `nix run .#sync-skills` (§16.2).
 - **Bump vendored binaries** — `nix run .#update-vendored --` or `preflight --update-vendored`; never by hand (§16.4).
 - **Update the AI tools installed outside Nix** — `preflight --update-ai-tools` runs each one's own updater (`claude update`, `opencode upgrade`, …); `--full-update` includes it (§16.1).
 - **Update AppImages** — every `preflight` run asks Gear Lever which AppImages have updates; `preflight --update-appimages` applies them, `preflight appimage status` only reports; `--full-update` includes it (§16.1).
@@ -75,7 +75,7 @@ This PRD states requirements and the design decisions behind them, with enough "
 | REUSE / SPDX compliance (§17.3) | Verified | `checks.reuse-lint`; `.github/workflows/reuse.yml` on push and PR |
 | LF line endings | Verified | `.github/workflows/text-file-format.yml` |
 | Niri configuration (§9.4) | Verified | `checks.niri-config` (`niri validate` on the rendered `config.kdl`) passed at `343510b`, 2026-09-28 — run manually per §17.1; not in CI |
-| `.github/skills/` Copilot copy (§16.2) | Verified | `.github/workflows/skills-drift.yml` runs `sync-skills.nu --check` |
+| `.github/skills/` Copilot copy (§16.2) | Verified | `.github/workflows/skills-drift.yml` runs `nix run .#sync-skills -- --check` |
 | Skills delivery via Home Manager (§16.2) | Implemented | `spacecraft.construct` in `users/mj/home.nix`; `docs/skill-pointer.md` |
 | Rebuild orchestrator `preflight` (§16.1) | Implemented | in daily use; its unit tests run at build time (`pkgs/preflight/`), but no `checks.*` output or CI workflow gates it |
 | Role-token theming and theme registry (§2.2, §4, §16.3) | Implemented | `lib/palette.nix`, `theme.nix`, `themeSystems` |
@@ -152,7 +152,7 @@ bravais/
 |   +-- steelbore-ksplash/         # Plasma splash (Look-and-Feel package) playing steelbore-plymouth's frames
 |   +-- steelbore-branding/        # Steelbore OS emblem + wordmark as hicolor/pixmaps icons (§4.6)
 |   +-- <vendored>/                # Version+hash-pinned upstream binaries (docs/vendored-binaries.md)
-|   +-- update-vendored, sync-skills.nu   # vendored bumper; .github/skills/ regenerator
+|   +-- update-vendored/, sync-skills/   # vendored bumper; .github/skills/ regenerator
 +-- assets/boot/                   # Boot media (CC-BY-SA-4.0): splash.mp4, shutdown.mp4, startup-sound.mp3 (§5.2)
 +-- bravais-mcp/                   # Source of the Rust MCP server built by pkgs/bravais-mcp/
 +-- flakes/rapg/                   # Wrapper flake for rapg (upstream ships none)
@@ -2251,7 +2251,7 @@ through a `current` pointer aimed at `pinned` (tracks `flake.lock`) or `built`
 (ahead of it) — never a bare store path, which has no GC root — and every
 activation re-points it at `pinned`, so the lock stays authoritative. An agent's
 skills directory is never a directory symlink into the hub (CONSTRAINTS.md #41).
-`skills-sync` moves `flake.lock`: follow it with `nu pkgs/sync-skills.nu` and
+`skills-sync` moves `flake.lock`: follow it with `nix run .#sync-skills` and
 commit both, or the **Skills Drift** workflow fails. Commands, link layout and
 invariants: **`docs/skill-pointer.md`**.
 

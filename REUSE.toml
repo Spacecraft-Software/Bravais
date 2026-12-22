@@ -34,7 +34,7 @@ precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 Mohamed Hammad <Mohamed.Hammad@SpacecraftSoftware.org>"
 SPDX-License-Identifier = "GPL-3.0-or-later"
 
-# Vendored Construct skills (see pkgs/sync-skills.nu). Most of the ~200 files
+# Vendored Construct skills (see pkgs/sync-skills). Most of the ~200 files
 # carry no inline header and fall back to the stanza above; a handful do carry
 # one, and for those the file must win outright. `aggregate` would bolt
 # "GPL-3.0-or-later, (C) Mohamed Hammad" onto
@@ -60,7 +60,7 @@ SPDX-License-Identifier = "GPL-3.0-or-later"
 # invalid in-file expression beats this file — hence "no licensing information".
 #
 # `override` rather than editing the file: it is a synced copy of the Construct
-# skill (pkgs/sync-skills.nu), so inserting REUSE-Ignore comments would drift
+# skill (pkgs/sync-skills), so inserting REUSE-Ignore comments would drift
 # from upstream and be overwritten on the next sync. Construct solves the same
 # problem the same way, with `precedence = "override"` on its own tree.
 #
@@ -115,7 +115,6 @@ path = [
     "pkgs/*/SKILL.md",
     "scripts/*.sh",
     "users/mj/*.nu",
-    "pkgs/*.nu",
     "bravais-mcp/**/*.rs",
     "bravais-mcp/**/*.toml",
 ]

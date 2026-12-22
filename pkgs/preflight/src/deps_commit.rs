@@ -36,7 +36,7 @@ use crate::git_sync::{default_branch, exists, git, git_shown, LOCK};
 pub const BRANCH_PREFIX: &str = "chore/deps-bump-";
 
 /// The Copilot agent's lock-derived copy of the Construct skills, rewritten
-/// by `pkgs/sync-skills.nu`. CI's Skills Drift check fails a push that moves
+/// by `pkgs/sync-skills`. CI's Skills Drift check fails a push that moves
 /// `construct` in the lock without it.
 pub const SKILLS_DIR: &str = ".github/skills";
 
