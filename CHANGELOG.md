@@ -23,6 +23,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Ollama and flake inputs updated.** Moves the vendored Ollama release,
+  nixpkgs (both channels), Home Manager (both), branding, calinator, construct,
+  engram, escapepod, fairing, gantry, mcp-servers, pathfinder and vacuum.
 - **Claude Code takes Construct skills from claude.ai only.** `.claude/skills`
   is now `none` in `agentPaths`, because the copies claude.ai syncs into
   `~/.claude/skills/synced` listed the same skills a second time. Links made by
