@@ -1035,7 +1035,7 @@ path (disko reinstall or in-place) is still undecided.
 ## Tailscale (2026-12-23)
 
 - [✓] Add `steelbore.services.tailscale` (`modules/services/tailscale.nix`), on in `hosts/common.nix`
-- [ ] Sign in with `sudo tailscale up` after the rebuild and check MagicDNS resolves
+- [ ] Sign in with `sudo tailscale up --ssh --netfilter-mode=off` after the rebuild; check MagicDNS, Tailscale SSH and that a closed port stays unreachable from a peer
 
 ## Known Issues & Notes
 

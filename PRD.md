@@ -2013,8 +2013,11 @@ the service's `wantedBy`. Disabling the module leaves `/gnu` and `/var/guix` on 
 ### 12.9 Tailscale (`modules/services/tailscale.nix`)
 
 The mesh VPN from nixpkgs: `services.tailscale` with its firewall port open and
-client routing features (exit nodes, subnet routes). Signing in is manual, once
-per machine (`sudo tailscale up`); no auth key is kept in Nix.
+client routing features (exit nodes, subnet routes). Tailscale SSH is on, so
+access follows the tailnet policy and no OpenSSH server runs. Tailscale's own
+netfilter rules are off (`--netfilter-mode=off`): they would accept all tailnet
+traffic ahead of the NixOS firewall. Signing in is manual, once per machine
+(`sudo tailscale up --ssh --netfilter-mode=off`); no auth key is kept in Nix.
 
 ---
 

@@ -11,8 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **Tailscale.** The mesh VPN from nixpkgs, as `steelbore.services.tailscale`,
-  on for every machine. Sign in once with `sudo tailscale up`.
+- **Tailscale, with Tailscale SSH.** The mesh VPN from nixpkgs, as
+  `steelbore.services.tailscale`, on for every machine. Tailnet traffic goes
+  through the NixOS firewall. Sign in once with
+  `sudo tailscale up --ssh --netfilter-mode=off`.
 - **`steelbore-defaults`: which application opens what, and changing it live.**
   A Rust tool that lists every file and link type with its default and every
   claimant (`audit` for those a browser may open by accident), and sets a type,
