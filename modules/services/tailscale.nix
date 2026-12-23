@@ -8,6 +8,8 @@
 # Both flags matter at sign-in. By default Tailscale inserts an iptables rule
 # accepting everything on tailscale0 ahead of the NixOS firewall; with netfilter
 # mode off, tailnet peers reach only the ports the NixOS firewall opens. The
+# one exception is Tailscale SSH: tailscaled answers port 22 on the tailnet
+# itself, before the firewall, so only the tailnet policy limits it. The
 # same flags are re-applied by tailscaled-set on every daemon start, but a
 # sign-in without them leaves Tailscale's rule in place until then.
 {
