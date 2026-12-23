@@ -1032,6 +1032,11 @@ path (disko reinstall or in-place) is still undecided.
 - [ ] Verify on real logins: Niri, Margo, LeftWM (multi-monitor), and `set`
       from the picker on GNOME, Plasma and COSMIC
 
+## Tailscale (2026-12-23)
+
+- [✓] Add `steelbore.services.tailscale` (`modules/services/tailscale.nix`), on in `hosts/common.nix`
+- [ ] Sign in with `sudo tailscale up --ssh --netfilter-mode=off` after the rebuild; check MagicDNS, Tailscale SSH and that a closed port stays unreachable from a peer
+
 ## Known Issues & Notes
 
 1. **COSMIC packages**: Uses native nixpkgs module (no third-party flake). `useFetchCargoVendor` deprecation warnings come from upstream nixpkgs packages — harmless.

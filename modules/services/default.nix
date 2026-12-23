@@ -7,6 +7,7 @@
     ./guix.nix
     ./ollama.nix
     ./podman.nix
+    ./tailscale.nix
     ./waydroid.nix
   ];
 }
