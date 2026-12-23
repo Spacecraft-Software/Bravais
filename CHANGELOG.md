@@ -23,6 +23,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Antigravity and Claude Desktop are bumped.** Moves the `antigravity-nix`
+  flake input, which also fixes the Antigravity Desktop launcher for the
+  executable Google renamed, and the vendored Claude Desktop release.
 - **Ollama and flake inputs updated.** Moves the vendored Ollama release,
   nixpkgs (both channels), Home Manager (both), branding, calinator, construct,
   engram, escapepod, fairing, gantry, mcp-servers, pathfinder and vacuum.

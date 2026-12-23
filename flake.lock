@@ -38,11 +38,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1793281701,
-        "narHash": "sha256-TUHm7X7/88zD/ZzzGTGoxWl/fbA9M7J98ZxXp5B2424=",
+        "lastModified": 1798045718,
+        "narHash": "sha256-s48Co2BFKuWHanrV8zIfn+MLhmL2PwLRvBzA77KUSl4=",
         "owner": "UnbreakableMJ",
         "repo": "antigravity-nix",
-        "rev": "29e43432d027dbe1c1181b339d530590a781d529",
+        "rev": "2c27d36096584359bd9dff9cbfb65f53ab841513",
         "type": "github"
       },
       "original": {
