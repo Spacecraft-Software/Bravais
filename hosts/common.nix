@@ -203,6 +203,7 @@
       routeScript.enable = true;
     };
     services.podman.enable = true;
+    services.tailscale.enable = true; # sign in once with `sudo tailscale up`
     services.ollama.enable = true; # local LLM server (official prebuilt, CPU-only — version pinned in pkgs/ollama/)
 
     # Compatibility layers

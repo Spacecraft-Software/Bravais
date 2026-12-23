@@ -136,7 +136,7 @@ bravais/
 |   |                              #   shared (bare-WM services),
 |   |                              #   mouse-workspace-nav (Escape Pod), assertions
 |   +-- login/default.nix          # greetd + Gantry + shell sessions
-|   +-- services/                  # adguardvpn, chrome-remote-desktop, guix, ollama, podman, waydroid
+|   +-- services/                  # adguardvpn, chrome-remote-desktop, guix, ollama, podman, tailscale, waydroid
 |   +-- compat/appimage.nix        # AppImage auto-run via binfmt
 |   +-- packages/                  # Opt-in bundles: browsers, terminals, editors, development, security,
 |                                  #   networking, multimedia, productivity, system, ai, games, orca,
@@ -246,6 +246,7 @@ steelbore = {
 
   services.adguardvpn = { enable = true; routeScript.enable = true; };
   services.podman.enable = true;
+  services.tailscale.enable = true;
   services.ollama.enable = true;
   compat.appimage.enable = true;
 };
@@ -943,7 +944,7 @@ identical call would evaluate the whole system again. **Adding a machine** means
 - **Root shell and login shells:** see §7.2
 - **Desktop toggles:** `steelbore.desktops.{gnome,cosmic,cosmicUnmax,plasma,niri,niriUnmax,leftwm,mouseWorkspaceNav}.enable`
 - **Package toggles:** `steelbore.packages.{browsers,terminals,editors,development,security,networking,multimedia,productivity,system,ai,games,orca,flatpak,homebrew}.enable`, plus `packages.games.steam.enable = true` and `packages.games.dosGames` (one entry per DOS title, each generating a `play-<slug>` command). `packages.games.wine.enable` is explicitly `false`. It is written out rather than omitted so the option is easy to find: Wine + Lutris measured 665 MiB to download and 2.8 GiB unpacked
-- **Service toggles:** `steelbore.services.adguardvpn` (with `routeScript.enable`), `services.podman.enable`, `services.ollama.enable` (version pinned in `pkgs/ollama/`)
+- **Service toggles:** `steelbore.services.adguardvpn` (with `routeScript.enable`), `services.podman.enable`, `services.tailscale.enable`, `services.ollama.enable` (version pinned in `pkgs/ollama/`)
 - **Compatibility:** `steelbore.compat.appimage.enable`
 - **State version:** `system.stateVersion = "26.05"` (§7.4)
 
@@ -1911,6 +1912,7 @@ are set in `hosts/common.nix`; the ThinkPad-only ones in `hosts/thinkpad/default
 | `steelbore.services.podman.enable` | `modules/services/podman.nix` | `hosts/common.nix` |
 | `steelbore.services.ollama.enable` | `modules/services/ollama.nix` | `hosts/common.nix` |
 | `steelbore.services.adguardvpn.{enable,routeScript.enable}` | `modules/services/adguardvpn.nix` | `hosts/common.nix` |
+| `steelbore.services.tailscale.enable` | `modules/services/tailscale.nix` | `hosts/common.nix` |
 | `steelbore.compat.appimage.enable` | `modules/compat/appimage.nix` | `hosts/common.nix` |
 | `steelbore.services.chromeRemoteDesktop.{enable,user}` | `modules/services/chrome-remote-desktop.nix` | `hosts/thinkpad/default.nix` |
 | `steelbore.services.waydroid.enable` | `modules/services/waydroid.nix` | `hosts/thinkpad/default.nix` |
@@ -2007,6 +2009,12 @@ The daemon is **socket-activated only**: nixpkgs also starts the service from
 `multi-user.target`, and a switch that restarts both started the daemon first, left the
 socket refusing to listen and failed `nixos-rebuild` with exit 4, so the module clears
 the service's `wantedBy`. Disabling the module leaves `/gnu` and `/var/guix` on disk.
+
+### 12.9 Tailscale (`modules/services/tailscale.nix`)
+
+The mesh VPN from nixpkgs: `services.tailscale` with its firewall port open and
+client routing features (exit nodes, subnet routes). Signing in is manual, once
+per machine (`sudo tailscale up`); no auth key is kept in Nix.
 
 ---
 
