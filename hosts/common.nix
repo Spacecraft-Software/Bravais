@@ -203,7 +203,7 @@
       routeScript.enable = true;
     };
     services.podman.enable = true;
-    services.tailscale.enable = true; # sign-in command in the module header
+    services.museBridge.enable = true; # first registration in the module header
     services.ollama.enable = true; # local LLM server (official prebuilt, CPU-only — version pinned in pkgs/ollama/)
 
     # Compatibility layers

@@ -136,7 +136,7 @@ bravais/
 |   |                              #   shared (bare-WM services),
 |   |                              #   mouse-workspace-nav (Escape Pod), assertions
 |   +-- login/default.nix          # greetd + Gantry + shell sessions
-|   +-- services/                  # adguardvpn, chrome-remote-desktop, guix, ollama, podman, tailscale, waydroid
+|   +-- services/                  # adguardvpn, chrome-remote-desktop, guix, muse-bridge, ollama, podman, waydroid
 |   +-- compat/appimage.nix        # AppImage auto-run via binfmt
 |   +-- packages/                  # Opt-in bundles: browsers, terminals, editors, development, security,
 |                                  #   networking, multimedia, productivity, system, ai, games, orca,
@@ -246,7 +246,7 @@ steelbore = {
 
   services.adguardvpn = { enable = true; routeScript.enable = true; };
   services.podman.enable = true;
-  services.tailscale.enable = true;
+  services.museBridge.enable = true;
   services.ollama.enable = true;
   compat.appimage.enable = true;
 };
@@ -945,7 +945,7 @@ identical call would evaluate the whole system again. **Adding a machine** means
 - **Root shell and login shells:** see §7.2
 - **Desktop toggles:** `steelbore.desktops.{gnome,cosmic,cosmicUnmax,plasma,niri,niriUnmax,leftwm,mouseWorkspaceNav}.enable`
 - **Package toggles:** `steelbore.packages.{browsers,terminals,editors,development,security,networking,multimedia,productivity,system,ai,games,orca,flatpak,homebrew}.enable`, plus `packages.games.steam.enable = true` and `packages.games.dosGames` (one entry per DOS title, each generating a `play-<slug>` command). `packages.games.wine.enable` is explicitly `false`. It is written out rather than omitted so the option is easy to find: Wine + Lutris measured 665 MiB to download and 2.8 GiB unpacked
-- **Service toggles:** `steelbore.services.adguardvpn` (with `routeScript.enable`), `services.podman.enable`, `services.tailscale.enable`, `services.ollama.enable` (version pinned in `pkgs/ollama/`)
+- **Service toggles:** `steelbore.services.adguardvpn` (with `routeScript.enable`), `services.podman.enable`, `services.museBridge.enable`, `services.ollama.enable` (version pinned in `pkgs/ollama/`)
 - **Compatibility:** `steelbore.compat.appimage.enable`
 - **State version:** `system.stateVersion = "26.05"` (§7.4)
 
@@ -1918,7 +1918,7 @@ are set in `hosts/common.nix`; the ThinkPad-only ones in `hosts/thinkpad/default
 | `steelbore.services.podman.enable` | `modules/services/podman.nix` | `hosts/common.nix` |
 | `steelbore.services.ollama.enable` | `modules/services/ollama.nix` | `hosts/common.nix` |
 | `steelbore.services.adguardvpn.{enable,routeScript.enable}` | `modules/services/adguardvpn.nix` | `hosts/common.nix` |
-| `steelbore.services.tailscale.enable` | `modules/services/tailscale.nix` | `hosts/common.nix` |
+| `steelbore.services.museBridge.enable` | `modules/services/muse-bridge.nix` | `hosts/common.nix` |
 | `steelbore.compat.appimage.enable` | `modules/compat/appimage.nix` | `hosts/common.nix` |
 | `steelbore.services.chromeRemoteDesktop.{enable,user}` | `modules/services/chrome-remote-desktop.nix` | `hosts/thinkpad/default.nix` |
 | `steelbore.services.waydroid.enable` | `modules/services/waydroid.nix` | `hosts/thinkpad/default.nix` |
@@ -2016,14 +2016,17 @@ The daemon is **socket-activated only**: nixpkgs also starts the service from
 socket refusing to listen and failed `nixos-rebuild` with exit 4, so the module clears
 the service's `wantedBy`. Disabling the module leaves `/gnu` and `/var/guix` on disk.
 
-### 12.9 Tailscale (`modules/services/tailscale.nix`)
+### 12.9 Muse bridge (`modules/services/muse-bridge.nix`)
 
-The mesh VPN from nixpkgs: `services.tailscale` with its firewall port open and
-client routing features (exit nodes, subnet routes). Tailscale SSH is on, so
-access follows the tailnet policy and no OpenSSH server runs. Tailscale's own
-netfilter rules are off (`--netfilter-mode=off`): they would accept all tailnet
-traffic ahead of the NixOS firewall. Signing in is manual, once per machine
-(`sudo tailscale up --ssh --netfilter-mode=off`); no auth key is kept in Nix.
+Remote access for the Muse agent, with no Tailscale daemon. `pkgs/muse-laptop-bridge`
+(Muse's Rust program, on Tailscale's `tailscale` crate, which is pre-1.0 and whose
+cryptography is unaudited) joins the tailnet as `laptop-bridge` and forwards its
+port 22 to an OpenSSH server that listens on `127.0.0.1` only and admits the `muse`
+account alone, by the one key declared in Nix. `muse` has no admin or device groups,
+so it cannot read the primary user's home or act on their desktop. The bridge runs
+as a system service with a dynamic user, so `muse` cannot read its tailnet keys.
+First registration uses a one-off auth key, never kept in Nix (module header).
+What Muse's machine may reach on the tailnet is set by the tailnet policy.
 
 ---
 

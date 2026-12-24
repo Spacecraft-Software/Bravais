@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Remote access for Muse, replacing Tailscale.** `steelbore.services.museBridge`:
+  Muse's Rust bridge joins the tailnet by itself and forwards to a loopback-only
+  SSH server that admits a new unprivileged `muse` account. The Tailscale daemon
+  and Tailscale SSH are gone.
 - **Atkinson Hyperlegible fonts.** The original, Next and Mono families, for apps
   to pick; the default fonts are unchanged.
 - **Herdr and freemux.** An agent multiplexer from nixpkgs, and a coding-CLI
@@ -19,10 +23,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   compiled locally (its binary cache is not trusted). rmpc and ytermusic are from
   nixpkgs, with rmpd (a Rust MPD server, vendored) serving `~/Music` for rmpc.
   rmpc's YouTube downloads do not play through rmpd.
-- **Tailscale, with Tailscale SSH.** The mesh VPN from nixpkgs, as
-  `steelbore.services.tailscale`, on for every machine. Tailnet traffic goes
-  through the NixOS firewall. Sign in once with
-  `sudo tailscale up --ssh --netfilter-mode=off`.
 - **`steelbore-defaults`: which application opens what, and changing it live.**
   A Rust tool that lists every file and link type with its default and every
   claimant (`audit` for those a browser may open by accident), and sets a type,

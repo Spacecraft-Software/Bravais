@@ -1038,8 +1038,13 @@ path (disko reinstall or in-place) is still undecided.
 
 ## Tailscale (2026-12-23)
 
-- [✓] Add `steelbore.services.tailscale` (`modules/services/tailscale.nix`), on in `hosts/common.nix`
-- [ ] Sign in with `sudo tailscale up --ssh --netfilter-mode=off` after the rebuild; check MagicDNS, Tailscale SSH and that a closed port stays unreachable from a peer
+- ~~Sign in and verify Tailscale SSH~~ (dropped: replaced by the Muse bridge)
+
+## Muse bridge (2026-12-25)
+
+- [✓] `pkgs/muse-laptop-bridge/` and `steelbore.services.museBridge`, on in `hosts/common.nix`; Tailscale removed
+- [ ] Approve Muse's machine on the tailnet and register the bridge with a one-off auth key
+- [ ] Check from Muse: `hostname && whoami` answers `muse`, and `/home/mj` is refused
 
 ## Known Issues & Notes
 

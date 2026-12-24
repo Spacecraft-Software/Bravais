@@ -5,9 +5,9 @@
     ./adguardvpn.nix
     ./chrome-remote-desktop.nix
     ./guix.nix
+    ./muse-bridge.nix
     ./ollama.nix
     ./podman.nix
-    ./tailscale.nix
     ./waydroid.nix
   ];
 }
