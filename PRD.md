@@ -355,6 +355,7 @@ Every active input declared in `flake.nix` (commented-out inputs — `adit`, `ki
 | `nixpkgs-unstable`       | `github:nixos/nixpkgs/nixos-unstable`                  | --                 | Unstable channel; also the `unstablePkgs` instance |
 | `home-manager-unstable`  | `github:nix-community/home-manager`                    | `nixpkgs-unstable` | Unstable Home Manager |
 | `nix-flatpak`            | `github:gmodena/nix-flatpak`                           | --                 | Declarative Flatpak management |
+| `sonora`                 | `github:sonorahq/sonora/stable`                        | -- (on purpose)    | Music player, compiled locally |
 | `gitway`                 | `github:Spacecraft-Software/Gitway` (tracks `main`)    | `nixpkgs-unstable` | SSH transport for Git; its NixOS module is imported |
 | `escapepod`              | `github:Spacecraft-Software/Escapepod`                 | `nixpkgs-unstable` | Mouse-only workspace shortcuts; package and config owned by the session module |
 | `construct`              | `github:Spacecraft-Software/Construct` (tracks `main`) | `nixpkgs-unstable` | Agent skill catalogue **and** the canonical `steelbore.toml` the palette is read from |
