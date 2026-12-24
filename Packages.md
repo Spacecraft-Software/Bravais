@@ -218,6 +218,7 @@
     * **rmpc** 🦀 `[TUI ⌨️]` *(MPD client for local files)*
     * **rmpd** 🦀 `[CLI 💻]` *(MPD-protocol music server behind rmpc)*
     * **ytermusic** 🦀 `[TUI ⌨️]` *(YouTube Music)*
+    * **youtui** 🦀 `[TUI ⌨️]` *(YouTube Music, with a command-line mode)*
     * **Shortwave** 🦀 `[GUI 🖱️]` *(Internet radio player)*
     * **ncspot** 🦀 `[TUI 🎛️]` *(Cross-platform Spotify TUI client)*
     * **Psst** 🦀 `[GUI 🖱️]` *(Fast, native Spotify GUI client)*
