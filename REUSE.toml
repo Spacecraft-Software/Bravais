@@ -121,6 +121,18 @@ path = [
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 Mohamed Hammad <Mohamed.Hammad@SpacecraftSoftware.org>"
 
+# Muse's bridge sources, unmodified (Standard §4.2: third-party work keeps its
+# license). Must stay after the pkgs/*/ glob above: the last match wins.
+[[annotations]]
+path = [
+    "pkgs/muse-laptop-bridge/src/**",
+    "pkgs/muse-laptop-bridge/Cargo.toml",
+    "pkgs/muse-laptop-bridge/Cargo.lock",
+]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Muse"
+SPDX-License-Identifier = "MIT OR Apache-2.0"
+
 # Generated from the Steelbore palette contract (GPL-3.0-or-later); JSON
 # cannot carry a header comment. See pkgs/preflight/data/gen-themes.py.
 [[annotations]]

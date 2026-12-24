@@ -1,0 +1,17 @@
+[package]
+name = "muse-laptop-bridge"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.92"
+description = "Rust bridge that exposes a laptop's local SSH server on a tailnet, using tailscale-rs"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+# Pinned to the version this code was written and compile-checked against.
+# tailscale-rs is pre-1.0 and its API may change between releases.
+tailscale = "=0.8.1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "io-util", "signal", "time", "fs"] }
+url = "2"
+
+[profile.release]
+strip = true
