@@ -96,6 +96,7 @@ in
   crates-mcp = pkgs.callPackage ./crates-mcp/package.nix { };
   obscura = pkgs.callPackage ./obscura/package.nix { };
   rmpd = pkgs.callPackage ./rmpd/package.nix { };
+  freemux = pkgs.callPackage ./freemux/package.nix { };
   skyroads = pkgs.callPackage ./skyroads/package.nix { };
   preflight = pkgs.callPackage ./preflight/package.nix { };
   steelbore-version = pkgs.callPackage ./steelbore-version/package.nix { };

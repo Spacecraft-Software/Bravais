@@ -1,12 +1,12 @@
 ---
 name: vendored-binaries
-description: How to bump the thirteen version+hash-pinned upstream packages in the Bravais NixOS config that nix flake update cannot touch (claude-desktop, chrome-remote-desktop, ollama, goose-desktop, opencode-desktop, codex-desktop, github-copilot-app, adguardvpn-cli, obscura, coderabbit-cli, grok-build, browseros, rmpd) plus the Artcraft Flatpak bundles. Use when asked to update or check a vendored binary, or when a vendored package fails to build. Covers pkgs/update-vendored, per-package failure isolation, and why obscura needs its own bumper with two hashes.
+description: How to bump the fourteen version+hash-pinned upstream packages in the Bravais NixOS config that nix flake update cannot touch (claude-desktop, chrome-remote-desktop, ollama, goose-desktop, opencode-desktop, codex-desktop, github-copilot-app, adguardvpn-cli, obscura, coderabbit-cli, grok-build, browseros, rmpd, freemux) plus the Artcraft Flatpak bundles. Use when asked to update or check a vendored binary, or when a vendored package fails to build. Covers pkgs/update-vendored, per-package failure isolation, and why obscura needs its own bumper with two hashes.
 ---
 
-Thirteen packages pin an upstream `version` + `hash` that `nix flake update` cannot
+Fourteen packages pin an upstream `version` + `hash` that `nix flake update` cannot
 touch: `claude-desktop`, `chrome-remote-desktop`, `ollama`, `goose-desktop`,
 `opencode-desktop`, `codex-desktop`, `github-copilot-app`, `adguardvpn-cli`, `obscura`,
-`coderabbit-cli`, `grok-build`, `rmpd` (all in
+`coderabbit-cli`, `grok-build`, `rmpd`, `freemux` (all in
 `pkgs/`), and `browseros` (inline in `modules/packages/browsers.nix`). The
 thirteen Artcraft Flatpak bundles are pinned the same way in one file,
 `pkgs/artcraft/sources.nix` (target `artcraft`). `grok-build` also pins the build
