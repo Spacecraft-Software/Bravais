@@ -11,40 +11,40 @@
 # app on its own cadence, so the entries do not move together.
 {
   wordcraft = {
-    version = "0.21.0";
-    hash = "sha256-MzpQx93/DY23bQwO8rkAHaH6IpbzqOHtHSfwLEDWE8A=";
+    version = "0.22.0";
+    hash = "sha256-TgcvW/ayxkANdo/V1Rjs9QtEectc4d530yg9ABTL3ok=";
   };
   photocraft = {
     version = "0.24.6";
     hash = "sha256-ZkpD/1r1rguJdk+n2U5nULEpcJAZRvvP4TFTGZj1GY0=";
   };
   vectorcraft = {
-    version = "0.25.3";
-    hash = "sha256-dFa0Z5x44At2Wo5JMvE4rZmqC6u4ry5PIwpEhVnxChk=";
+    version = "0.27.0";
+    hash = "sha256-zS2c3yMI+krOKrlrpepUwzmqcxouXONYPFuH7JhR+RI=";
   };
   filmcraft = {
     version = "0.21.1";
     hash = "sha256-MkqIxe92pYnSc984lo34+BwnRVjZP1BgQ5FAzkfBXwc=";
   };
   lightcraft = {
-    version = "0.22.0";
-    hash = "sha256-pLUKwOrCl4Rn9TPhM1/SlXrt3uNx58lPl0YbKGmu17I=";
+    version = "0.23.0";
+    hash = "sha256-mWN2WJvTyr95UcVvpTsL37gBUHteV/hRRVORYmpufpo=";
   };
   pdfcraft = {
     version = "0.23.2";
     hash = "sha256-yp3vkyew6iR2Cuwq8G2rKXsni8JFytQwJutLKkdqZHU=";
   };
   effectcraft = {
-    version = "0.26.0";
-    hash = "sha256-kGSemSsGTLXAZ4VdrMsZ86PYMuOkM1v0NEHPrjDjDnA=";
+    version = "0.27.0";
+    hash = "sha256-C7WWPeOF8sFWnDU6i5tTYKTuk1p8nkzg50hBM4J6OS0=";
   };
   designcraft = {
-    version = "0.22.0";
-    hash = "sha256-qny6qVnwPWGWec7UUmbJ8WFQiPhmoDjqIX8rcOOR71g=";
+    version = "0.23.0";
+    hash = "sha256-Cwcp5SaldWI0IpfTKA9RVXjg7VBySIhiULeu289cirE=";
   };
   figcraft = {
-    version = "0.20.0";
-    hash = "sha256-u/M5c/SBtPfBswFQwWwgTolfDyrzl0e9WZFmbwwqksI=";
+    version = "0.21.0";
+    hash = "sha256-vlWDxpknSc76gq+qkGbFOuitH6RtwNu4GQe0uw+r4xQ=";
   };
   soundcraft = {
     version = "0.21.0";
@@ -55,8 +55,8 @@
     hash = "sha256-k5BrzfJCRyqHROih6I6OljpFRc97LFMqHRrNIpEugpc=";
   };
   cadcraft = {
-    version = "0.21.0";
-    hash = "sha256-JETc81yMxEDYcjdY2HkyZI4tXlmUj1WQhxDu2b9mjzo=";
+    version = "0.22.1";
+    hash = "sha256-6UffenI4F3LepqN8nZnLb8VzY36HtRZ5HFCbjF3KyXU=";
   };
   gridcraft = {
     version = "0.20.0";
