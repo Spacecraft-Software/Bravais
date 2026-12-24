@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Sonora, rmpc and ytermusic.** Sonora comes from upstream's own flake and is
+  compiled locally (its binary cache is not trusted). rmpc and ytermusic are from
+  nixpkgs, with rmpd (a Rust MPD server, vendored) serving `~/Music` for rmpc.
+  rmpc's YouTube downloads do not play through rmpd.
 - **Tailscale, with Tailscale SSH.** The mesh VPN from nixpkgs, as
   `steelbore.services.tailscale`, on for every machine. Tailnet traffic goes
   through the NixOS firewall. Sign in once with

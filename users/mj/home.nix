@@ -22,6 +22,8 @@
     # Phase D split (elegance plan 3.1) — one concern per file; zero
     # behavior change (verified via unchanged toplevel store path).
     ./git.nix
+    # rmpd, the music server behind rmpc.
+    ./music.nix
     ./shell.nix
     ./terminals.nix
     ./eww.nix

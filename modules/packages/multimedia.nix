@@ -4,6 +4,7 @@
   config,
   lib,
   pkgs,
+  sonora,
   ...
 }:
 
@@ -21,7 +22,10 @@
 
       # Audio Players (Rust preferred)
       amberol # Rust — Local music
+      sonora.packages.${pkgs.stdenv.hostPlatform.system}.default # Rust — Streaming and local music (upstream flake)
       termusic # Rust — TUI music
+      rmpc # Rust — TUI MPD client; its server is rmpd (users/mj/music.nix)
+      ytermusic # Rust — TUI YouTube Music
       ncspot # Rust — Spotify TUI
       psst # Rust — Spotify GUI
       shortwave # Rust — Internet radio

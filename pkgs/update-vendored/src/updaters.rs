@@ -15,7 +15,7 @@ use crate::io;
 use crate::text::{self, Swap};
 
 /// The packages, in the order a full run takes them.
-pub const PACKAGES: [&str; 13] = [
+pub const PACKAGES: [&str; 14] = [
     "claude-desktop",
     "chrome-remote-desktop",
     "ollama",
@@ -29,6 +29,7 @@ pub const PACKAGES: [&str; 13] = [
     "coderabbit-cli",
     "artcraft",
     "grok-build",
+    "rmpd",
 ];
 
 /// One row of the summary.
@@ -142,6 +143,11 @@ pub fn run(package: &str, mode: Mode) -> Result<Row> {
         // Thirteen apps in one pin file — see up_artcraft.
         "artcraft" => up_artcraft(mode),
         "grok-build" => up_grok_build(mode),
+        // Tags carry no `v`. The whole tag must be a plain version: it is
+        // written into a Nix string.
+        "rmpd" => up_github(mode, "rmpd", "M0Rf30/rmpd", r"^[0-9]+\.[0-9]+\.[0-9]+$", "", |v| {
+            format!("https://github.com/M0Rf30/rmpd/releases/download/{v}/rmpd-{v}-x86_64-unknown-linux-gnu.tar.gz")
+        }),
         other => bail!("unknown package {other}"),
     }
 }

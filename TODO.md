@@ -342,6 +342,8 @@ This document tracks the implementation status of the Bravais NixOS distribution
 - [✓] Define `steelbore.packages.multimedia` option
 - [✓] Install video players (mpv, vlc, cosmic-player)
 - [✓] Install Rust audio (amberol, termusic, ncspot, psst, shortwave)
+- [✓] Install sonora (upstream flake), rmpc with rmpd, and ytermusic
+- [ ] After the rebuild: play a local file in rmpc, sign in to ytermusic and sonora
 - [✓] Install Rust image viewers (loupe, viu, emulsion)
 - [✓] Install mousai (audio recognition)
 - [✓] Install audio mixers / output switchers (wiremix TUI, pavucontrol GUI) — PipeWire sink/stream routing for Niri
