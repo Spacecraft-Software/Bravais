@@ -26,11 +26,11 @@
 
 stdenv.mkDerivation (finalAttrs: {
   pname = "coderabbit-cli";
-  version = "0.9.9";
+  version = "1.20261221.1";
 
   src = fetchurl {
     url = "https://cli.coderabbit.ai/releases/${finalAttrs.version}/coderabbit-linux-x64.zip";
-    hash = "sha256-w613sEVx50rnZkm72GH7X3SgFn9Wc2Xzn/E/ffCcDi0=";
+    hash = "sha256-oNyulT7anFVfnOuo/JfyCWtRo7tH16gCHeB7loZ9La0=";
   };
 
   nativeBuildInputs = [
