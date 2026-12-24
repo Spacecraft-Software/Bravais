@@ -1633,7 +1633,7 @@ because they drifted apart while split. `hosts/common.nix` enables it with
 Enabled by `steelbore.packages.multimedia.enable`.
 
 - **Video Players:** mpv, cosmic-player (Rust). VLC is the `org.videolan.VLC` Flatpak (§11.10) under the huge-source-build policy (§11).
-- **Audio Players (Rust):** amberol, termusic, ncspot, psst, shortwave
+- **Audio Players (Rust):** amberol, sonora (upstream AppImage, `pkgs/sonora/`), termusic, ncspot, psst, shortwave
 - **Image Viewers (Rust):** oculante (the active `imageViewer` role — §2.6), loupe, emulsion, viu (CLI)
 - **Audio Recognition:** mousai (Rust)
 - **Audio Mixers / Output Switchers:** wiremix (Rust TUI; `Mod+Ctrl+A` in every session, launched in WezTerm), pavucontrol (GTK GUI; `Mod+Shift+A` under Niri, LeftWM and Margo, where GNOME, Plasma and COSMIC open their own sound settings) — PipeWire sink/stream routing, since Niri has no audio applet. CLI equivalents `wpctl`/`pactl` ship with the PipeWire stack.
@@ -2298,7 +2298,7 @@ skill.
 
 ### 16.4 Vendored Upstream Binaries
 
-Twelve packages, plus the thirteen Artcraft Flatpak bundles
+Thirteen packages, plus the thirteen Artcraft Flatpak bundles
 (`pkgs/artcraft/sources.nix`), pin an upstream `version` + `hash` that
 `nix flake update` cannot move. They are bumped only by `pkgs/update-vendored` (or
 `preflight --update-vendored`), **never by hand**, and a pinned version is **never

@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Sonora.** A music streaming client that also plays local files, from the
+  upstream AppImage; `update-vendored` keeps it current.
 - **Tailscale, with Tailscale SSH.** The mesh VPN from nixpkgs, as
   `steelbore.services.tailscale`, on for every machine. Tailnet traffic goes
   through the NixOS firewall. Sign in once with

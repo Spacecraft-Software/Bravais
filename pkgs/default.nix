@@ -95,6 +95,7 @@ in
   coderabbit-cli = pkgs.callPackage ./coderabbit-cli/package.nix { };
   crates-mcp = pkgs.callPackage ./crates-mcp/package.nix { };
   obscura = pkgs.callPackage ./obscura/package.nix { };
+  sonora = pkgs.callPackage ./sonora/package.nix { };
   skyroads = pkgs.callPackage ./skyroads/package.nix { };
   preflight = pkgs.callPackage ./preflight/package.nix { };
   steelbore-version = pkgs.callPackage ./steelbore-version/package.nix { };

@@ -21,6 +21,7 @@
 
       # Audio Players (Rust preferred)
       amberol # Rust — Local music
+      (import ../../pkgs { inherit pkgs; }).sonora # Rust — Streaming and local music (AppImage)
       termusic # Rust — TUI music
       ncspot # Rust — Spotify TUI
       psst # Rust — Spotify GUI

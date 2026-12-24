@@ -342,6 +342,8 @@ This document tracks the implementation status of the Bravais NixOS distribution
 - [✓] Define `steelbore.packages.multimedia` option
 - [✓] Install video players (mpv, vlc, cosmic-player)
 - [✓] Install Rust audio (amberol, termusic, ncspot, psst, shortwave)
+- [✓] Install sonora from its AppImage (`pkgs/sonora/`, bumped by `update-vendored`)
+- [ ] Run sonora once: sign-in pages, playback; move to nixpkgs once nixos-unstable has it
 - [✓] Install Rust image viewers (loupe, viu, emulsion)
 - [✓] Install mousai (audio recognition)
 - [✓] Install audio mixers / output switchers (wiremix TUI, pavucontrol GUI) — PipeWire sink/stream routing for Niri

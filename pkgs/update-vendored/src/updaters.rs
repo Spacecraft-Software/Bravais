@@ -15,7 +15,7 @@ use crate::io;
 use crate::text::{self, Swap};
 
 /// The packages, in the order a full run takes them.
-pub const PACKAGES: [&str; 13] = [
+pub const PACKAGES: [&str; 14] = [
     "claude-desktop",
     "chrome-remote-desktop",
     "ollama",
@@ -29,6 +29,7 @@ pub const PACKAGES: [&str; 13] = [
     "coderabbit-cli",
     "artcraft",
     "grok-build",
+    "sonora",
 ];
 
 /// One row of the summary.
@@ -142,6 +143,9 @@ pub fn run(package: &str, mode: Mode) -> Result<Row> {
         // Thirteen apps in one pin file — see up_artcraft.
         "artcraft" => up_artcraft(mode),
         "grok-build" => up_grok_build(mode),
+        "sonora" => up_github(mode, "sonora", "sonorahq/sonora", "^v[0-9]", "", |v| {
+            format!("https://github.com/sonorahq/sonora/releases/download/v{v}/sonora-v{v}-x86_64.AppImage")
+        }),
         other => bail!("unknown package {other}"),
     }
 }
