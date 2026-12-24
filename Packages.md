@@ -215,6 +215,9 @@
     * **mpv** ⚠️ `[TUI 🎛️]` *(Versatile, high-quality command-line media player - C)*
     * **Amberol** 🦀 `[GUI 🖱️]` *(Small, simple local music player)*
     * **Sonora** 🦀 `[GUI 🖱️]` *(Music streaming client that also plays local files)*
+    * **rmpc** 🦀 `[TUI ⌨️]` *(MPD client for local files)*
+    * **rmpd** 🦀 `[CLI 💻]` *(MPD-protocol music server behind rmpc)*
+    * **ytermusic** 🦀 `[TUI ⌨️]` *(YouTube Music)*
     * **Shortwave** 🦀 `[GUI 🖱️]` *(Internet radio player)*
     * **ncspot** 🦀 `[TUI 🎛️]` *(Cross-platform Spotify TUI client)*
     * **Psst** 🦀 `[GUI 🖱️]` *(Fast, native Spotify GUI client)*

@@ -29,7 +29,7 @@ pub const PACKAGES: [&str; 14] = [
     "coderabbit-cli",
     "artcraft",
     "grok-build",
-    "sonora",
+    "rmpd",
 ];
 
 /// One row of the summary.
@@ -143,8 +143,9 @@ pub fn run(package: &str, mode: Mode) -> Result<Row> {
         // Thirteen apps in one pin file — see up_artcraft.
         "artcraft" => up_artcraft(mode),
         "grok-build" => up_grok_build(mode),
-        "sonora" => up_github(mode, "sonora", "sonorahq/sonora", "^v[0-9]", "", |v| {
-            format!("https://github.com/sonorahq/sonora/releases/download/v{v}/sonora-v{v}-x86_64.AppImage")
+        // Tags carry no `v`.
+        "rmpd" => up_github(mode, "rmpd", "M0Rf30/rmpd", "^[0-9]", "", |v| {
+            format!("https://github.com/M0Rf30/rmpd/releases/download/{v}/rmpd-{v}-x86_64-unknown-linux-gnu.tar.gz")
         }),
         other => bail!("unknown package {other}"),
     }

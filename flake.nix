@@ -21,6 +21,13 @@
       inputs.nixpkgs.follows = "nixpkgs-unstable";
     };
 
+    # Sonora — music streaming client, from upstream's own flake (its README,
+    # "Nix"); `stable` is the latest release. Compiled here: upstream's binary
+    # cache is deliberately not trusted, since Nix cannot limit a signing key to
+    # one package. No `follows`, so an ordinary nixpkgs bump does not recompile
+    # it; a new Sonora release does.
+    sonora.url = "github:sonorahq/sonora/stable";
+
     # Declarative Flatpak management
     nix-flatpak.url = "github:gmodena/nix-flatpak";
 
@@ -225,6 +232,7 @@
       nixpkgs-unstable,
       home-manager-unstable,
       nix-flatpak,
+      sonora,
       gitway,
       gantry,
       branding,
@@ -591,6 +599,7 @@
               mcp-servers
               pathfinder
               calinator
+              sonora
               ;
             brandingSrc = branding;
             paperwmSrc = paperwm;

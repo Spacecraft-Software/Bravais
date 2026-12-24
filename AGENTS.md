@@ -253,7 +253,7 @@ Claude Code plans and reviews; OpenCode Go models write the code. `lib/opencode-
 
 ## Vendored upstream binaries (`pkgs/update-vendored`)
 
-Thirteen packages pin an upstream `version` + `hash` that `nix flake update` cannot touch: `claude-desktop`, `chrome-remote-desktop`, `ollama`, `goose-desktop`, `opencode-desktop`, `codex-desktop`, `github-copilot-app`, `adguardvpn-cli`, `obscura`, `coderabbit-cli`, `grok-build`, `sonora` (all in `pkgs/`), and `browseros` (inline in `modules/packages/browsers.nix`) — thirteen. The Artcraft suite's Flatpak bundles are pinned the same way, all thirteen in one file (`pkgs/artcraft/sources.nix`, updater target `artcraft`).
+Thirteen packages pin an upstream `version` + `hash` that `nix flake update` cannot touch: `claude-desktop`, `chrome-remote-desktop`, `ollama`, `goose-desktop`, `opencode-desktop`, `codex-desktop`, `github-copilot-app`, `adguardvpn-cli`, `obscura`, `coderabbit-cli`, `grok-build`, `rmpd` (all in `pkgs/`), and `browseros` (inline in `modules/packages/browsers.nix`) — thirteen. The Artcraft suite's Flatpak bundles are pinned the same way, all thirteen in one file (`pkgs/artcraft/sources.nix`, updater target `artcraft`).
 
 They are **declarative, not self-updating — never bump one by hand**; run `nix run .#update-vendored --` (`--check` to report only; a bump whose build fails is reverted, `--keep-failed` keeps it), or `preflight --update-vendored` to bump them as part of a rebuild. **Never restate a pinned version in prose** — point at the package file instead; the ollama 0.31.1 → 0.32.5 bump orphaned five hardcoded copies across modules and docs.
 

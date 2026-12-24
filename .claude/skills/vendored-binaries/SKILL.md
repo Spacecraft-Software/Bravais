@@ -1,6 +1,6 @@
 ---
 name: vendored-binaries
-description: How to bump the thirteen version+hash-pinned upstream packages in the Bravais NixOS config that nix flake update cannot touch (claude-desktop, chrome-remote-desktop, ollama, goose-desktop, opencode-desktop, codex-desktop, github-copilot-app, adguardvpn-cli, obscura, coderabbit-cli, grok-build, browseros, sonora) plus the Artcraft Flatpak bundles. Use when asked to update or check a vendored binary, or when a vendored package fails to build. Covers pkgs/update-vendored, per-package failure isolation, and why obscura needs its own bumper with two hashes.
+description: How to bump the thirteen version+hash-pinned upstream packages in the Bravais NixOS config that nix flake update cannot touch (claude-desktop, chrome-remote-desktop, ollama, goose-desktop, opencode-desktop, codex-desktop, github-copilot-app, adguardvpn-cli, obscura, coderabbit-cli, grok-build, browseros, rmpd) plus the Artcraft Flatpak bundles. Use when asked to update or check a vendored binary, or when a vendored package fails to build. Covers pkgs/update-vendored, per-package failure isolation, and why obscura needs its own bumper with two hashes.
 ---
 
 Thirteen packages pin an upstream `version` + `hash` that `nix flake update` cannot
