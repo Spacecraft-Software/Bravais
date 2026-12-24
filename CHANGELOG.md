@@ -33,6 +33,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Greeter session list.** Ordered as shells, then Margo, Niri, LeftWM, COSMIC,
+  GNOME and Plasma; mjsh and Nushell are now `MJSH Shell` and `Nu Shell`.
 - **Antigravity and Claude Desktop are bumped.** Moves the `antigravity-nix`
   flake input, which also fixes the Antigravity Desktop launcher for the
   executable Google renamed, and the vendored Claude Desktop release.
