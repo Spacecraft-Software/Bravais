@@ -13,6 +13,12 @@
     # Code / Terminal — JetBrains Mono (Nerd Font patched)
     nerd-fonts.jetbrains-mono
 
+    # Atkinson Hyperlegible (original, Next and Mono), for apps that pick it;
+    # none of the three is a fontconfig default.
+    atkinson-hyperlegible
+    atkinson-hyperlegible-next
+    atkinson-hyperlegible-mono
+
     # Nerd Fonts (icons fallback)
     nerd-fonts.caskaydia-mono
 
