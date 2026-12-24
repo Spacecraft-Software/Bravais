@@ -120,6 +120,13 @@ in
       # GLM review in docs/ai-delegation.md. Pinned release archive instead of
       # upstream's curl installer; bumped by update-vendored. Unfree.
       ++ [ (import ../../pkgs { inherit pkgs; }).coderabbit-cli ]
+      # Agent multiplexer (nixpkgs) and coding-CLI orchestrator (vendored).
+      # freemux reads the CLIs' saved sessions and, for quota checks, their
+      # login credentials.
+      ++ [
+        pkgs.herdr # Rust
+        (import ../../pkgs { inherit pkgs; }).freemux # Rust
+      ]
       # Obscura — headless browser for AI agents: fetch, run JS on a real V8
       # isolate, screenshot, scrape, and serve CDP — no Chromium, no Node.
       # Source-built rather than `unstablePkgs.obscura` because nixpkgs carries

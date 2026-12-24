@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Herdr and freemux.** An agent multiplexer from nixpkgs, and a coding-CLI
+  orchestrator from its static release binary, bumped by `update-vendored`.
 - **Sonora, rmpc and ytermusic.** Sonora comes from upstream's own flake and is
   compiled locally (its binary cache is not trusted). rmpc and ytermusic are from
   nixpkgs, with rmpd (a Rust MPD server, vendored) serving `~/Music` for rmpc.

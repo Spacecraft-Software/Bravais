@@ -400,6 +400,7 @@ This document tracks the implementation status of the Bravais NixOS distribution
 
 - [✓] Claude Code delegates to OpenCode Go — `lib/opencode-go.nix` registry, one `~/.claude/agents/oc-*.md` subagent per model plus the read-only GLM-5.3 reviewers (`oc-glm-review`, security-only `oc-glm-security`) (`users/mj/ai-delegation.nix`); `docs/ai-delegation.md`
 - [✓] Install the CodeRabbit CLI — pinned release archive in `pkgs/coderabbit-cli/`, `coderabbit-cli` target in `update-vendored.nu`; `.coderabbit.yaml` for the GitHub app
+- [✓] Install herdr (nixpkgs) and freemux (`pkgs/freemux/`)
 - [ ] Confirm on the ThinkPad: the CodeRabbit archive hash, `coderabbit --version`, and one `oc-*` subagent run end to end
 
 ### flatpak.nix

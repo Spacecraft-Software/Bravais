@@ -1766,6 +1766,9 @@ their own modules.
 - **Code review:** `coderabbit-cli` (unfree, prebuilt; `pkgs/coderabbit-cli/`, bumped by
   `nix run .#update-vendored -- coderabbit-cli`) reviews local changes before a PR; the
   CodeRabbit GitHub app reviews the PR, configured by `.coderabbit.yaml`.
+- **Agent tooling:** `herdr` (nixpkgs), a terminal multiplexer for coding agents, and
+  `freemux` (`pkgs/freemux/`, static release binary), which delegates work across coding
+  CLIs; it reads their saved sessions and, for quota checks (left on), their credentials.
 - **Delegation to OpenCode Go:** `users/mj/ai-delegation.nix` renders one Claude Code
   subagent per model in `lib/opencode-go.nix` (`~/.claude/agents/oc-*.md`), plus two read-only
   GLM-5.3 reviewers (general and security-only); each forwards one task to the out-of-band `opencode` CLI. See
@@ -2299,7 +2302,7 @@ skill.
 
 ### 16.4 Vendored Upstream Binaries
 
-Thirteen packages, plus the thirteen Artcraft Flatpak bundles
+Fourteen packages, plus the thirteen Artcraft Flatpak bundles
 (`pkgs/artcraft/sources.nix`), pin an upstream `version` + `hash` that
 `nix flake update` cannot move. They are bumped only by `pkgs/update-vendored` (or
 `preflight --update-vendored`), **never by hand**, and a pinned version is **never
