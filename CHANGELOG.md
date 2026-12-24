@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Atkinson Hyperlegible fonts.** The original, Next and Mono families, for apps
+  to pick; the default fonts are unchanged.
 - **Herdr and freemux.** An agent multiplexer from nixpkgs, and a coding-CLI
   orchestrator from its static release binary, bumped by `update-vendored`.
 - **Sonora, rmpc and ytermusic.** Sonora comes from upstream's own flake and is
