@@ -98,6 +98,7 @@ in
   rmpd = pkgs.callPackage ./rmpd/package.nix { };
   freemux = pkgs.callPackage ./freemux/package.nix { };
   muse-laptop-bridge = pkgs.callPackage ./muse-laptop-bridge/package.nix { };
+  youtui = pkgs.callPackage ./youtui/package.nix { };
   skyroads = pkgs.callPackage ./skyroads/package.nix { };
   preflight = pkgs.callPackage ./preflight/package.nix { };
   steelbore-version = pkgs.callPackage ./steelbore-version/package.nix { };

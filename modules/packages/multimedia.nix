@@ -26,6 +26,7 @@
       termusic # Rust — TUI music
       rmpc # Rust — TUI MPD client; its server is rmpd (users/mj/music.nix)
       ytermusic # Rust — TUI YouTube Music
+      (import ../../pkgs { inherit pkgs; }).youtui # Rust — TUI and CLI YouTube Music
       ncspot # Rust — Spotify TUI
       psst # Rust — Spotify GUI
       shortwave # Rust — Internet radio

@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **youtui.** A YouTube Music TUI and CLI, built from source; bumped by hand.
 - **Remote access for Muse, replacing Tailscale.** `steelbore.services.museBridge`:
   Muse's Rust bridge joins the tailnet by itself and forwards to a loopback-only
   SSH server that admits a new unprivileged `muse` account. The Tailscale daemon
