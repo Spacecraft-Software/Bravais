@@ -84,10 +84,10 @@ let
   };
 
   nushell-session = mkShellSession {
-    name = "Nushell";
+    name = "Nu Shell";
     sessionName = "nushell";
     exec = "${pkgs.nushell}/bin/nu";
-    comment = "Drop to Nushell";
+    comment = "Drop to Nu shell";
   };
 
   brush-session = mkShellSession {
@@ -102,7 +102,7 @@ let
   # rather than restated. If the binary is missing, the Nushell/Brush/Ion
   # sessions remain.
   mjsh-session = mkShellSession {
-    name = "mjsh";
+    name = "MJSH Shell";
     sessionName = "mjsh";
     exec = config.users.users.${primaryUser}.shell;
     comment = "Drop to mjsh (Operator)";
@@ -117,6 +117,33 @@ let
   # systemd-unit reset that we don't want to skip), and the cosmic NixOS
   # module pulls cosmic-session into systemPackages. Defining our own would
   # collide on /run/current-system/sw/bin/start-cosmic.
+  # The greeter's session list, top to bottom. Gantry has no ordering setting
+  # and sorts by file name within a directory, but reads its directories in
+  # turn, so each session gets a directory of its own. File names are kept:
+  # Gantry remembers the last session by them.
+  sessionOrder = [
+    "wayland-sessions/mjsh.desktop"
+    "wayland-sessions/nushell.desktop"
+    "wayland-sessions/brush.desktop"
+    "wayland-sessions/ion-shell.desktop"
+    "wayland-sessions/margo.desktop"
+    "wayland-sessions/niri.desktop"
+    "xsessions/leftwm.desktop"
+    "wayland-sessions/cosmic.desktop"
+    "wayland-sessions/gnome.desktop"
+    "wayland-sessions/plasma.desktop"
+  ];
+  sessionDesktops = config.services.displayManager.sessionData.desktops;
+  orderedSessions = pkgs.runCommand "gantry-ordered-sessions" { } (
+    lib.concatImapStrings (i: entry: ''
+      # A desktop that is switched off has no file.
+      if [ -e ${sessionDesktops}/share/${entry} ]; then
+        mkdir -p $out/${toString i}/${dirOf entry}
+        ln -s ${sessionDesktops}/share/${entry} $out/${toString i}/${entry}
+      fi
+    '') sessionOrder
+  );
+
   mkStartWrapper =
     name: command:
     pkgs.writeShellScriptBin "start-${name}" ''
@@ -412,6 +439,15 @@ in
     # login keyring locked (the 2026-07-21 / 07-25 browser logouts). Stated
     # here too so Gantry never shows a scanner that PAM will not run.
     fingerprint.enable = false;
+
+    # The ordered directories first, then everything, so a session missing
+    # from the list still shows (Gantry drops repeated names).
+    settings.session_dirs =
+      lib.imap1 (i: entry: "${orderedSessions}/${toString i}/${dirOf entry}") sessionOrder
+      ++ [
+        "${sessionDesktops}/share/wayland-sessions"
+        "${sessionDesktops}/share/xsessions"
+      ];
 
     settings.general = {
       # The identity banner (lib/identity.nix), never a literal here.

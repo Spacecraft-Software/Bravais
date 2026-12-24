@@ -1041,10 +1041,12 @@ Shell sessions are built by a `mkShellSession` helper: a `pkgs.runCommand` that 
 
 | Session Name | Session id  | Binary  | Comment              |
 |--------------|-------------|---------|----------------------|
-| Nushell      | `nushell`   | `nu`    | Drop to Nushell      |
+| MJSH Shell   | `mjsh`      | the primary user's `shell` | Drop to mjsh (Operator) |
+| Nu Shell     | `nushell`   | `nu`    | Drop to Nu shell     |
 | Brush Shell  | `brush`     | `brush` | Drop to Brush shell  |
 | Ion Shell    | `ion-shell` | `ion`   | Drop to Ion shell    |
-| mjsh         | `mjsh`      | the primary user's `shell` | Drop to mjsh (Operator) |
+
+**Greeter order:** MJSH Shell, Nu Shell, Brush Shell, Ion Shell, Margo, Niri, LeftWM, COSMIC, GNOME, Plasma (Wayland). `sessionOrder` in `modules/login/default.nix` gives each session a directory of its own, because Gantry sorts by file name within a directory.
 
 mjsh is out-of-band (`~/.local/bin/mjsh`, not a Nix package), so its entry reads the path back from `users.users.<primaryUser>.shell` (set in `users/mj/default.nix`) instead of restating it, and `/etc/greetd/environments` lists it by that full path — greetd's `PATH` does not include `~/.local/bin`.
 
