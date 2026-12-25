@@ -1771,6 +1771,8 @@ their own modules.
 - **Agent tooling:** `herdr` (nixpkgs), a terminal multiplexer for coding agents, and
   `freemux` (`pkgs/freemux/`, static release binary), which delegates work across coding
   CLIs; it reads their saved sessions and, for quota checks (left on), their credentials.
+  `herdr-app` (`pkgs/herdr-app/`), Herdr's desktop app, with `herdr-core` (`pkgs/herdr-core/`,
+  `hc`) running its terminals; both are upstream release binaries.
 - **Delegation to OpenCode Go:** `users/mj/ai-delegation.nix` renders one Claude Code
   subagent per model in `lib/opencode-go.nix` (`~/.claude/agents/oc-*.md`), plus two read-only
   GLM-5.3 reviewers (general and security-only); each forwards one task to the out-of-band `opencode` CLI. See

@@ -135,6 +135,26 @@ pub fn apt_latest(index: &str, package: &str) -> Result<(String, String)> {
         .ok_or_else(|| anyhow!("no {package} stanza in the apt index"))
 }
 
+/// `(version, sha256 hex)` for `target` in one of Herdr's release manifests.
+///
+/// The version is written into a Nix string and a URL, so anything but dotted
+/// digits is refused.
+pub fn herdr_latest(manifest: &str, target: &str) -> Result<(String, String)> {
+    let manifest: serde_json::Value = serde_json::from_str(manifest)?;
+    let version = manifest["version"]
+        .as_str()
+        .filter(|v| {
+            v.split('.')
+                .all(|part| !part.is_empty() && part.bytes().all(|b| b.is_ascii_digit()))
+        })
+        .ok_or_else(|| anyhow!("no plain version in the manifest"))?;
+    let sha = manifest["targets"][target]["sha256"]
+        .as_str()
+        .filter(|h| h.len() == 64 && h.bytes().all(|b| b.is_ascii_hexdigit()))
+        .ok_or_else(|| anyhow!("no {target} checksum in the manifest"))?;
+    Ok((version.to_owned(), sha.to_owned()))
+}
+
 /// One release from the GitHub API, as far as the updater reads it.
 #[derive(Debug, Clone, serde::Deserialize)]
 pub struct Release {
@@ -208,6 +228,27 @@ pub fn artcraft_pins(text: &str) -> Vec<ArtcraftPin> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn herdr_manifest_gives_version_and_checksum() {
+        let sha = "a".repeat(64);
+        let manifest =
+            format!(r#"{{"version":"0.1.21","targets":{{"linux-x86_64":{{"sha256":"{sha}"}}}}}}"#);
+        let got = herdr_latest(&manifest, "linux-x86_64").expect("valid manifest");
+        assert_eq!(got, ("0.1.21".to_owned(), sha));
+        assert!(herdr_latest(&manifest, "linux-riscv64").is_err());
+    }
+
+    #[test]
+    fn herdr_manifest_rejects_a_version_that_could_escape_the_nix_string() {
+        // The checksum is valid, so only the version can be the reason.
+        let sha = "a".repeat(64);
+        let manifest = format!(
+            r#"{{"version":"1\"; x = \"","targets":{{"linux-x86_64":{{"sha256":"{sha}"}}}}}}"#
+        );
+        let err = herdr_latest(&manifest, "linux-x86_64").expect_err("unsafe version");
+        assert!(err.to_string().contains("version"), "{err}");
+    }
 
     #[test]
     fn version_keys_sort_numerically() {

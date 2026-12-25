@@ -97,6 +97,8 @@ in
   obscura = pkgs.callPackage ./obscura/package.nix { };
   rmpd = pkgs.callPackage ./rmpd/package.nix { };
   freemux = pkgs.callPackage ./freemux/package.nix { };
+  herdr-app = pkgs.callPackage ./herdr-app/package.nix { };
+  herdr-core = pkgs.callPackage ./herdr-core/package.nix { };
   muse-laptop-bridge = pkgs.callPackage ./muse-laptop-bridge/package.nix { };
   youtui = pkgs.callPackage ./youtui/package.nix { };
   skyroads = pkgs.callPackage ./skyroads/package.nix { };

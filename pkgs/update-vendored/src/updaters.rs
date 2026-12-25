@@ -15,7 +15,7 @@ use crate::io;
 use crate::text::{self, Swap};
 
 /// The packages, in the order a full run takes them.
-pub const PACKAGES: [&str; 15] = [
+pub const PACKAGES: [&str; 17] = [
     "claude-desktop",
     "chrome-remote-desktop",
     "ollama",
@@ -31,6 +31,8 @@ pub const PACKAGES: [&str; 15] = [
     "grok-build",
     "rmpd",
     "freemux",
+    "herdr-app",
+    "herdr-core",
 ];
 
 /// One row of the summary.
@@ -147,6 +149,8 @@ pub fn run(package: &str, mode: Mode) -> Result<Row> {
         "freemux" => up_github(mode, "freemux", "adam0307a/freemux", r"^v[0-9]+\.[0-9]+\.[0-9]+$", "", |v| {
             format!("https://github.com/adam0307a/freemux/releases/download/v{v}/freemux-v{v}-linux-x86_64-musl.tar.gz")
         }),
+        "herdr-app" => up_herdr(mode, "herdr-app", "app"),
+        "herdr-core" => up_herdr(mode, "herdr-core", "core"),
         // Tags carry no `v`. The whole tag must be a plain version: it is
         // written into a Nix string.
         "rmpd" => up_github(mode, "rmpd", "M0Rf30/rmpd", r"^[0-9]+\.[0-9]+\.[0-9]+$", "", |v| {
@@ -253,6 +257,24 @@ fn current_version(file: &str) -> Result<String> {
 /// Newest non-prerelease tag of `repo` matching `pattern`, among its newest 30.
 fn github_latest(repo: &str, pattern: &str) -> Result<String> {
     text::newest_tag(&io::releases(repo, 30, 1)?, repo, pattern)
+}
+
+/// Herdr publishes one JSON manifest per component, naming the latest version
+/// and each target's checksum, so nothing is downloaded to learn either.
+fn up_herdr(mode: Mode, package: &str, component: &str) -> Result<Row> {
+    let file = format!("pkgs/{package}/package.nix");
+    let cur = current_version(&file)?;
+    let manifest = io::text(&format!("https://releases.herdr.dev/{component}/latest.json"))?;
+    let (latest, sha) = text::herdr_latest(&manifest, "linux-x86_64")?;
+    update_one(
+        mode,
+        package,
+        &file,
+        &cur,
+        &latest,
+        || version_and_hash(&file, &cur, &latest, &io::hex_to_sri(&sha)?),
+        Some(package),
+    )
 }
 
 fn up_claude(mode: Mode) -> Result<Row> {
