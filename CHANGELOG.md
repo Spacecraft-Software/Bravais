@@ -39,6 +39,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Bumped flake inputs (Construct, mcp-servers) and the vendored Claude Desktop
+  and Ollama pins.
 - Bumped flake inputs (nixpkgs, Home Manager unstable, Construct) and the vendored
   AdGuard VPN CLI, Artcraft, CodeRabbit CLI, Codex Desktop, GitHub Copilot app,
   Goose Desktop, Grok Build and OpenCode Desktop pins.
