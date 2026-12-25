@@ -126,6 +126,8 @@ in
       ++ [
         pkgs.herdr # Rust
         (import ../../pkgs { inherit pkgs; }).freemux # Rust
+        (import ../../pkgs { inherit pkgs; }).herdr-app # Rust -- Herdr desktop app
+        (import ../../pkgs { inherit pkgs; }).herdr-core # Rust -- runs its terminals (`hc`)
       ]
       # Obscura — headless browser for AI agents: fetch, run JS on a real V8
       # isolate, screenshot, scrape, and serve CDP — no Chromium, no Node.
