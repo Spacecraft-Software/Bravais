@@ -241,8 +241,13 @@ mod tests {
 
     #[test]
     fn herdr_manifest_rejects_a_version_that_could_escape_the_nix_string() {
-        let manifest = r#"{"version":"1\"; x = \"","targets":{}}"#;
-        assert!(herdr_latest(manifest, "linux-x86_64").is_err());
+        // The checksum is valid, so only the version can be the reason.
+        let sha = "a".repeat(64);
+        let manifest = format!(
+            r#"{{"version":"1\"; x = \"","targets":{{"linux-x86_64":{{"sha256":"{sha}"}}}}}}"#
+        );
+        let err = herdr_latest(&manifest, "linux-x86_64").expect_err("unsafe version");
+        assert!(err.to_string().contains("version"), "{err}");
     }
 
     #[test]
