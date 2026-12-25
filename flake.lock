@@ -513,6 +513,26 @@
       },
       "parent": []
     },
+    "rendezvous": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs-unstable"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798238061,
+        "narHash": "sha256-jd11gwXrT7ua5sMt3dJk4Kfk2267NVtRw5CBAbeK98c=",
+        "owner": "Spacecraft-Software",
+        "repo": "Rendezvous",
+        "rev": "810b7de530c15ecf20bf7bd1c26168d8888fc0a0",
+        "type": "github"
+      },
+      "original": {
+        "owner": "Spacecraft-Software",
+        "repo": "Rendezvous",
+        "type": "github"
+      }
+    },
     "resource-monitor": {
       "flake": false,
       "locked": {
@@ -549,6 +569,7 @@
         "paperwm": "paperwm",
         "pathfinder": "pathfinder",
         "rapg": "rapg",
+        "rendezvous": "rendezvous",
         "resource-monitor": "resource-monitor",
         "rqbit": "rqbit",
         "sonora": "sonora",

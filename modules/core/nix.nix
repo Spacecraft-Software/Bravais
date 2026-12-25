@@ -2,6 +2,7 @@
 # Steelbore Bravais — Nix Settings
 {
   pkgs,
+  rendezvous,
   ...
 }:
 
@@ -59,7 +60,7 @@
   # modules/packages/ai.nix). Unstable already tracks recent npm
   # releases without our manual pin.
   nixpkgs.overlays = [
-    (_final: prev: {
+    (final: prev: {
       # Disable failing tests for sequoia-wot
       sequoia-wot = prev.sequoia-wot.overrideAttrs (_old: {
         doCheck = false;
@@ -94,6 +95,12 @@
       # This overlay replaces the warned alias with a direct pointer so the
       # warning never fires.
       nixfmt-rfc-style = prev.nixfmt;
+
+      # Rendezvous (flake input) as a plain package, so a default-app catalog
+      # entry can name it as `pkgs: pkgs.rendezvous` like any nixpkgs app.
+      # Lazy: it is built only while `rendezvous` or `rendezvous-audio` is
+      # the active videoPlayer / audioPlayer.
+      rendezvous = rendezvous.packages.${final.stdenv.hostPlatform.system}.default;
     })
   ];
 }

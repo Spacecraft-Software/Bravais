@@ -484,6 +484,15 @@ let
       role = "videoPlayer";
       desktopId = "mpv.desktop";
     };
+    rendezvous = {
+      name = "mpv (Rendezvous)";
+      role = "videoPlayer";
+      # One mpv for everything: a second file joins the running player's
+      # playlist instead of opening another window. Shares umpv's socket.
+      # mpv itself comes from modules/packages/multimedia.nix.
+      desktopId = "rendezvous.desktop";
+      package = pkgs: pkgs.rendezvous;
+    };
     vlc = {
       name = "VLC";
       role = "videoPlayer";
@@ -506,6 +515,12 @@ let
       name = "mpv";
       role = "audioPlayer";
       desktopId = "mpv.desktop";
+    };
+    rendezvous-audio = {
+      name = "mpv (Rendezvous)";
+      role = "audioPlayer";
+      desktopId = "rendezvous.desktop";
+      package = pkgs: pkgs.rendezvous;
     };
     vlc-audio = {
       name = "VLC";

@@ -191,6 +191,16 @@
     engram.url = "github:Spacecraft-Software/Engram";
     engram.inputs.nixpkgs.follows = "nixpkgs-unstable";
 
+    # rendezvous — single-instance mpv launcher beside umpv (shares umpv's
+    # socket), first-party, developed at /spacecraft-software/rendezvous. Same
+    # `github:` rule and push-before-update consequence as vacuum and engram.
+    # Exposed as `pkgs.rendezvous` by the overlay in modules/core/nix.nix so
+    # the `rendezvous` / `rendezvous-audio` entries in lib/default-apps.nix
+    # can install it; nothing is installed until one of those is selected
+    # (`app set videoPlayer rendezvous`).
+    rendezvous.url = "github:Spacecraft-Software/Rendezvous";
+    rendezvous.inputs.nixpkgs.follows = "nixpkgs-unstable";
+
     # pathfinder — a jq 1.8.1-compatible jq in safe Rust with its own engine
     # (since 0.2.0; no jaq at run time), first-party, developed at
     # /spacecraft-software/pathfinder. Same `github:` rule as engram and vacuum.
@@ -250,6 +260,7 @@
       mcp-servers,
       vacuum,
       engram,
+      rendezvous,
       pathfinder,
       fairing,
       calinator,
@@ -600,6 +611,7 @@
               pathfinder
               calinator
               sonora
+              rendezvous
               ;
             brandingSrc = branding;
             paperwmSrc = paperwm;
