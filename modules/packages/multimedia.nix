@@ -36,6 +36,11 @@
       viu # Rust — CLI image viewer
       emulsion # Rust — Image viewer
       oculante # Rust — Image viewer with editing tools
+      (import ../../pkgs { inherit pkgs; }).lightningview # Rust — Image viewer/browser
+
+      # Photo Managers
+      (import ../../pkgs { inherit pkgs; }).lap # Rust + Vue — Photo library (Tauri)
+      (import ../../pkgs { inherit pkgs; }).pic # Rust — Photo manager/editor (GTK 4)
 
       # Audio Recognition
       mousai # Rust — Song identification

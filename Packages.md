@@ -226,6 +226,9 @@
     * **radio-browser-rust** 🦀 `[CLI ⌨️]` *(CLI to search and play internet radio stations)*
     * **Loupe** 🦀 `[GUI 🖱️]` *(Official GNOME image viewer)*
     * **viu** 🦀 `[CLI ⌨️]` *(Terminal image viewer with kitty/sixel support)*
+    * **LightningView** 🦀 `[GUI 🖱️]` *(Slim image viewer and browser)*
+    * **Lap** 🦀 `[GUI 🖱️]` *(Offline photo library; Rust with a Vue interface)*
+    * **PIC** 🦀 `[GUI 🖱️]` *(Photo manager and non-destructive editor)*
     * **Mousai** 🦀 `[GUI 🖱️]` *(Song identification app / Shazam clone)*
 * **Processing & Encoders**
     * **ffmpeg** ⚠️ `[CLI ⌨️]` *(The standard multimedia processing toolkit - C)*

@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **LightningView, Lap and PIC.** An image viewer and two photo managers, from
+  upstream's `.deb` files and bumped by `update-vendored`. Lap's interface is
+  Vue rather than Rust.
 - **Herdr's desktop app.** `herdr-app`, with `herdr-core` (`hc`) to run its
   terminals, both from upstream's release archives and bumped by
   `update-vendored`. The app's own updater is turned off.

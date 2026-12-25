@@ -15,7 +15,7 @@ use crate::io;
 use crate::text::{self, Swap};
 
 /// The packages, in the order a full run takes them.
-pub const PACKAGES: [&str; 17] = [
+pub const PACKAGES: [&str; 20] = [
     "claude-desktop",
     "chrome-remote-desktop",
     "ollama",
@@ -33,6 +33,9 @@ pub const PACKAGES: [&str; 17] = [
     "freemux",
     "herdr-app",
     "herdr-core",
+    "lap",
+    "lightningview",
+    "pic",
 ];
 
 /// One row of the summary.
@@ -151,6 +154,21 @@ pub fn run(package: &str, mode: Mode) -> Result<Row> {
         }),
         "herdr-app" => up_herdr(mode, "herdr-app", "app"),
         "herdr-core" => up_herdr(mode, "herdr-core", "core"),
+        "lap" => up_github(mode, "lap", "julyx10/lap", r"^v[0-9]+\.[0-9]+\.[0-9]+$", "", |v| {
+            format!("https://github.com/julyx10/lap/releases/download/v{v}/Lap_{v}_amd64.deb")
+        }),
+        "lightningview" => up_github(
+            mode,
+            "lightningview",
+            "dividebysandwich/LightningView",
+            r"^v[0-9]+\.[0-9]+\.[0-9]+$",
+            "",
+            |v| format!("https://github.com/dividebysandwich/LightningView/releases/download/v{v}/lightningview_{v}-1_amd64.deb"),
+        ),
+        // Point releases carry a fourth number (v1.0.7.1).
+        "pic" => up_github(mode, "pic", "froggy744/PIC", r"^v[0-9]+(\.[0-9]+){2,3}$", "", |v| {
+            format!("https://github.com/froggy744/PIC/releases/download/v{v}/pic-rs_{v}-1_amd64.deb")
+        }),
         // Tags carry no `v`. The whole tag must be a plain version: it is
         // written into a Nix string.
         "rmpd" => up_github(mode, "rmpd", "M0Rf30/rmpd", r"^[0-9]+\.[0-9]+\.[0-9]+$", "", |v| {
