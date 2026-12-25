@@ -194,9 +194,10 @@
     # rendezvous — single-instance mpv launcher beside umpv (shares umpv's
     # socket), first-party, developed at /spacecraft-software/rendezvous. Same
     # `github:` rule and push-before-update consequence as vacuum and engram.
-    # Exposed as `pkgs.rendezvous` by the overlay in modules/core/nix.nix so
-    # the `rendezvous` / `rendezvous-audio` entries in lib/default-apps.nix
-    # can install it; nothing is installed until one of those is selected
+    # Threaded via specialArgs AND extraSpecialArgs (constraint #7, never an
+    # overlay); users/mj/default-apps.nix hands it to the `rendezvous` /
+    # `rendezvous-audio` catalog entries in lib/default-apps.nix as
+    # `pkgs.rendezvous`. Nothing is built until one of those is selected
     # (`app set videoPlayer rendezvous`).
     rendezvous.url = "github:Spacecraft-Software/Rendezvous";
     rendezvous.inputs.nixpkgs.follows = "nixpkgs-unstable";
@@ -672,6 +673,7 @@
                   engram
                   pathfinder
                   calinator
+                  rendezvous
                   ;
                 brandingSrc = branding;
                 paperwmSrc = paperwm;

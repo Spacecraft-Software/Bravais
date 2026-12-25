@@ -6,6 +6,7 @@
   lib,
   pkgs,
   steelboreApps,
+  rendezvous,
   ...
 }:
 
@@ -14,11 +15,19 @@ let
   fm = roles.fileManager;
   inherit (import ../../pkgs { inherit pkgs; }) steelbore-defaults;
 
+  # What a catalog entry's `package = pkgs: …` receives: nixpkgs plus the
+  # first-party flake inputs an entry may name. Inputs arrive through
+  # extraSpecialArgs (constraint #7 — never an overlay), so they are added
+  # here instead; the entry still reads like any nixpkgs app.
+  catalogPkgs = pkgs // {
+    rendezvous = rendezvous.packages.${pkgs.stdenv.hostPlatform.system}.default;
+  };
+
   # Roles whose app is not already carried by a modules/packages bundle
   # install themselves, so a drop-in (apps/majestic.nix) needs no second
   # edit. Built-in catalog entries leave `package` null precisely because a
   # bundle owns them.
-  activePackages = map (r: r.package pkgs) (
+  activePackages = map (r: r.package catalogPkgs) (
     builtins.filter (r: r.package != null) (builtins.attrValues roles)
   );
 
