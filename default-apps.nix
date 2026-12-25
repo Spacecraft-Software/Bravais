@@ -23,8 +23,9 @@
 #   pdfViewer     cosmic-reader  pdfcraft  okular  papers
 #   mailClient    tuta  wavebox-mail
 #   archiveManager  ark  nautilus-archives
-#   videoPlayer   cosmic-player  mpv  vlc
-#   audioPlayer   cosmic-player-audio  amberol  mpv-audio  vlc-audio
+#   videoPlayer   cosmic-player  mpv  rendezvous  vlc
+#   audioPlayer   cosmic-player-audio  amberol  mpv-audio  rendezvous-audio
+#                 vlc-audio
 #   termEditor    msedit  helix  nvim  vim
 #
 # Drop-ins live in ./apps/ — one file per app, filename is the slug. A drop-in
