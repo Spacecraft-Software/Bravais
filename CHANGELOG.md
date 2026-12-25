@@ -47,6 +47,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Antigravity Desktop and IDE come from nixpkgs-unstable.** The
+  `antigravity-nix` flake input is gone, and so is the version probe that
+  `preflight`, `rebuild-classic` and `rebuild-classic.sh` ran for it, with the
+  `antigravity-status` command. Desktop moves back from 2.43.0 to the version
+  nixpkgs ships until nixpkgs catches up. The IDE keeps its settings in
+  `~/.antigravity-ide`.
 - Bumped flake inputs (Construct, mcp-servers) and the vendored Claude Desktop
   and Ollama pins.
 - Bumped flake inputs (nixpkgs, Home Manager unstable, Construct) and the vendored

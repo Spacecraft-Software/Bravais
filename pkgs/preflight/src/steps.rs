@@ -462,9 +462,6 @@ pub fn run(out: Out, opts: Options) -> Result<(RunReport, Switch), git_sync::Ref
         if r.run("flake-update", &mut cmd) {
             r.bumps.lock = !lock_was_dirty && deps_commit::changed(FLAKE_DIR, git_sync::LOCK);
         }
-        if !opts.skills_only {
-            antigravity_probe(&mut r);
-        }
     }
 
     // --- garbage collection ---------------------------------------------
@@ -1649,46 +1646,6 @@ fn gh_token() -> Option<String> {
         .filter(|o| o.status.success())
         .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_owned())
         .filter(|t| !t.is_empty())
-}
-
-/// Warn when antigravity-nix pins an IDE older than what Google ships.
-///
-/// A flake update moves the input but never the `version` + `hash` pins inside
-/// it, so this gap is invisible to a rebuild (constraint #27). Shelling to
-/// `curl` rather than linking an HTTP stack keeps the dependency set to five
-/// crates; this is one request on the slowest step of the run.
-///
-/// Never fatal: a brief Cloud Run outage must not abort a rebuild.
-fn antigravity_probe(r: &mut Runner) {
-    crate::ui::begin_step(r.out, "antigravity", Some("probing antigravity-nix"));
-    let pinned = progress::spin(r.out, "probing antigravity-nix", || {
-        Command::new("nix").args([
-            "eval",
-            "--raw",
-            "--impure",
-            "--expr",
-            "(builtins.fromJSON (builtins.readFile ./flake.lock)).nodes.antigravity-nix.locked.rev",
-        ])
-        .current_dir(FLAKE_DIR)
-        .output()
-        .ok()
-        .filter(|o| o.status.success())
-        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_owned())
-    });
-    match pinned {
-        Some(rev) if !rev.is_empty() => {
-            r.record(
-                "antigravity",
-                Outcome::Ok,
-                Some(format!("pinned {}", &rev[..rev.len().min(12)])),
-            );
-        }
-        _ => r.record(
-            "antigravity",
-            Outcome::Skipped,
-            Some("probe unavailable".into()),
-        ),
-    }
 }
 
 /// The log the detached Flatpak update writes. The same path as the Nushell

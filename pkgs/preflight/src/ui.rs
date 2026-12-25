@@ -282,9 +282,6 @@ pub(crate) fn planned_tasks(opts: Options<'_>) -> Vec<TaskEntry> {
         names.push("github-token");
     }
     names.push("flake-update");
-    if !opts.no_update && !opts.skills_only {
-        names.push("antigravity");
-    }
     if opts.update_vendored {
         names.push("update-vendored");
         if !opts.dry {

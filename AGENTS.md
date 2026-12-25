@@ -36,7 +36,7 @@ Flags shared by all three: `--dry`, `--no-sync` (build the checkout as it is), `
 
 `preflight`'s colours are the Steelbore theme roles in `pkgs/preflight/data/themes.json`, never hex typed in Rust; after the `construct` input moves, regenerate it with `python3 pkgs/preflight/data/gen-themes.py <construct>/steelbore-color-palette/assets/steelbore.toml > pkgs/preflight/data/themes.json`. Its `--format` accepts `human`, `json`, `jsonl`, `yaml`, `csv` and `explore`; `preflight schema` documents every flag.
 
-`preflight` deliberately wraps **none** of the tools it drives onto PATH — pinning `vacuum` and `mcpctl` into its closure would freeze them (same reasoning as constraint #23). The raw command chain, each implementation's deliberate differences, the `flatpak-status` / `flatpak-update` / `flatpak-watch` / `flatpak-log` commands (and `preflight flatpak status|watch`), the `antigravity-status` probe (constraint #27) and the measured costs behind every flag are in **`docs/rebuild.md`** — read it before changing any of the three.
+`preflight` deliberately wraps **none** of the tools it drives onto PATH — pinning `vacuum` and `mcpctl` into its closure would freeze them (same reasoning as constraint #23). The raw command chain, each implementation's deliberate differences, the `flatpak-status` / `flatpak-update` / `flatpak-watch` / `flatpak-log` commands (and `preflight flatpak status|watch`), and the measured costs behind every flag are in **`docs/rebuild.md`** — read it before changing any of the three.
 
 **Startup authorization:** all three authenticate before SSH, git sync or updates
 (`sudo -v`, or a privileged `true` with doas/run0). Set
@@ -204,7 +204,7 @@ One rule per trap. The full entry — the evidence, how it fails, how it was dia
 24. **Obscura is built from source, not `unstablePkgs.obscura`** — keep the simdutf `librusty_v8` pin, `-p obscura-cli --bins` and `git` at build time; never set `BORING_BSSL_ASSUME_PATCHED`.
 25. **The bar's hardware indicators come from `steelbore-beacon`** (PulseAudio, `EV_LED`, backlight `POLLPRI`) — never add a FnLock indicator.
 26. **Only `//` comments in `eww.scss`** — a non-ASCII byte in `/* */` silently unstyles the bar; write `{beacon.caps}`; icon and value in separate labels; keep both bars in step.
-27. **`nix flake update antigravity-nix` cannot make Antigravity newer** — the pin lives in `UnbreakableMJ/antigravity-nix`; trust antigravity.google/download, not its `/releases` endpoint.
+27. **Antigravity Desktop and IDE come from `nixpkgs-unstable`** — a stale version is nixpkgs' to bump; keep the IDE's `--user-data-dir=$HOME/.antigravity-ide`, or it starts with an empty profile.
 28. **`/` is a 16 GiB tmpfs** — aim every disk check at a real path (`/nix`, `/var/lib/flatpak`), never `/`.
 29. **Escape Pod's side-button unit must never be wanted by `graphical-session.target`** (it would eat Niri's native mouse binds). Use `grab = "listed"` with exact pointer names in `mouseWorkspaceNav.deviceNames`, leaving keyboards and the TrackPoint ungrabbed; keep emergency exit 6 out of the restart policy. LeftWM uses the same command and retains its PID across theme reloads.
 30. **A failed `home-manager-mj.service` strands every HM change while `nixos-rebuild` reports success** — check it first; a dotfile an app rewrites at runtime needs `force = true`.

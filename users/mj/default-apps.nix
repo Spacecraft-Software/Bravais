@@ -40,7 +40,7 @@ let
   # links on every rebuild. Add an entry only for a scheme whose owning app is
   # installed by a modules/packages bundle.
   selfRegisteredSchemes = {
-    "x-scheme-handler/antigravity" = "antigravity.desktop";
+    "x-scheme-handler/antigravity" = "antigravity-hub.desktop";
     "x-scheme-handler/claude" = "com.anthropic.Claude.desktop";
     "x-scheme-handler/codex" = "chatgpt.desktop";
     # Grok Bot registers BOTH of these. `sand` is upstream's pre-release

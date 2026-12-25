@@ -15,8 +15,8 @@
 #   nix run nixpkgs#dash -- scripts/rebuild-classic.sh --help
 #
 # The one thing this script does NOT reproduce is the Nushell version's
-# structured return values: `antigravity-status` and `flatpak-status` are
-# Nushell records that other commands consume as data. Here they are printed.
+# structured return values: `flatpak-status` is a Nushell record that other
+# commands consume as data. Here it is printed.
 
 set -eu
 
@@ -315,17 +315,10 @@ print(o)' "$1"
 }
 
 # True for jaq/jq, false for the python3 fallback. The fallback deliberately
-# understands DOTTED PATHS ONLY, which is all the antigravity probe needs; the
-# mcpctl probe below needs real filter expressions (`select(.dirty)`), so it is
-# gated on this rather than allowed to fail into a silent, wrong zero.
+# understands DOTTED PATHS ONLY; the mcpctl probe below needs real filter
+# expressions (`select(.dirty)`), so it is gated on this rather than allowed to
+# fail into a silent, wrong zero.
 have_jq() { command -v jaq >/dev/null 2>&1 || command -v jq >/dev/null 2>&1; }
-
-# xh over curl where present (spacecraft-cli-preference), curl otherwise.
-http_get() {
-    if command -v xh >/dev/null 2>&1; then xh --ignore-stdin --timeout 10 GET "$1" 2>/dev/null
-    else curl -sL --max-time 10 "$1"
-    fi
-}
 
 # ── Signing key ─────────────────────────────────────────────────────────────
 # Before the git fetch and the flake update, both of which can need it.
@@ -539,32 +532,6 @@ if [ "$no_update" -eq 0 ]; then
         # included, so an input added to flake.nix is tracked without an
         # edit here.
         flake_update
-
-        # Antigravity staleness probe. Updating the INPUT cannot move the
-        # version pins inside it (artifacts/versions.json), so a rebuild can
-        # report "unchanged" while the IDE is several releases behind. Reports
-        # only, and never fails the rebuild: a brief Cloud Run outage must not
-        # abort a switch. See CONSTRAINTS.md #27.
-        ag_rev=$(json_get '.nodes."antigravity-nix".locked.rev' < flake.lock 2>/dev/null || true)
-        ag_pinned=""; ag_latest=""
-        if [ -n "$ag_rev" ]; then
-            ag_pinned=$(nix eval --raw \
-                "github:UnbreakableMJ/antigravity-nix/$ag_rev#packages.x86_64-linux.google-antigravity-ide.version" \
-                2>/dev/null || true)
-        fi
-        ag_json=$(http_get "https://antigravity-ide-auto-updater-974169037036.us-central1.run.app/releases" || true)
-        if [ -n "$ag_json" ]; then
-            ag_v=$(printf '%s' "$ag_json" | json_get '.[0].version' 2>/dev/null || true)
-            ag_e=$(printf '%s' "$ag_json" | json_get '.[0].execution_id' 2>/dev/null || true)
-            [ -n "$ag_v" ] && [ -n "$ag_e" ] && ag_latest="$ag_v-$ag_e"
-        fi
-        if [ -z "$ag_pinned" ] || [ -z "$ag_latest" ]; then
-            dim "antigravity: version probe unavailable — skipped"
-        elif [ "$ag_pinned" != "$ag_latest" ]; then
-            warn "antigravity-nix pins IDE $ag_pinned but $ag_latest is out — its daily auto-update has probably stalled"
-            dim "  fix upstream: cd /spacecraft-software/antigravity-nix; ./scripts/update-version.sh; then PR to master"
-            dim "  then re-run: nix flake update antigravity-nix"
-        fi
     fi
 fi
 
