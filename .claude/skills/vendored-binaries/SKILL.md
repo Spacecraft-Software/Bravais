@@ -1,12 +1,12 @@
 ---
 name: vendored-binaries
-description: How to bump the sixteen version+hash-pinned upstream packages in the Bravais NixOS config that nix flake update cannot touch (claude-desktop, chrome-remote-desktop, ollama, goose-desktop, opencode-desktop, codex-desktop, github-copilot-app, adguardvpn-cli, obscura, coderabbit-cli, grok-build, browseros, rmpd, freemux, herdr-app, herdr-core) plus the Artcraft Flatpak bundles. Use when asked to update or check a vendored binary, or when a vendored package fails to build. Covers pkgs/update-vendored, per-package failure isolation, and why obscura needs its own bumper with two hashes.
+description: How to bump the nineteen version+hash-pinned upstream packages in the Bravais NixOS config that nix flake update cannot touch (claude-desktop, chrome-remote-desktop, ollama, goose-desktop, opencode-desktop, codex-desktop, github-copilot-app, adguardvpn-cli, obscura, coderabbit-cli, grok-build, browseros, rmpd, freemux, herdr-app, herdr-core, lap, lightningview, pic) plus the Artcraft Flatpak bundles. Use when asked to update or check a vendored binary, or when a vendored package fails to build. Covers pkgs/update-vendored, per-package failure isolation, and why obscura needs its own bumper with two hashes.
 ---
 
-Sixteen packages pin an upstream `version` + `hash` that `nix flake update` cannot
+Nineteen packages pin an upstream `version` + `hash` that `nix flake update` cannot
 touch: `claude-desktop`, `chrome-remote-desktop`, `ollama`, `goose-desktop`,
 `opencode-desktop`, `codex-desktop`, `github-copilot-app`, `adguardvpn-cli`, `obscura`,
-`coderabbit-cli`, `grok-build`, `rmpd`, `freemux`, `herdr-app`, `herdr-core` (all in
+`coderabbit-cli`, `grok-build`, `rmpd`, `freemux`, `herdr-app`, `herdr-core`, `lap`, `lightningview`, `pic` (all in
 `pkgs/`), and `browseros` (inline in `modules/packages/browsers.nix`). The
 thirteen Artcraft Flatpak bundles are pinned the same way in one file,
 `pkgs/artcraft/sources.nix` (target `artcraft`). `grok-build` also pins the build

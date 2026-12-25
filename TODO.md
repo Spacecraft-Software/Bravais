@@ -347,6 +347,8 @@ This document tracks the implementation status of the Bravais NixOS distribution
 - [✓] Install youtui (`pkgs/youtui/`, bumped by hand)
 - [ ] After the rebuild: play a local file in rmpc, sign in to ytermusic and sonora
 - [✓] Install Rust image viewers (loupe, viu, emulsion)
+- [✓] Install LightningView, Lap and PIC (`pkgs/{lightningview,lap,pic}/`)
+- [ ] After the rebuild: open LightningView, Lap and PIC
 - [✓] Install mousai (audio recognition)
 - [✓] Install audio mixers / output switchers (wiremix TUI, pavucontrol GUI) — PipeWire sink/stream routing for Niri
 - [✓] Install processing tools (rav1e, gifski, oxipng, video-trimmer, ffmpeg, imagemagick, exiftool)
