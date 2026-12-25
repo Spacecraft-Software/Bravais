@@ -94,11 +94,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797968558,
-        "narHash": "sha256-1pllRQv8cWCySpnpkIcNjSRAFbfxKmeVILXVfm5Az4g=",
+        "lastModified": 1798153207,
+        "narHash": "sha256-UB/E7EKlKjq9JZ9vzv7YXaQILiYAVkErVGtzxQBX7hs=",
         "owner": "Spacecraft-Software",
         "repo": "Construct",
-        "rev": "1452aa71b0672502f24a540e4385dfaaeadf04db",
+        "rev": "e2c957bfb3539263420a0d4c9fa789fa3760f152",
         "type": "github"
       },
       "original": {
@@ -363,11 +363,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797606192,
-        "narHash": "sha256-v4J7qJtKDxvlqrj8QehmfpvQ2Nu7/njc+fVzchCYShA=",
+        "lastModified": 1798150517,
+        "narHash": "sha256-IhyomSIe3NPMdU1G/qCvDSxCPUKqYMhhSoC3TMi88z4=",
         "owner": "Spacecraft-Software",
         "repo": "mcp-servers",
-        "rev": "115750fc4c44a57943533daf7a6de93dfa301e4a",
+        "rev": "a28732740f24eeaaa062d14d938d26cbc73ec14c",
         "type": "github"
       },
       "original": {
