@@ -137,7 +137,7 @@ pub fn elapsed(d: Duration) -> String {
 /// Run `f` with a spinner turning beside `label` until it returns.
 ///
 /// For steps that capture their child's output and are therefore silent
-/// (the disk accounting, the Antigravity and mcpctl probes). Never wrap a
+/// (the disk accounting, the mcpctl probe). Never wrap a
 /// step that prints -- its lines would be overwritten -- and never one that
 /// streams a child's output (`nixos-rebuild` draws its own progress).
 ///

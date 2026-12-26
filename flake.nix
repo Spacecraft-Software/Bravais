@@ -128,13 +128,6 @@
     rapg.url = "path:./flakes/rapg";
     rapg.inputs.nixpkgs.follows = "nixpkgs-unstable";
 
-    # Antigravity — Google's AI-native IDE. Upstream now ships separate
-    # packages (google-antigravity-ide, google-antigravity-cli,
-    # google-antigravity-ide-with-cli). editors.nix installs the IDE-only
-    # package; the `agy` CLI stays out-of-band (upstream install script).
-    antigravity-nix.url = "github:UnbreakableMJ/antigravity-nix";
-    antigravity-nix.inputs.nixpkgs.follows = "nixpkgs-unstable";
-
     # nil — Nix language server (Rust). Fork by UnbreakableMJ; flake outputs
     # are identical to upstream oxalica/nil. Installed system-wide via
     # modules/packages/development.nix and used in the devShell below.
@@ -256,7 +249,6 @@
       construct,
       theme,
       rapg,
-      antigravity-nix,
       nil,
       mcp-servers,
       vacuum,
@@ -606,7 +598,6 @@
               construct
               rapg
               unstablePkgs
-              antigravity-nix
               nil
               mcp-servers
               pathfinder
@@ -666,7 +657,6 @@
                   constructSkills
                   rapg
                   unstablePkgs
-                  antigravity-nix
                   nil
                   mcp-servers
                   vacuum

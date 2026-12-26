@@ -5,13 +5,10 @@
   lib,
   pkgs,
   unstablePkgs,
-  antigravity-nix,
   ...
 }:
 
 let
-  agyPkgs = antigravity-nix.packages.${pkgs.stdenv.hostPlatform.system};
-
   # Chromium picks its credential backend from XDG_CURRENT_DESKTOP. Under Niri
   # and LeftWM that reads "niri"/"leftwm", which Chromium maps to DE_OTHER — so
   # it skips the Secret Service and falls back to plaintext storage, surfacing
@@ -93,12 +90,17 @@ in
 
         # Antigravity 2.0 Desktop app — the standalone, agent-orchestration
         # app (antigravity-hub), distinct from the IDE below. No IDE required.
-        (withKeyring [ "antigravity" ] agyPkgs.google-antigravity-desktop)
+        (withKeyring [ "antigravity" ] unstablePkgs.antigravity-hub)
 
         # Antigravity IDE only — the `agy` CLI is installed out-of-band via the
-        # upstream install script and must NOT come from Nix. Use the IDE-only
-        # package (not -with-cli) so the two stay separate.
-        (withKeyring [ "antigravity-ide" ] agyPkgs.google-antigravity-ide)
+        # upstream install script and must NOT come from Nix. The data folder is
+        # the one the former antigravity-nix flake used; without the flag the
+        # IDE would start fresh in ~/.config (constraint #27).
+        (withKeyring [ "antigravity-ide" ]
+          (unstablePkgs.antigravity-ide.override {
+            commandLineArgs = "--user-data-dir=$HOME/.antigravity-ide";
+          }).fhs
+        )
       ];
   };
 }

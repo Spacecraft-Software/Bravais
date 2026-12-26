@@ -361,7 +361,6 @@ Every active input declared in `flake.nix` (commented-out inputs — `adit`, `ki
 | `construct`              | `github:Spacecraft-Software/Construct` (tracks `main`) | `nixpkgs-unstable` | Agent skill catalogue **and** the canonical `steelbore.toml` the palette is read from |
 | `theme`                  | `github:Spacecraft-Software/Theme` (`flake = false`)   | --                 | Generated per-platform theme files, consumed by path through `lib/theme-assets.nix`; bump together with `construct` |
 | `rapg`                   | `path:./flakes/rapg` (wrapper flake)                   | `nixpkgs-unstable` | Local-first secret manager (upstream has no flake) |
-| `antigravity-nix`        | `github:UnbreakableMJ/antigravity-nix`                 | `nixpkgs-unstable` | Antigravity IDE package (pin lives upstream — CONSTRAINTS.md #27) |
 | `nil`                    | `github:UnbreakableMJ/nil`                             | `nixpkgs-unstable` | Nix language server (fork; outputs identical to upstream) |
 | `mcp-servers`            | `github:Spacecraft-Software/mcp-servers`               | `nixpkgs-unstable` | `mcpctl` — generates and deploys each MCP host's config |
 | `vacuum`                 | `github:Spacecraft-Software/Vacuum`                    | `nixpkgs-unstable` | Disk-space recovery CLI + TUI (binary only; config in `users/mj/apps.nix`) |
@@ -402,9 +401,9 @@ mkBravais = { host, channel ? "stable", palette ? defaultPalette }: ...
 - `palette` defaults to the slug in `theme.nix`; it is overridden only by the per-theme `themeSystems` output that `theme try` builds.
 - The march level is **not** a parameter — it is pinned inside the host config via `steelbore.platform.x86_64.marchLevel` (ThinkPad = `v3`). The option itself accepts `v1`–`v4` and defaults to `v2`, but there is no v1–v4 build matrix.
 - Instantiates `unstablePkgs` from `nixpkgs-unstable` with `config.allowUnfree = true` (the system's `nixpkgs.config.allowUnfree` does not reach a separate evaluation) and a `nixfmt-rfc-style = nixfmt` overlay.
-- **`specialArgs`** (NixOS modules): `steelborePalette`, `themeAssets`, `themeRegistry`, `steelboreApps`, `primaryUser`, `gitway`, `construct`, `rapg`, `unstablePkgs`, `antigravity-nix`, `nil`, `mcp-servers`, `pathfinder`.
+- **`specialArgs`** (NixOS modules): `steelborePalette`, `themeAssets`, `themeRegistry`, `steelboreApps`, `primaryUser`, `gitway`, `construct`, `rapg`, `unstablePkgs`, `nil`, `mcp-servers`, `pathfinder`.
 - **Module load order:** external (`home-manager` of the selected channel, `nix-flatpak`, `gitway.nixosModules.default`), then `host`, `modules/core`, `modules/theme`, `modules/hardware`, `modules/platform`, `modules/desktops`, `modules/login`, `modules/services`, `modules/compat`, `modules/packages`, then `users/mj/default.nix` (the system user account), then the Home Manager block.
-- **Home Manager:** `useGlobalPkgs = true`, `useUserPackages = true`, `backupFileExtension = "backup"`, `home-manager.users.${primaryUser} = import ./users/mj/home.nix`. **`extraSpecialArgs`**: `steelborePalette`, `themeAssets`, `steelboreApps`, `primaryUser`, `gitway`, `construct`, `constructSkills`, `rapg`, `unstablePkgs`, `antigravity-nix`, `nil`, `mcp-servers`, `vacuum`, `engram`, `pathfinder`, `calinator`.
+- **Home Manager:** `useGlobalPkgs = true`, `useUserPackages = true`, `backupFileExtension = "backup"`, `home-manager.users.${primaryUser} = import ./users/mj/home.nix`. **`extraSpecialArgs`**: `steelborePalette`, `themeAssets`, `steelboreApps`, `primaryUser`, `gitway`, `construct`, `constructSkills`, `rapg`, `unstablePkgs`, `nil`, `mcp-servers`, `vacuum`, `engram`, `pathfinder`, `calinator`.
 - `primaryUser = "mj"` is stated once in `flake.nix`; `steelboreApps` is `lib/default-apps.nix` applied to the one-word-per-role selection in `default-apps.nix` plus any `apps/<slug>.nix` drop-ins.
 - `constructSkills` is bound **once** and handed to both `packages.skills` and Home Manager, because three nixpkgs instantiations would otherwise give three store paths for a byte-identical skill tree and the drift probe would report drift forever.
 
@@ -1510,9 +1509,9 @@ Installed by the AI bundle (§11.9). OpenAI's official Codex app (upstream packa
   and from unstable kiro-fhs and vscodium-fhs. VSCodium is **also** the Flatpak `com.vscodium.codium` (§11.10) — one of the
   two deliberate exceptions to "never both", by user request; the two copies keep separate
   state. Taken from unstable because stable trails upstream meaningfully.
-- **Antigravity** (from the `antigravity-nix` flake input, keyring-wrapped):
-  `google-antigravity-desktop` (standalone agent-orchestration app) and `google-antigravity-ide`;
-  not the `-with-cli` variants, as `agy` is installed out-of-band. Pin: CONSTRAINTS.md #27.
+- **Antigravity** (from unstable, keyring-wrapped): `antigravity-hub` (Desktop, the standalone
+  agent-orchestration app) and `antigravity-ide` in its FHS form; `agy` is installed
+  out-of-band. The IDE's data folder is pinned: CONSTRAINTS.md #27.
 - **Keyring wrapping (`withKeyring`):** under Niri and LeftWM Chromium/Electron maps
   `XDG_CURRENT_DESKTOP` to "other" and falls back to plaintext credentials, so each Electron
   editor is re-wrapped with `config.steelbore.keyring.chromiumFlag` (`modules/core/keyring.nix`);

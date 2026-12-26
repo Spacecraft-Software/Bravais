@@ -842,8 +842,8 @@ Plan: `PLAN.md` (M0–M3). Long form: PRD §4.6.
 - [✓] `preflight` follows the detached Flatpak update with a live bar parsed
       from its log (`pkgs/preflight/src/progress.rs`); `--detach-flatpak`
       returns at once; `preflight flatpak status|watch`
-- [✓] Spinner beside the silent steps (disk accounting, Antigravity and
-      mcpctl probes); nothing drawn for agents, CI or pipes; ASCII on the
+- [✓] Spinner beside the silent steps (disk accounting and the
+      mcpctl probe); nothing drawn for agents, CI or pipes; ASCII on the
       Linux console
 - [✓] Same watcher in `users/mj/rebuild-classic.nu` (`flatpak-watch`) and
       `scripts/rebuild-classic.sh`
