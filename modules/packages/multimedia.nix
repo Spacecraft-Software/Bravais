@@ -17,7 +17,9 @@
   config = lib.mkIf config.steelbore.packages.multimedia.enable {
     environment.systemPackages = with pkgs; [
       # Video Players
-      mpv
+      # mpv with its umpv swapped for Rendezvous' shim (R-407). The overlay
+      # function is applied to this one package, never to pkgs (constraint #7).
+      (rendezvous.overlays.umpv-rendezvous { } pkgs).mpv
       rendezvous.packages.${pkgs.stdenv.hostPlatform.system}.default # Rust -- Single mpv window for every file (first-party)
       # vlc → Flatpak: org.videolan.VLC (large source build on march configs)
       cosmic-player # Rust — COSMIC player

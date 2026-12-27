@@ -1635,7 +1635,7 @@ because they drifted apart while split. `hosts/common.nix` enables it with
 
 Enabled by `steelbore.packages.multimedia.enable`.
 
-- **Video Players:** mpv, Rendezvous (Rust, `rendezvous` flake input; queues into one mpv), cosmic-player (Rust). VLC is the `org.videolan.VLC` Flatpak (§11.10) under the huge-source-build policy (§11).
+- **Video Players:** mpv, Rendezvous (Rust, `rendezvous` flake input; queues into one mpv; `umpv` is its shim), cosmic-player (Rust). VLC is the `org.videolan.VLC` Flatpak (§11.10) under the huge-source-build policy (§11).
 - **Audio Players (Rust):** amberol, sonora (upstream flake, `stable` branch, compiled locally), termusic, rmpc (served by an `rmpd` user service, `pkgs/rmpd/` and `users/mj/music.nix`; rmpc's YouTube feature does not work with rmpd), ytermusic, youtui (`pkgs/youtui/`, built from source, bumped by hand), ncspot, psst, shortwave
 - **Image Viewers (Rust):** oculante (the active `imageViewer` role — §2.6), loupe, emulsion, LightningView (`pkgs/lightningview/`; video through FFmpeg, C), viu (CLI)
 - **Photo Managers:** Lap (`pkgs/lap/`; Rust with a Vue interface in WebKitGTK), PIC (`pkgs/pic/`; Rust, GTK 4)

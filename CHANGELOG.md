@@ -49,6 +49,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **`umpv` is now Rendezvous.** `umpv` and its desktop entry run a small shell
+  shim that hands the files to `rendezvous`, in place of mpv's Python script.
+  Both feed the same player. Unlike the old `umpv`, a missing local file is
+  reported, and a name with control characters is refused. mpv itself is
+  unchanged and still comes from the binary cache.
 - **Rendezvous is pinned to its v0.3.0 release.** The `rendezvous` input
   followed Rendezvous `main`, so `nix flake update` pulled unreleased code
   that still reported the last release's version. It now names the release
