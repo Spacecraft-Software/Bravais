@@ -116,6 +116,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The Rendezvous lock hash now matches GitHub's archive.** It covered a full
+  checkout, including the folders the archive leaves out, so a machine without a
+  cached copy failed to evaluate.
 - **PDF files no longer open in Brave from COSMIC Files.** No default was
   declared for them, and COSMIC Files then takes the first claimant by name
   (constraint #69).
