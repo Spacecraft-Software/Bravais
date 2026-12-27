@@ -194,7 +194,7 @@
     # `rendezvous-audio` catalog entries in lib/default-apps.nix as
     # `pkgs.rendezvous`. modules/packages/multimedia.nix installs it whether
     # or not one of those is selected, and both are the defaults.
-    rendezvous.url = "github:Spacecraft-Software/Rendezvous/v0.3.0";
+    rendezvous.url = "github:Spacecraft-Software/Rendezvous/v0.3.1";
     rendezvous.inputs.nixpkgs.follows = "nixpkgs-unstable";
 
     # pathfinder — a jq 1.8.1-compatible jq in safe Rust with its own engine
