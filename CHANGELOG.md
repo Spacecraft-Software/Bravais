@@ -59,6 +59,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `antigravity-status` command. Desktop moves back from 2.43.0 to the version
   nixpkgs ships until nixpkgs catches up. The IDE keeps its settings in
   `~/.antigravity-ide`.
+- Bumped the Construct flake input. It adds the `spacecraft-simplified-english`,
+  `ohmyrust` and `ohmygo` skills and updates existing ones; `.github/skills/` is
+  synced to it.
 - Bumped flake inputs (Construct, mcp-servers) and the vendored Claude Desktop
   and Ollama pins.
 - Bumped flake inputs (nixpkgs, Home Manager unstable, Construct) and the vendored
