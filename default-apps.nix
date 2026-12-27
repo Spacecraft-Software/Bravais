@@ -42,7 +42,7 @@
   pdfViewer = "cosmic-reader";
   mailClient = "tuta";
   archiveManager = "ark";
-  videoPlayer = "cosmic-player";
-  audioPlayer = "cosmic-player-audio";
+  videoPlayer = "rendezvous";
+  audioPlayer = "rendezvous-audio";
   termEditor = "msedit";
 }

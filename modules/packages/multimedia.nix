@@ -5,6 +5,7 @@
   lib,
   pkgs,
   sonora,
+  rendezvous,
   ...
 }:
 
@@ -17,6 +18,7 @@
     environment.systemPackages = with pkgs; [
       # Video Players
       mpv
+      rendezvous.packages.${pkgs.stdenv.hostPlatform.system}.default # Rust -- Single mpv window for every file (first-party)
       # vlc → Flatpak: org.videolan.VLC (large source build on march configs)
       cosmic-player # Rust — COSMIC player
 

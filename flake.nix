@@ -192,8 +192,8 @@
     # each Rendezvous release. Threaded via specialArgs AND extraSpecialArgs (constraint #7, never an
     # overlay); users/mj/default-apps.nix hands it to the `rendezvous` /
     # `rendezvous-audio` catalog entries in lib/default-apps.nix as
-    # `pkgs.rendezvous`. Nothing is built until one of those is selected
-    # (`app set videoPlayer rendezvous`).
+    # `pkgs.rendezvous`. modules/packages/multimedia.nix installs it whether
+    # or not one of those is selected, and both are the defaults.
     rendezvous.url = "github:Spacecraft-Software/Rendezvous/v0.3.0";
     rendezvous.inputs.nixpkgs.follows = "nixpkgs-unstable";
 

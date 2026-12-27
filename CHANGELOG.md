@@ -11,11 +11,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Rendezvous is installed.** `rendezvous <file>` queues files into one mpv
+  player, with or without it being the default handler.
 - **Rendezvous as a media handler option.** `app set videoPlayer rendezvous`
   (and `app set audioPlayer rendezvous-audio`) opens video and audio files in
   one shared mpv: a second file joins the running player's playlist instead of
-  opening another window. Rendezvous shares umpv's socket. The defaults are
-  unchanged, and Rendezvous is installed only once one of them is selected.
+  opening another window. Rendezvous shares umpv's socket. It is now the
+  default for both, in place of COSMIC Player, which stays installed.
 - **LightningView, Lap and PIC.** An image viewer and two photo managers, from
   upstream's `.deb` files and bumped by `update-vendored`. Lap's interface is
   Vue rather than Rust.
