@@ -70,14 +70,16 @@
       "inputs": {
         "nixpkgs": [
           "nixpkgs-unstable"
-        ]
+        ],
+        "ohmygo-src": "ohmygo-src",
+        "ohmyrust-src": "ohmyrust-src"
       },
       "locked": {
-        "lastModified": 1798153207,
-        "narHash": "sha256-UB/E7EKlKjq9JZ9vzv7YXaQILiYAVkErVGtzxQBX7hs=",
+        "lastModified": 1798353896,
+        "narHash": "sha256-9B0BlSC4S7QY6Zy8DLX4eX4qZt8pcIsH48adI9LFbmo=",
         "owner": "Spacecraft-Software",
         "repo": "Construct",
-        "rev": "e2c957bfb3539263420a0d4c9fa789fa3760f152",
+        "rev": "103489e7f14fabd0bcc1f06092b2de79eb79ca9c",
         "type": "github"
       },
       "original": {
@@ -417,6 +419,38 @@
         "owner": "NixOS",
         "ref": "nixos-unstable",
         "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "ohmygo-src": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796771811,
+        "narHash": "sha256-f+dAqkiIS4fm7U7mh/9UUKcspyq6jfH0xCRBX09ZfCY=",
+        "owner": "UnbreakableMJ",
+        "repo": "ohmyGO",
+        "rev": "da37be8e19d9a715259c2c26d3ee485f0db5c95f",
+        "type": "github"
+      },
+      "original": {
+        "owner": "UnbreakableMJ",
+        "repo": "ohmyGO",
+        "type": "github"
+      }
+    },
+    "ohmyrust-src": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797636543,
+        "narHash": "sha256-JWEwIv0dz5eeNnRQwaTUNwaRd9shk0Sv6O6AQ8uuggo=",
+        "owner": "UnbreakableMJ",
+        "repo": "ohmyrust",
+        "rev": "78782d4efc517cc932921fc3313a1239f5812d09",
+        "type": "github"
+      },
+      "original": {
+        "owner": "UnbreakableMJ",
+        "repo": "ohmyrust",
         "type": "github"
       }
     },
