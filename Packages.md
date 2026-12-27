@@ -213,6 +213,7 @@
     * **Inkscape** ⚠️ `[GUI 🖱️]` *(Vector graphics editor — Flatpak, C++)*
 * **Video/Audio Players**
     * **mpv** ⚠️ `[TUI 🎛️]` *(Versatile, high-quality command-line media player - C)*
+    * **Rendezvous** 🦀 `[CLI ⌨️]` *(Queues files and URLs into one running mpv instead of opening another window - Spacecraft Software)*
     * **Amberol** 🦀 `[GUI 🖱️]` *(Small, simple local music player)*
     * **Sonora** 🦀 `[GUI 🖱️]` *(Music streaming client that also plays local files)*
     * **rmpc** 🦀 `[TUI ⌨️]` *(MPD client for local files)*
