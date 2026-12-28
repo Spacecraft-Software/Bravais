@@ -515,16 +515,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1798288419,
-        "narHash": "sha256-w/AfcaSsDpCK2F+H+RR+dUcISxgmcpdJFvlX44UX0sE=",
+        "lastModified": 1798415405,
+        "narHash": "sha256-FYxDUFVpT1mCuwRbt/a4bc4VZhgSyBvRNQSmLWB43R4=",
         "owner": "Spacecraft-Software",
         "repo": "Rendezvous",
-        "rev": "a3bb7a04a50944e3329cfa6dbc6d41a2d11717fa",
+        "rev": "9e5009f8120433e0e31b1c5fd390a909a909372a",
         "type": "github"
       },
       "original": {
         "owner": "Spacecraft-Software",
-        "ref": "v0.3.0",
+        "ref": "v0.3.1",
         "repo": "Rendezvous",
         "type": "github"
       }

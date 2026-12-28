@@ -49,12 +49,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **Rendezvous is pinned to its v0.3.0 release.** The `rendezvous` input
+- **`umpv` is now Rendezvous.** `umpv` and its desktop entry run a small shell
+  shim that hands the files to `rendezvous`, in place of mpv's Python script.
+  Both feed the same player. Unlike the old `umpv`, a missing local file is
+  reported, and a name with control characters is refused. mpv itself is
+  unchanged and still comes from the binary cache.
+- **Rendezvous is pinned to its v0.3.1 release.** The `rendezvous` input
   followed Rendezvous `main`, so `nix flake update` pulled unreleased code
   that still reported the last release's version. It now names the release
-  tag (`github:Spacecraft-Software/Rendezvous/v0.3.0`), and moves only with a
+  tag (`github:Spacecraft-Software/Rendezvous/v0.3.1`), and moves only with a
   Rendezvous release. v0.3.0 adds `rendezvous queue list -E` (interactive
-  table), `player start`, and Windows support.
+  table), `player start`, and Windows support; v0.3.1 fixes flags placed before
+  a subcommand, which were read as file names.
 - **Antigravity Desktop and IDE come from nixpkgs-unstable.** The
   `antigravity-nix` flake input is gone, and so is the version probe that
   `preflight`, `rebuild-classic` and `rebuild-classic.sh` ran for it, with the
