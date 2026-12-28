@@ -516,7 +516,7 @@
       },
       "locked": {
         "lastModified": 1798415405,
-        "narHash": "sha256-RkyvJEZvCTb2+PrvT9VPPrGI0ea34FniU9lmA9pO8qI=",
+        "narHash": "sha256-FYxDUFVpT1mCuwRbt/a4bc4VZhgSyBvRNQSmLWB43R4=",
         "owner": "Spacecraft-Software",
         "repo": "Rendezvous",
         "rev": "9e5009f8120433e0e31b1c5fd390a909a909372a",
