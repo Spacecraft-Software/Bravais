@@ -27,8 +27,8 @@
     hash = "sha256-MkqIxe92pYnSc984lo34+BwnRVjZP1BgQ5FAzkfBXwc=";
   };
   lightcraft = {
-    version = "0.23.0";
-    hash = "sha256-mWN2WJvTyr95UcVvpTsL37gBUHteV/hRRVORYmpufpo=";
+    version = "0.24.0";
+    hash = "sha256-4zbuyjFzNvXlWn7pWTMaM53z0c4PqljIVT8MdQSYnd0=";
   };
   pdfcraft = {
     version = "0.23.2";
@@ -51,8 +51,8 @@
     hash = "sha256-N9rPyLVJlooRP4sxDRUCI9kjNGhzZn/QnzyVOCpya1M=";
   };
   deckcraft = {
-    version = "0.20.0";
-    hash = "sha256-k5BrzfJCRyqHROih6I6OljpFRc97LFMqHRrNIpEugpc=";
+    version = "0.21.0";
+    hash = "sha256-EsJ3s2pakA+xPcvdS2wsT13BOIpTxCkmHkh21hB257M=";
   };
   cadcraft = {
     version = "0.22.1";

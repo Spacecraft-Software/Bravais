@@ -15,11 +15,11 @@
 
 stdenv.mkDerivation (finalAttrs: {
   pname = "rmpd";
-  version = "0.22.3";
+  version = "0.23.0";
 
   src = fetchurl {
     url = "https://github.com/M0Rf30/rmpd/releases/download/${finalAttrs.version}/rmpd-${finalAttrs.version}-x86_64-unknown-linux-gnu.tar.gz";
-    hash = "sha256-TqXViYJ6mDilpb+2w+zZLTqq3rjwJFNk85OTCxOI17Q=";
+    hash = "sha256-jaqYHEcarYZY4y4MaHiJPl8rTgca+yR4v9cJjeEg83Q=";
   };
 
   # The tarball holds the one binary, at its root.

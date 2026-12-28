@@ -36,13 +36,13 @@ let
 in
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "obscura";
-  version = "0.2.9";
+  version = "0.3.0";
 
   src = fetchFromGitHub {
     owner = "h4ckf0r0day";
     repo = "obscura";
     rev = "v${finalAttrs.version}";
-    hash = "sha256-hAVAuL9fY9FdDL7dCRzqL8cdeRnDT/hO1VOipVYn/Bw=";
+    hash = "sha256-4VYLmhdNguA10a8kac9N/liy+2sBGuhseN/89LSFM7E=";
   };
 
   # The tree ships a Cargo.lock, but it also carries a [patch.crates-io] section
