@@ -435,6 +435,7 @@ pub fn run(out: Out, opts: Options) -> Result<(RunReport, Switch), git_sync::Ref
     // nothing. Released before the Flatpak update is followed, which can take
     // hours and survives a suspend (it runs in its own session).
     let sleep_lock = (!opts.dry).then(|| crate::sleep_lock::SleepLock::hold(out));
+    wait_before_updates(&mut r, opts)?;
     sync_checkout(&mut r, opts)?;
 
     // Asking for the bump is the check the nag exists to prompt, so the nag
@@ -739,7 +740,7 @@ fn nixos_build(r: &mut Runner, opts: Options, before: &scratch::Health) -> Built
     let attr = format!(".#nixosConfigurations.{HOST}.config.system.build.toplevel");
     let mut retries = 0;
     loop {
-        if opts.network_wait && !wait_for_network(r) {
+        if opts.network_wait && !online_for_build(r) {
             return Built::DownloadsFailed;
         }
         let mut cmd = Command::new("nix");
@@ -805,7 +806,7 @@ fn nixos_build(r: &mut Runner, opts: Options, before: &scratch::Health) -> Built
             ),
         );
         std::thread::sleep(Duration::from_secs(pause));
-        if opts.network_wait && !wait_for_network(r) {
+        if opts.network_wait && !online_for_build(r) {
             return Built::DownloadsFailed;
         }
         for drv in &failed {
@@ -817,9 +818,25 @@ fn nixos_build(r: &mut Runner, opts: Options, before: &scratch::Health) -> Built
     }
 }
 
+/// Pause before the git sync, the flake update and the vendored check, which
+/// all fail without a network. A run that does none of them (`--no-sync
+/// --no-update`), and a dry run, wait only where they build.
+fn wait_before_updates(r: &mut Runner, opts: Options) -> Result<(), git_sync::Refusal> {
+    let needed = opts.sync || !opts.no_update || opts.update_vendored;
+    if !opts.network_wait || opts.dry || !needed || wait_for_network(r, "the update checks") {
+        return Ok(());
+    }
+    Err(git_sync::Refusal {
+        code: "NETWORK_UNREACHABLE",
+        exit: crate::output::Exit::Failure,
+        message: format!("no network for {} min", net::LIMIT.as_secs() / 60),
+        hint: "preflight --no-sync --no-update   # build the checkout as it is".into(),
+    })
+}
+
 /// Pause while the binary cache is unreachable (see [`net`]). `false` when it
-/// stayed so for [`net::LIMIT`], with the build step recorded as failed.
-fn wait_for_network(r: &mut Runner) -> bool {
+/// stayed so for [`net::LIMIT`].
+fn wait_for_network(r: &mut Runner, before: &str) -> bool {
     if net::online() {
         return true;
     }
@@ -827,7 +844,7 @@ fn wait_for_network(r: &mut Runner) -> bool {
     r.out.say(
         Level::Warn,
         &format!(
-            "no network: {} is unreachable; paused before the build, which starts when it answers (gives up after {minutes} min; Ctrl-C stops; --no-network-wait builds anyway)",
+            "no network: {} is unreachable; paused before {before}, resuming when it answers (gives up after {minutes} min; Ctrl-C stops; --no-network-wait builds anyway)",
             net::HOST
         ),
     );
@@ -835,12 +852,22 @@ fn wait_for_network(r: &mut Runner) -> bool {
         r.out.say(Level::Info, "the network is back; resuming");
         return true;
     }
-    r.record(
-        "nixos-build",
-        Outcome::Failed,
-        Some(format!("no network for {minutes} min")),
-    );
     false
+}
+
+/// [`wait_for_network`] ahead of a system build, recording the build as failed
+/// when the network never came back.
+fn online_for_build(r: &mut Runner) -> bool {
+    let online = wait_for_network(r, "the build");
+    if !online {
+        let minutes = net::LIMIT.as_secs() / 60;
+        r.record(
+            "nixos-build",
+            Outcome::Failed,
+            Some(format!("no network for {minutes} min")),
+        );
+    }
+    online
 }
 
 /// The finished build, read back from the out-link and checked.
@@ -1281,6 +1308,8 @@ fn update_vendored(r: &mut Runner, dry: bool) {
     ])
     .current_dir(FLAKE_DIR)
     .stdout(std::io::stderr());
+    // Without it the tool exits 0 even when every lookup failed.
+    cmd.arg("--strict");
     // --dry promises no changes, and --check is exactly the tool's
     // report-only mode.
     if dry {
@@ -1292,25 +1321,18 @@ fn update_vendored(r: &mut Runner, dry: bool) {
         cmd.env("NIX_CONFIG", nix_config_with_token(&token));
         cmd.env("GITHUB_TOKEN", token);
     }
-    if !r.run("update-vendored", &mut cmd) {
-        // Scheduled beside update-vendored, so say why it never ran rather
-        // than leave it pending in the task list.
-        if !dry {
-            r.record(
-                "vendored-pins",
-                Outcome::Skipped,
-                Some("update-vendored failed".into()),
-            );
-        }
-        return;
-    }
+    // A failed run may still have bumped the packages it could reach, so the
+    // pins are compared either way.
+    let complete = r.run("update-vendored", &mut cmd);
 
-    // The monthly nag measures time since the last check; this was one.
-    let stamp = home().join(".cache/bravais-vendored-check");
-    if let Some(parent) = stamp.parent() {
-        let _ = std::fs::create_dir_all(parent);
+    // The monthly nag measures time since the last complete check.
+    if complete {
+        let stamp = home().join(".cache/bravais-vendored-check");
+        if let Some(parent) = stamp.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        let _ = std::fs::write(&stamp, b"");
     }
-    let _ = std::fs::write(&stamp, b"");
 
     if dry {
         return;
@@ -1326,7 +1348,15 @@ fn update_vendored(r: &mut Runner, dry: bool) {
     } else {
         format!("changed: {}", bumped.join(", "))
     };
-    r.record("vendored-pins", Outcome::Ok, Some(detail));
+    if complete {
+        r.record("vendored-pins", Outcome::Ok, Some(detail));
+    } else {
+        r.record(
+            "vendored-pins",
+            Outcome::Failed,
+            Some(format!("not every package was checked or built; {detail}")),
+        );
+    }
     r.bumps.vendored = bumped;
 }
 

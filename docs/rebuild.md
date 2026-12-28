@@ -59,12 +59,16 @@ keep the old order and behaviour.
 **Pause when offline (`preflight` only, 2026-12-28).** Wi-Fi was off as a
 run's build began, so nix printed `you don't have Internet access`, dropped the
 binary cache and planned 3,696 derivations from the compiler bootstrap up.
-Before the system build, and before each download retry, `preflight` now
+Before the git sync and update checks, before the system build, and before each
+download retry, `preflight` now
 connects to `cache.nixos.org:443` (`pkgs/preflight/src/net.rs`). While that
-fails it says so and probes every 5 seconds; the build starts when the cache
-answers. After 30 minutes it gives up with `DOWNLOADS_FAILED` (the run holds off
+fails it says so and probes every 5 seconds; the run resumes when the cache
+answers. After 30 minutes it gives up with `NETWORK_UNREACHABLE` (before the
+checks) or `DOWNLOADS_FAILED` (at the build) (the run holds off
 suspend, so the wait is bounded). Behind an `https_proxy` / `all_proxy` the probe
-is skipped. `--no-network-wait` builds at once, for an offline build whose
+is skipped. A vendored check that misses any package is now
+reported as failed (`update-vendored --strict`), not `[OK]`.
+`--no-network-wait` skips the pause, for an offline build whose
 inputs are already in the store. The check does not cover a connection lost
 during the build itself; the download retries do that.
 

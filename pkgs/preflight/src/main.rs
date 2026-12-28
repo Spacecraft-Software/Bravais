@@ -104,7 +104,7 @@ const ABOUT: &str = concat!(
         "  preflight --gc-all                    Collect every old generation (no rollback)\n",
         "  preflight --journal-days <DAYS>       Keep this many days of journal (default: 7)\n",
         "  preflight --reclaim                   Reclaim safe caches before the switch\n",
-        "  preflight --no-network-wait           Build at once even with no network (default: pause until it is back)\n",
+        "  preflight --no-network-wait           Do not pause with no network (default: wait until it is back)\n",
         "  preflight --repair-scratch            Restart a broken /mnt/nix-tmp (dead build drive) instead of stopping\n",
         "  preflight --mcp-deploy                Also deploy MCP host configs after the switch\n",
         "\n",
@@ -277,7 +277,7 @@ struct Cli {
     #[arg(help_heading = "Maintenance", long)]
     no_gc: bool,
 
-    /// Start the system build even when the binary cache is unreachable, instead of pausing until it answers (for an offline build whose inputs are already here)
+    /// Carry on when the binary cache is unreachable, instead of pausing before the update checks and the build until it answers (for an offline build whose inputs are already here)
     #[arg(help_heading = "Rebuild", long)]
     no_network_wait: bool,
 
@@ -834,7 +834,7 @@ fn cmd_schema(out: Out) -> i32 {
                     "--no-flatpak": "skip Flatpak work implied by --update-all",
                     "--detach-flatpak": "start a requested Flatpak update and return; it implies --update-flatpaks; without it a live (terminal, non-agent) run follows the update to its end with a progress bar, and Ctrl-C stops following without stopping the update; conflicts with --no-flatpak",
                     "--reclaim": "reclaim safe caches before the switch",
-                    "--no-network-wait": "start the system build even when cache.nixos.org is unreachable; by default the run pauses before the build (and before each download retry), probing every 5 s, because nix started offline drops the binary cache and builds everything from source; after 30 minutes it gives up with DOWNLOADS_FAILED",
+                    "--no-network-wait": "carry on when cache.nixos.org is unreachable; by default the run pauses before the git sync and update checks, before the build and before each download retry, probing every 5 s, because the lookups fail offline and nix started offline drops the binary cache and builds everything from source; after 30 minutes it gives up (NETWORK_UNREACHABLE before the checks, DOWNLOADS_FAILED at the build)",
                     "--repair-scratch": "before the switch, /mnt/nix-tmp (the build scratch, a loop image on a removable drive) is checked: read-only, or a loop over an image that no longer exists, stops the run before nixos-rebuild with the fix command; this flag runs `systemctl restart nix-tmp-loop.service` instead and re-checks (the system-disk fallback is fine). While nixos-rebuild runs, the scratch is re-checked every 2 s, and a mounted scratch that breaks or disappears stops the build (SIGINT, then SIGTERM, then kill) with the reason",
                     "--gc-all": "nix-collect-garbage -d; deletes every old generation",
                     "--journal-days": "journalctl --vacuum-time, in days (default 7)",
@@ -863,7 +863,7 @@ fn cmd_schema(out: Out) -> i32 {
         },
         "exit_codes": {
             "0": "success",
-            "1": "general failure (the switch did not complete: REBUILD_FAILED, or DOWNLOADS_FAILED when only the build's downloads failed after three retries, or the network stayed away for 30 minutes; or the git sync could not run: FETCH_FAILED, SWITCH_FAILED, NOT_A_CHECKOUT)",
+            "1": "general failure (the switch did not complete: REBUILD_FAILED, or DOWNLOADS_FAILED when only the build's downloads failed after three retries, or the network stayed away for 30 minutes; NETWORK_UNREACHABLE when it stayed away before the update checks; or the git sync could not run: FETCH_FAILED, SWITCH_FAILED, NOT_A_CHECKOUT)",
             "2": "usage error",
             "3": "resource not found (no watched mount exists; NO_SUCH_BRANCH for --branch; NO_PRIVILEGE_TOOL when no selected helper is installed; NOTHING_TO_RESUME when --resume has no stopped run)",
             "4": "permission denied (AUTHENTICATION_FAILED at startup; AUTHORIZATION_NEEDED when the build finished but the switch was not authorized)",

@@ -11,9 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **`preflight` pauses before the build when there is no network.** It waits
-  for `cache.nixos.org` (up to 30 minutes) instead of letting nix drop the
-  binary cache and build everything from source. `--no-network-wait` skips it.
+- **`preflight` pauses when there is no network.** It waits for
+  `cache.nixos.org` (up to 30 minutes) before the update checks and before the
+  build, instead of failing every lookup and letting nix drop the binary cache
+  and build everything from source. `--no-network-wait` skips it. A vendored
+  check that misses a package is now reported as failed, not `[OK]`.
 - **Rendezvous is installed.** `rendezvous <file>` queues files into one mpv
   player, with or without it being the default handler.
 - **Rendezvous as a media handler option.** `app set videoPlayer rendezvous`
