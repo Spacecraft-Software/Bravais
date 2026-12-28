@@ -75,11 +75,11 @@
         "ohmyrust-src": "ohmyrust-src"
       },
       "locked": {
-        "lastModified": 1798390829,
-        "narHash": "sha256-63eRVHHPZmcKseoosW+jbf+Gt/ej8b8gfr8t2k2xxY8=",
+        "lastModified": 1798491269,
+        "narHash": "sha256-34E82t2ne1fcPBggF89YqrqVY5zq82TqQbx7LBIVQxw=",
         "owner": "Spacecraft-Software",
         "repo": "Construct",
-        "rev": "9d5cb8ab653bb3ed7fe4954add9c677c17be3340",
+        "rev": "722cc6643dc0a0f2f8e9d61f186a1c8667ba0916",
         "type": "github"
       },
       "original": {

@@ -54,6 +54,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Flake inputs and vendored pins:** Construct, Claude Desktop, Codex Desktop,
+  Grok Build, Obscura, rmpd and the Artcraft apps.
 - **Vendored pins:** BrowserOS.
 - Terminals, bars and the monospace default use DejaVuSansM Nerd Font in
   place of JetBrainsMono, which is no longer installed (no ligatures, and

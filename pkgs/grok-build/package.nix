@@ -81,10 +81,10 @@
 }:
 
 let
-  version = "3.36.4";
+  version = "3.36.17";
   # The download path carries the build's commit, which the version does not
   # determine, so the updater rewrites it alongside version and hash.
-  commit = "5bc9968f8fd296fb222e9752a5194c9ae05aa76c";
+  commit = "5c09263f429eb7cf507fe340eafd085d06af34b3";
 
   libs = [
     alsa-lib
@@ -149,7 +149,7 @@ let
 
     src = fetchurl {
       url = "https://downloads.cursor.com/production/${commit}/linux/x64/deb/amd64/deb/cursor_${version}_amd64.deb";
-      hash = "sha256-0qArQot7Dsc6azkQ3QemfYhO0qCDfotIFt286EeOY7M=";
+      hash = "sha256-CmDgfJkEPE9yudCB2+2diSTeldBheT6UE++yA9qviVM=";
     };
 
     nativeBuildInputs = [
