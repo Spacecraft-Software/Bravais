@@ -1272,7 +1272,7 @@ Audio, mic, backlight and Caps/Num Lock come from one event-driven `deflisten` o
 **Services:** `services.xserver.enable = true`, `services.xserver.displayManager.startx.enable = true`. LeftWM is intentionally **not** registered via `services.xserver.windowManager.leftwm.enable`: that xsession runs `leftwm` directly, and since greetd does not start Xorg, leftwm panics in a respawn loop. `modules/login/default.nix` registers its own xsession that wraps LeftWM in `startx`.
 
 **Companion packages:**
-leftwm, leftwm-theme, leftwm-config, rlaunch, rofi, dmenu, eww, picom, dunst, xss-lock + xsecurelock (own PAM service; Gantry's screensaver inside, through Alacritty `--embed`), feh, xclip, xsel, maim, xdotool, skippy-xd (workspace overview for the hot corner), numlockx, xkb-switch (layout for the eww language indicator)
+leftwm, leftwm-theme, leftwm-config, rlaunch, rofi, dmenu, eww, dunst, xss-lock + xsecurelock (own PAM service; Gantry's screensaver inside, through Alacritty `--embed`), feh, xclip, xsel, maim, xdotool, skippy-xd (workspace overview for the hot corner), numlockx, xkb-switch (layout for the eww language indicator)
 
 **LeftWM Configuration** (`~/.config/leftwm/config.ron`, written by Home Manager from `modules/desktops/leftwm.nix`):
 
@@ -1300,7 +1300,7 @@ Key bindings:
 
 **Status bar:** `eww open bar --config ~/.config/eww-leftwm` — a LeftWM-specific config (clickable workspace tags via `leftwm-state`, window title, the same indicators as the Niri bar, and a systray), kept under `eww-leftwm/` so it does not collide with `users/mj/eww.nix`.
 
-**Picom** (`picom.conf`): GLX backend, vsync, inactive opacity 0.95, fading (delta 5), no shadows, no rounded corners.
+**Picom** (`picom.conf`; started by store path, not a system package, so its XDG autostart entry stays out of the other desktops): GLX backend, vsync, inactive opacity 0.95, fading (delta 5), no shadows, no rounded corners.
 
 ### 9.6 Shared bare-WM services (`modules/desktops/shared.nix`)
 

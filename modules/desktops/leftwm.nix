@@ -373,8 +373,9 @@
 
         # Status bar — Polybar kept for transition; remove once Eww is stable
 
-        # Compositor
-        picom # Compositor for transparency/effects
+        # Compositor: picom is deliberately absent. Its package ships an XDG
+        # autostart entry that every desktop runs without a config, and it
+        # fails there. The theme's `up` script starts it by store path.
 
         # Notifications + utilities (cross-platform with Niri where applicable)
         dunst # Notification daemon (X11 + Wayland)
