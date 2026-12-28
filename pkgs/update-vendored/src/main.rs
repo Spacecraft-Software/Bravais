@@ -14,7 +14,8 @@
 // Progress goes to stderr; the summary (a table, or the CLI Standard's
 // `metadata` + `data` envelope with `--json`) to stdout. The exit status is 0
 // even when packages fail: Preflight and the monthly `--check` reminder read
-// the result, not the status. It is non-zero only for a usage error (2) or
+// the result, not the status. `--strict` (Preflight passes it) exits 1 when a
+// package failed. Otherwise it is non-zero only for a usage error (2) or
 // when no Bravais checkout is found (1); those print a structured error on
 // stderr (`--json`) or an `[ERROR]` line.
 
@@ -92,6 +93,10 @@ struct Cli {
     /// Leave a bump whose build fails in the tree, to fix its packaging by hand
     #[arg(long)]
     keep_failed: bool,
+
+    /// Exit 1 when any package could not be checked or built
+    #[arg(long)]
+    strict: bool,
 
     /// Machine-readable output (alias for --format json)
     #[arg(long)]
@@ -182,11 +187,12 @@ fn fail(json: bool, code: &str, exit: u8, message: &str, hint: &str) -> ExitCode
 fn describe() -> serde_json::Value {
     serde_json::json!({
         "command": "update-vendored",
-        "usage": "update-vendored [PACKAGE] [--check] [--keep-failed] [--json | --format human|json]",
+        "usage": "update-vendored [PACKAGE] [--check] [--keep-failed] [--strict] [--json | --format human|json]",
         "packages": PACKAGES,
         "flags": {
             "--check": "report only; change nothing",
             "--keep-failed": "leave a bump whose build fails in the tree (default: revert it)",
+            "--strict": "exit 1 when any package could not be checked or built",
             "--json": "the metadata + data envelope on stdout; `schema` gives its JSON Schema",
         },
         "env": {
@@ -194,8 +200,8 @@ fn describe() -> serde_json::Value {
         },
         "actions": ["up to date", "update available", "updated", "build failed (reverted)", "build failed", "error: …"],
         "exit_codes": {
-            "0": "ran (packages may still have failed: read data.results)",
-            "1": "not inside a Bravais checkout",
+            "0": "ran (without --strict, packages may still have failed: read data.results)",
+            "1": "not inside a Bravais checkout; with --strict, a package failed",
             "2": "usage error (unknown package or flag)",
         },
     })
@@ -348,6 +354,9 @@ fn main() -> ExitCode {
         println!("{}", serde_json::to_string_pretty(&env).unwrap_or_default());
     } else {
         print_table(&results, cli.keep_failed);
+    }
+    if cli.strict && results.iter().any(Row::needs_attention) {
+        return ExitCode::FAILURE;
     }
     ExitCode::SUCCESS
 }

@@ -95,7 +95,7 @@ fn denied_authentication_stops_before_ssh_updates_or_other_helpers() {
 #[test]
 fn authentication_happens_before_checkout_work() {
     let fixture = Fixture::new();
-    let output = fixture.run("sudo", "0", &["--json", "--no-notify"]);
+    let output = fixture.run("sudo", "0", &["--json", "--no-notify", "--no-network-wait"]);
     // The fake git rejects checkout operations (or the fixed checkout path
     // does not exist in a Nix sandbox). Neither case may precede authentication.
     assert!(!output.status.success());
