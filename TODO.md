@@ -66,9 +66,9 @@ This document tracks the implementation status of the Bravais NixOS distribution
 - [✓] **`default.nix`**: Define `SPACECRAFT_*` environment variables (6 colors)
 - [✓] **`default.nix`**: Configure TTY console colors (16-color palette)
 - [✓] **`fonts.nix`**: Install Hack Nerd Font (main / UI font — sans + serif)
-- [✓] **`fonts.nix`**: Install JetBrains Mono Nerd Font (terminal / code font — monospace)
+- [✓] **`fonts.nix`**: Install DejaVuSansM Nerd Font (terminal / code font — monospace) and DejaVu Serif
 - [✓] **`fonts.nix`**: Install CaskaydiaMono Nerd Font (icon fallback) + Symbols-only Nerd Font (Rio glyph fallback)
-- [✓] **`fonts.nix`**: Configure fontconfig defaults (monospace → JetBrainsMono, sans-serif/serif → Hack)
+- [✓] **`fonts.nix`**: Configure fontconfig defaults (monospace → DejaVuSansM, sans-serif → Hack, serif → DejaVu Serif)
 - [✓] **`fonts.nix`**: Install the Atkinson Hyperlegible family (original, Next, Mono)
 - ~~Plasma X11 lone Super menu tap via Escape Pod's X11 backend, with F19 reserved for Kickoff and a private-Xvfb check for taps/chords/timeouts~~ (dropped: KWin handles the tap natively, and the F19 tap closed the menu again; constraint #55)
 - [✓] Adopt Fairing's refreshed vector emblem and full wordmark from the Branding SVGs; retain compact layouts and palette-role colouring

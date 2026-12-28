@@ -58,7 +58,7 @@ bravais/
 │   │   └── security.nix           # sudo-rs, polkit
 │   ├── theme/                     # Steelbore visual identity
 │   │   ├── default.nix            # Color palette, TTY colors
-│   │   └── fonts.nix              # Typography (Orbitron, JetBrains Mono)
+│   │   └── fonts.nix              # Typography (Hack, DejaVu)
 │   ├── hardware/                  # Hardware-specific modules
 │   │   ├── default.nix            # Hardware module entry
 │   │   ├── fingerprint.nix        # fprintd support

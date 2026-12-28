@@ -35,7 +35,7 @@ let
       text = p.background;
       background = p.accent;
     };
-    font = "JetBrainsMono Nerd Font";
+    font = "DejaVuSansM Nerd Font";
     opacity = "0.95";
     scrollback = 10000;
   };

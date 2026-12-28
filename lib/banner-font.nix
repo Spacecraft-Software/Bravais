@@ -4,7 +4,7 @@
 # banner applet, Plasma's banner widget). Chosen by the user on 2026-12-11.
 #
 # A display face for the banner alone: the UI (Hack Nerd Font), terminal
-# (JetBrainsMono Nerd Font) and console (Terminus) fonts are unchanged
+# (DejaVuSansM Nerd Font) and console (Terminus) fonts are unchanged
 # (modules/theme/fonts.nix, AGENTS.md "Changing fonts").
 #
 # `family` is the fontconfig family name of pkgs/black-ops-one, read with

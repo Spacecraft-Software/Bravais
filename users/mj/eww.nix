@@ -256,7 +256,7 @@ in
             ;; Hardware indicators. Icon and value are SEPARATE labels inside a small
             ;; box, not one interpolated string, because these glyphs disagree about
             ;; their own metrics: volume_high overflows its 600-unit advance by 150
-            ;; and brightness_5 by 342, while volume_medium (+19) and volume_low
+            ;; and brightness_5 by 339, while volume_medium (+19) and volume_low
             ;; (+112) sit inside theirs. A literal space therefore renders a gap that
             ;; visibly changes width as the volume crosses 66% and 33%, and no space
             ;; lets the overflowing ink run into the first digit. `:spacing` is
@@ -323,7 +323,7 @@ in
       $warning: ${steelborePalette.warning};
 
       * {
-          font-family: "JetBrainsMono Nerd Font", monospace;
+          font-family: "DejaVuSansM Nerd Font", monospace;
           font-size: 13px;
           font-weight: bold;
       }
@@ -392,9 +392,9 @@ in
       .ind-live   { color: $success; }
       .ind-muted  { color: $error; }
       .ind-bright { color: $success; }  // matches .metric (cpu/ram/battery)
-      // Glyphs whose ink runs past their advance (fontTools, 13px JetBrainsMono
-      // Nerd Font): volume_high, volume_off and microphone_off by 150/1000 em
-      // (1.9px), brightness_5 by 342 (4.4px). Each icon label is pushed right by
+      // Glyphs whose ink runs past their advance (fontTools, 13px DejaVuSansM
+      // Nerd Font): volume_high, volume_off and microphone_off by 148/1000 em
+      // (1.9px), brightness_5 by 339 (4.4px). Each icon label is pushed right by
       // its overflow so the ink-to-digit gap is ~4px everywhere, like microphone
       // and volume_medium, whose ink fits.
       .ind-wide { margin-right: 2px; }

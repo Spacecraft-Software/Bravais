@@ -10,8 +10,11 @@
     # UI / General — Hack (Nerd Font patched)
     nerd-fonts.hack
 
-    # Code / Terminal — JetBrains Mono (Nerd Font patched)
-    nerd-fonts.jetbrains-mono
+    # Code / Terminal — DejaVu Sans Mono (Nerd Font patched)
+    nerd-fonts.dejavu-sans-mono
+
+    # DejaVu Serif, the serif default
+    dejavu_fonts
 
     # Atkinson Hyperlegible (original, Next and Mono), for apps that pick it;
     # none of the three is a fontconfig default.
@@ -32,10 +35,10 @@
 
   fonts.fontconfig.defaultFonts = {
     monospace = [
-      "JetBrainsMono Nerd Font"
+      "DejaVuSansM Nerd Font"
       "CaskaydiaMono Nerd Font"
     ];
     sansSerif = [ "Hack Nerd Font" ];
-    serif = [ "Hack Nerd Font" ];
+    serif = [ "DejaVu Serif" ];
   };
 }
