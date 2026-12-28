@@ -18,11 +18,11 @@ let
   # Since 2026-10 the browser ships as "BrowserOS neo" under `browserclaw/v…`
   # tags, and a tag can carry a newer maintenance build than its name, so the
   # release tag is pinned beside the build's version.
-  browserosVersion = "0.52.1.1";
-  browserosTag = "browserclaw/v0.52.0";
+  browserosVersion = "0.54.0.7";
+  browserosTag = "browserclaw/v0.54.0.7";
   browserosSrc = pkgs.fetchurl {
     url = "https://github.com/browseros-ai/BrowserOS/releases/download/${browserosTag}/BrowserOS_neo_v${browserosVersion}_x64.AppImage";
-    hash = "sha256-xiwFDB/Wdih7EbIDKUqwXI7mrYrvojaarb2gs34aE3k=";
+    hash = "sha256-/3zvF6rxQK+DLw0PbogfYWs8exCENX+7ezx7xEIkAHM=";
   };
   browserosContents = pkgs.appimageTools.extract {
     pname = "browseros";
