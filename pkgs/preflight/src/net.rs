@@ -21,7 +21,7 @@ const POLL: Duration = Duration::from_secs(5);
 
 /// How long a run waits before it gives up. Bounded because the run holds off
 /// suspend, so an unattended laptop must not stay awake forever.
-pub const LIMIT: Duration = Duration::from_secs(30 * 60);
+pub const LIMIT: Duration = Duration::from_mins(30);
 
 /// Whether the binary cache accepts a connection. Behind a proxy a direct
 /// connection proves nothing, so the answer there is always yes.
