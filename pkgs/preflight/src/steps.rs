@@ -33,6 +33,7 @@ use crate::auth::Privilege;
 use crate::deps_commit;
 use crate::disk;
 use crate::git_sync;
+use crate::net;
 use crate::output::{Level, Out};
 use crate::progress;
 use crate::scratch;
@@ -165,6 +166,9 @@ pub struct Options<'a> {
     /// Restart `nix-tmp-loop.service` when the build scratch is unusable,
     /// instead of only stopping before the switch (`scratch`).
     pub repair_scratch: bool,
+    /// Pause before the system build while the binary cache is unreachable
+    /// (`net`); off under `--no-network-wait`.
+    pub network_wait: bool,
     /// Collect EVERY old generation (`nix-collect-garbage -d`) rather than
     /// keeping a week. Frees far more; costs the ability to roll back.
     pub gc_all: bool,
@@ -735,6 +739,9 @@ fn nixos_build(r: &mut Runner, opts: Options, before: &scratch::Health) -> Built
     let attr = format!(".#nixosConfigurations.{HOST}.config.system.build.toplevel");
     let mut retries = 0;
     loop {
+        if opts.network_wait && !wait_for_network(r) {
+            return Built::DownloadsFailed;
+        }
         let mut cmd = Command::new("nix");
         cmd.arg("build")
             .arg("--keep-going")
@@ -798,6 +805,9 @@ fn nixos_build(r: &mut Runner, opts: Options, before: &scratch::Health) -> Built
             ),
         );
         std::thread::sleep(Duration::from_secs(pause));
+        if opts.network_wait && !wait_for_network(r) {
+            return Built::DownloadsFailed;
+        }
         for drv in &failed {
             if let Err(why) = sources::refetch(drv, MAX_SILENT_TIME) {
                 r.record(NAME, Outcome::Failed, Some(why));
@@ -805,6 +815,32 @@ fn nixos_build(r: &mut Runner, opts: Options, before: &scratch::Health) -> Built
             }
         }
     }
+}
+
+/// Pause while the binary cache is unreachable (see [`net`]). `false` when it
+/// stayed so for [`net::LIMIT`], with the build step recorded as failed.
+fn wait_for_network(r: &mut Runner) -> bool {
+    if net::online() {
+        return true;
+    }
+    let minutes = net::LIMIT.as_secs() / 60;
+    r.out.say(
+        Level::Warn,
+        &format!(
+            "no network: {} is unreachable; paused before the build, which starts when it answers (gives up after {minutes} min; Ctrl-C stops; --no-network-wait builds anyway)",
+            net::HOST
+        ),
+    );
+    if net::wait_until(net::online, net::LIMIT) {
+        r.out.say(Level::Info, "the network is back; resuming");
+        return true;
+    }
+    r.record(
+        "nixos-build",
+        Outcome::Failed,
+        Some(format!("no network for {minutes} min")),
+    );
+    false
 }
 
 /// The finished build, read back from the out-link and checked.
