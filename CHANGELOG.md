@@ -134,6 +134,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **picom no longer autostarts outside LeftWM.** Its autostart entry ran it
+  with no config in every desktop, where the unit failed. LeftWM still starts
+  it; the `picom` command is no longer on PATH.
 - **The Rendezvous lock hash now matches GitHub's archive.** It covered a full
   checkout, including the folders the archive leaves out, so a machine without a
   cached copy failed to evaluate.
