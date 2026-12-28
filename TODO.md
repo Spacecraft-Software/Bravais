@@ -65,7 +65,7 @@ This document tracks the implementation status of the Bravais NixOS distribution
 
 - [✓] **`default.nix`**: Define `SPACECRAFT_*` environment variables (6 colors)
 - [✓] **`default.nix`**: Configure TTY console colors (16-color palette)
-- [✓] **`fonts.nix`**: Install Hack Nerd Font (main / UI font — sans + serif)
+- [✓] **`fonts.nix`**: Install Hack Nerd Font (main / UI font — sans-serif)
 - [✓] **`fonts.nix`**: Install DejaVuSansM Nerd Font (terminal / code font — monospace) and DejaVu Serif
 - [✓] **`fonts.nix`**: Install CaskaydiaMono Nerd Font (icon fallback) + Symbols-only Nerd Font (Rio glyph fallback)
 - [✓] **`fonts.nix`**: Configure fontconfig defaults (monospace → DejaVuSansM, sans-serif → Hack, serif → DejaVu Serif)
