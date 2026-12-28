@@ -497,20 +497,21 @@ family name must be read from the package with `fc-scan`, not guessed (the build
 
 | Role                | Font                  | License | Fallback             |
 |---------------------|-----------------------|---------|----------------------|
-| Main / UI (sans+serif) | Hack Nerd Font     | MIT     | —                    |
-| Terminal / code (mono) | JetBrainsMono Nerd Font | OFL | CaskaydiaMono Nerd Font |
+| Main / UI (sans)    | Hack Nerd Font        | MIT, Bitstream Vera | —       |
+| Serif               | DejaVu Serif          | Bitstream Vera | —             |
+| Terminal / code (mono) | DejaVuSansM Nerd Font | Bitstream Vera | CaskaydiaMono Nerd Font |
 | Text consoles (TTY) | Terminus 24 (`ter-v24n`, PSF) | OFL | kernel VGA 8x16 |
 | Icon glyph fallback | Symbols Nerd Font / Symbols Nerd Font Mono | MIT | —          |
 
-**Font packages installed:** `nerd-fonts.hack`, `nerd-fonts.jetbrains-mono`, `nerd-fonts.caskaydia-mono`, `nerd-fonts.symbols-only` (required by Rio for icon glyph fallback), and `atkinson-hyperlegible`, `-next` and `-mono` (installed for apps to pick; never a default).
+**Font packages installed:** `nerd-fonts.hack`, `nerd-fonts.dejavu-sans-mono`, `dejavu_fonts`, `nerd-fonts.caskaydia-mono`, `nerd-fonts.symbols-only` (required by Rio for icon glyph fallback), and `atkinson-hyperlegible`, `-next` and `-mono` (installed for apps to pick; never a default).
 
 **Fontconfig defaults:**
 
-- Monospace: JetBrainsMono Nerd Font, CaskaydiaMono Nerd Font
+- Monospace: DejaVuSansM Nerd Font, CaskaydiaMono Nerd Font
 - Sans-serif: Hack Nerd Font
-- Serif: Hack Nerd Font
+- Serif: DejaVu Serif
 
-Rio alone uses the `JetBrainsMono Nerd Font Mono` variant with the two Symbols families as extras (CONSTRAINTS.md #11).
+Rio alone uses the `DejaVuSansM Nerd Font Mono` variant with the two Symbols families as extras (CONSTRAINTS.md #11).
 
 ### 4.4 Theme Environment Variables
 
@@ -1384,7 +1385,7 @@ cosmic-term shlex-splits `profile.command` for the PTY, so a single `/nix/store`
 
 All values below come from the `theme` record and emitters in `lib/terminal-theme.nix` unless noted.
 
-- **Font:** JetBrainsMono Nerd Font (`theme.font`) — pinned; UI font is separate (Hack Nerd Font, `modules/theme/fonts.nix`). Sizes:
+- **Font:** DejaVuSansM Nerd Font (`theme.font`) — pinned; UI font is separate (Hack Nerd Font, `modules/theme/fonts.nix`). Sizes:
   - 12 — Foot, XTerm, XFCE4 Terminal, Ghostty, WezTerm (`12.0`), Konsole profile, Ptyxis and GNOME Console (dconf)
   - 10 — Alacritty (both the `/etc` TOML and the Home Manager settings)
   - 14 — Rio
@@ -1395,7 +1396,7 @@ All values below come from the `theme` record and emitters in `lib/terminal-them
 - **Shell:** the explicit path `${pkgs.nushell}/bin/nu` goes to Alacritty, WezTerm, Ghostty, Rio, Foot, XFCE4 Terminal, Konsole and COSMIC Term (via each emitter's `shell` argument or the terminal's own shell/command key), plus Yakuake, which gets it through the Konsole `Steelbore.profile` `Command=` (its `yakuakerc` sets `DefaultProfile=Steelbore.profile`). GNOME Console, XTerm (`XTerm*loginShell: true` with no shell set) and Ptyxis (its dconf profile sets no custom command) get no explicit path and inherit `$SHELL` (the mjsh login shell; one started from a Nushell prompt gets bash, §13.7). Warp is outside both groups: only a theme YAML is shipped, so Bravais does not set its shell and it uses Warp's own default/login-shell detection.
 - **Foot quirk:** colours are bare hex without a `#` prefix — handled inside the `tt.foot` emitter via `convert.bareHex` from `lib/palette.nix`.
 - **Konsole quirk:** colours are decimal `R,G,B` triples via `convert.rgbTriple`; the scheme carries Normal/Faint/Intense variants per slot (Intense = the bright ANSI colour, bold).
-- **Rio font config:** Mono variant (`"JetBrainsMono Nerd Font Mono"`) for regular/bold/italic/bold-italic with `weight = N` integers (400 regular, 700 bold) and no `style` key, plus `Symbols Nerd Font` / `Symbols Nerd Font Mono` extras. The Mono variant is enforced by `tt.rioToml` because the proportional face renders icons wider than one cell (CONSTRAINTS.md #11). The same constraint records Rio's upstream bug: closing it with the X or a WM close keybind hangs at 100% CPU on Wayland — type `exit` instead.
+- **Rio font config:** Mono variant (`"DejaVuSansM Nerd Font Mono"`) for regular/bold/italic/bold-italic with `weight = N` integers (400 regular, 700 bold) and no `style` key, plus `Symbols Nerd Font` / `Symbols Nerd Font Mono` extras. The Mono variant is enforced by `tt.rioToml` because the proportional face renders icons wider than one cell (CONSTRAINTS.md #11). The same constraint records Rio's upstream bug: closing it with the X or a WM close keybind hangs at 100% CPU on Wayland — type `exit` instead.
 - **Konsole:** profile with 160×48 geometry, unlimited history (`HistoryMode=2`), blinking cursor.
 - **XFCE4 Terminal:** 160×48 default geometry, transparent background, no menubar or scrollbar.
 - **Yakuake:** height 50%, width 100%, no keep-open, no animation, default profile `Steelbore.profile` (inherits the Konsole colours and shell).
@@ -2166,7 +2167,7 @@ systemd's `import-environment` rejects control characters.
 
 ### 13.9 Alacritty (Home Manager)
 
-`programs.alacritty` in `users/mj/terminals.nix`: Nushell shell, JetBrainsMono Nerd
+`programs.alacritty` in `users/mj/terminals.nix`: Nushell shell, DejaVuSansM Nerd
 Font, colours from `lib/terminal-theme.nix` (role tokens). The same file writes
 Nushell-shelled user configs for cosmic-term (`force = true`, since cosmic-term's own
 `profiles` file would shadow the system default), WezTerm, Rio, Ghostty, Foot,
@@ -2174,13 +2175,13 @@ xfce4-terminal, Konsole/Yakuake and XTerm.
 
 ### 13.10 dconf Settings
 
-- **Ptyxis:** default profile `steelbore`, JetBrainsMono Nerd Font 12, 16-colour
+- **Ptyxis:** default profile `steelbore`, DejaVuSansM Nerd Font 12, 16-colour
   palette and background/foreground from role tokens (`lib/terminal-theme.nix`),
   opacity 0.95.
-- **GNOME Console:** night theme (kgx has only fixed themes), JetBrainsMono Nerd Font 12.
+- **GNOME Console:** night theme (kgx has only fixed themes), DejaVuSansM Nerd Font 12.
 - **Desktop interface** (`desktop-theme.nix`): dark/light colour scheme, GTK and
   Papirus icon theme chosen by whether the active palette is light; Bibata cursor;
-  UI font Hack Nerd Font, monospace JetBrainsMono Nerd Font. These keys are the
+  UI font Hack Nerd Font, monospace DejaVuSansM Nerd Font. These keys are the
   appearance source for Niri and LeftWM.
 - **GNOME workspace keys:** `Super+Ctrl+Left/Right` is added *alongside* the stock
   accelerators so the mouse side-button remap works under GNOME.
@@ -2441,7 +2442,7 @@ A `--version` call proves only that a binary is on PATH, not that a session star
 - [✓] **Privacy — Bravais-owned components only:** the in-tree tools (`pkgs/preflight`, `pkgs/steelbore-*`, `bravais-mcp`) send no telemetry and link no HTTP-client crate (none of their `Cargo.lock` files carries `reqwest`, `hyper`, `ureq` or `curl`); their network use is the rebuild itself (`preflight`'s flake-input and Flatpak updates), and their state stays on the machine. **Out of scope:** third-party applications keep their vendors' telemetry defaults — browsers, Electron apps, the vendored desktop agents (§16.4) and the out-of-band AI CLIs (CONSTRAINTS.md #4). Bravais does not disable those system-wide; where a telemetry-free build exists it is installed alongside (VSCodium next to VS Code, §11.2)
 - [✓] **Key bindings:** CUA + Vim keys — full hjkl focus in Niri on `Mod+Alt+H/J/K/L` (moves on `Mod+Shift+H/J/K/L`; plain `Mod+L` is gtklock); j/k only in LeftWM, because lefthk-core has no Left/Right focus/move commands (§9.5)
 - [✓] **Color palette:** Standard §11.1 role tokens from the Standard §11 palette family, resolved by `lib/palette.nix` from `steelbore.toml` (the `construct` input); the `background` role on TTY, terminals, bars and notifications; no consumer names a brand colour
-- [✓] **Typography:** Hack Nerd Font (UI), JetBrainsMono Nerd Font (terminal) — pinned in `modules/theme/fonts.nix` and `lib/terminal-theme.nix`
+- [✓] **Typography:** Hack Nerd Font (UI), DejaVuSansM Nerd Font (terminal) — pinned in `modules/theme/fonts.nix` and `lib/terminal-theme.nix`
 - [✓] **Date/Time:** ISO 8601 (`%Y-%m-%d %H:%M:%S`), 24h format in the eww bars, followed by a labelled UTC offset (`UTC%-:::z`)
 - [✓] **Containers:** Podman (not Docker; `dockerCompat` alias) with runc and Youki (Rust) as available OCI runtimes
 

@@ -808,7 +808,7 @@ in
       theme = "spacecraft-software"
 
       [font]
-      family = "JetBrainsMono Nerd Font"
+      family = "DejaVuSansM Nerd Font"
       size = 13
 
       [buffer.timestamp]

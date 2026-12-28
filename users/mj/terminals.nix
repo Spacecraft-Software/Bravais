@@ -32,7 +32,7 @@ in
         };
         font = {
           normal = {
-            family = "JetBrainsMono Nerd Font";
+            family = "DejaVuSansM Nerd Font";
             style = "Regular";
           };
           size = 10.0;
@@ -185,7 +185,7 @@ in
     # ── Ptyxis ──────────────────────────────────────────────────────────────
     "org/gnome/Ptyxis" = {
       default-profile-uuid = "steelbore";
-      font-name = "JetBrainsMono Nerd Font 12";
+      font-name = "DejaVuSansM Nerd Font 12";
       use-system-font = false;
     };
 
@@ -204,7 +204,7 @@ in
     "org/gnome/Console" = {
       theme = "night";
       use-system-font = false;
-      custom-font = "JetBrainsMono Nerd Font 12";
+      custom-font = "DejaVuSansM Nerd Font 12";
     };
   };
 }
