@@ -3,7 +3,8 @@
 # (built from source; not in nixpkgs). LeftWM runs it in place of picom when
 # `steelbore.desktops.leftwm.compositor = "ricom"`.
 #
-# Bumped by hand: upstream tags no releases, so change `rev` and the date in
+# Built from our fork, which carries fixes that upstream (tralireza/ricom) lacks.
+# Bumped by hand: neither tags releases, so change `rev` and the date in
 # `version`, then both hashes.
 {
   lib,
@@ -15,16 +16,16 @@
 
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "ricom";
-  version = "0.1.0-unstable-2026-10-05";
+  version = "0.1.0-unstable-2026-12-29";
 
   src = fetchFromGitHub {
-    owner = "tralireza";
-    repo = "ricom";
-    rev = "2bbf96c2e6a65ec055fef0bd9660718009acf5e9";
-    hash = "sha256-DnCGx07tmfwPt0AlDDy4NLrUu2vstnUzFf/w5reVFzo=";
+    owner = "Spacecraft-Software";
+    repo = "Ricom";
+    rev = "90a76782946a51a02eb4528e77674147c19d5214";
+    hash = "sha256-eH5PMEfolcFzbTSVnle/PXVJpGVsAP/lDofG+PdQEJI=";
   };
 
-  cargoHash = "sha256-dGsX6/J3lxxJVpf0EPzrp2kXzn1oKFdGrkfWocRlR0I=";
+  cargoHash = "sha256-GRUWgGo5X8BUL1P4XdMIDvYtMSBzFU64Ppd6eSypjb0=";
 
   # The version stamp main.rs embeds. Upstream's ./stamp writes it from git and
   # the wall clock, neither of which belongs in a reproducible build.
@@ -51,7 +52,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
 
   meta = {
     description = "X11 compositor in Rust, a port of picom's core";
-    homepage = "https://github.com/tralireza/ricom";
+    homepage = "https://github.com/Spacecraft-Software/Ricom";
     # Stated in the README only; the repository carries no license text.
     license = lib.licenses.mpl20;
     mainProgram = "ricom";
