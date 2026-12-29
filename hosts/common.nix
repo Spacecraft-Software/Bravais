@@ -78,6 +78,7 @@
     desktops.niriUnmax.enable = true; # revert Chrome-style post-open self-maximize
     desktops.margo.enable = true; # mango-style tags + fluid animations, Rust/Smithay (pkgs/margo)
     desktops.leftwm.enable = true;
+    desktops.leftwm.compositor = "ricom"; # or "picom", the module default
     desktops.mouseWorkspaceNav.enable = true; # side buttons to workspace left/right (see modules/desktops/mouse-workspace-nav.nix)
 
     # Package bundles
