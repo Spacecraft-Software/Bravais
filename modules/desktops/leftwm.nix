@@ -192,6 +192,31 @@
         )
       '';
 
+      # Passed to picom with --config: it never looks in the theme folder, and
+      # picom 13 exits at startup when no config names a backend.
+      picomConfig = pkgs.writeText "leftwm-steelbore-picom.conf" ''
+        # Steelbore Picom Configuration
+        backend = "glx";
+        vsync = true;
+
+        # Opacity
+        active-opacity = 1.0;
+        inactive-opacity = 0.95;
+        frame-opacity = 1.0;
+
+        # Fading
+        fading = true;
+        fade-delta = 5;
+        fade-in-step = 0.03;
+        fade-out-step = 0.03;
+
+        # Rounded corners
+        corner-radius = 0;
+
+        # Shadows
+        shadow = false;
+      '';
+
       steelboreTheme = pkgs.linkFarm "leftwm-steelbore-theme" [
         # up — runs after leftwm has initialised and is managing the
         # display. Launches the Eww bar, dunst OSD, and picom compositor
@@ -200,7 +225,7 @@
         {
           name = "up";
           path = pkgs.writeShellScript "leftwm-steelbore-up" ''
-            ${pkgs.picom}/bin/picom &
+            ${pkgs.picom}/bin/picom --config ${picomConfig} &
             ${pkgs.dunst}/bin/dunst &
             # Clipboard history (lib/clipboard-history.nix): the X11 watcher
             # feeds the Ringboard server. `up` re-runs on every LoadTheme,
@@ -303,28 +328,7 @@
         }
         {
           name = "picom.conf";
-          path = pkgs.writeText "leftwm-steelbore-picom.conf" ''
-            # Steelbore Picom Configuration
-            backend = "glx";
-            vsync = true;
-
-            # Opacity
-            active-opacity = 1.0;
-            inactive-opacity = 0.95;
-            frame-opacity = 1.0;
-
-            # Fading
-            fading = true;
-            fade-delta = 5;
-            fade-in-step = 0.03;
-            fade-out-step = 0.03;
-
-            # Rounded corners
-            corner-radius = 0;
-
-            # Shadows
-            shadow = false;
-          '';
+          path = picomConfig;
         }
       ];
     in
