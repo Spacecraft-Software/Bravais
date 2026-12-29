@@ -30,6 +30,7 @@
 * **Window Managers & Sessions**
     * **niri** 🦀 `[Wayland]` *(The Spacecraft Software Standard scrollable tiling manager)*
     * **leftwm** 🦀 `[X11]` *(Lightweight, themeable X11 tiling window manager)*
+    * **ricom** 🦀 `[X11]` *(Optional LeftWM compositor, a port of picom; off by default)*
     * **COSMIC DE** 🦀 `[Wayland]` *(System76's Rust-based desktop environment)*
     * **cosmic-session** 🦀 `[CLI ⌨️]` *(COSMIC Session Manager)*
 * **Desktop Suites**
