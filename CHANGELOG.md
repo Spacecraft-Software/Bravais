@@ -136,7 +136,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **LeftWM has a compositor again.** Its theme started picom without the
   `picom.conf` beside it, and picom 13 exits when no backend is configured, so
-  vsync, fading and inactive-window opacity did not apply.
+  vsync, fading and inactive-window opacity did not apply. Unloading the
+  theme stops picom, and reloading it applies a changed config.
 - **picom no longer autostarts outside LeftWM.** Its autostart entry ran it
   with no config in every desktop, where the unit failed. LeftWM still starts
   it; the `picom` command is no longer on PATH.

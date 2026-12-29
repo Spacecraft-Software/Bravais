@@ -217,6 +217,26 @@
         shadow = false;
       '';
 
+      # Stops the picom the theme started and waits for it to exit: a new one
+      # refuses to start while the old one still owns the compositor selection.
+      # `up` and `down` both run it, so a theme reload applies a new config.
+      stopPicom = pkgs.writeShellScript "leftwm-steelbore-stop-picom" ''
+        picom_pidfile="''${XDG_RUNTIME_DIR:-/tmp}/steelbore-leftwm-picom.pid"
+        # A stale PID can have been reused since the last session.
+        if [ -r "$picom_pidfile" ] &&
+          IFS= read -r picom_pid < "$picom_pidfile" &&
+          IFS= read -r picom_process < "/proc/$picom_pid/comm" &&
+          [ "$picom_process" = picom ]; then
+          kill "$picom_pid" 2>/dev/null || true
+          tries=0
+          while kill -0 "$picom_pid" 2>/dev/null && [ "$tries" -lt 20 ]; do
+            ${pkgs.coreutils}/bin/sleep 0.1
+            tries=$((tries + 1))
+          done
+        fi
+        rm -f "$picom_pidfile"
+      '';
+
       steelboreTheme = pkgs.linkFarm "leftwm-steelbore-theme" [
         # up — runs after leftwm has initialised and is managing the
         # display. Launches the Eww bar, dunst OSD, and picom compositor
@@ -225,7 +245,9 @@
         {
           name = "up";
           path = pkgs.writeShellScript "leftwm-steelbore-up" ''
+            ${stopPicom}
             ${pkgs.picom}/bin/picom --config ${picomConfig} &
+            echo $! > "''${XDG_RUNTIME_DIR:-/tmp}/steelbore-leftwm-picom.pid"
             ${pkgs.dunst}/bin/dunst &
             # Clipboard history (lib/clipboard-history.nix): the X11 watcher
             # feeds the Ringboard server. `up` re-runs on every LoadTheme,
@@ -281,6 +303,7 @@
         {
           name = "down";
           path = pkgs.writeShellScript "leftwm-steelbore-down" ''
+            ${stopPicom}
             # Ask the daemon to stop before killing it, under a timeout: the
             # client opens the daemon's FIFO with a blocking write, which never
             # returns if a stale FIFO outlived a dead daemon.
