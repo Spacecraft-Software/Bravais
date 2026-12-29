@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **ricom as an optional LeftWM compositor.** Set
+  `steelbore.desktops.leftwm.compositor = "ricom"` to run this young Rust port
+  of picom instead, with matching settings. picom stays the default.
 - **`preflight` pauses when there is no network.** It waits for
   `cache.nixos.org` (up to 30 minutes) before the update checks and before the
   build, instead of failing every lookup and letting nix drop the binary cache

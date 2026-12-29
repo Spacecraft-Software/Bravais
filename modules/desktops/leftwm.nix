@@ -14,10 +14,22 @@
 {
   options.steelbore.desktops.leftwm = {
     enable = lib.mkEnableOption "LeftWM tiling window manager (X11)";
+    compositor = lib.mkOption {
+      type = lib.types.enum [
+        "picom"
+        "ricom"
+      ];
+      default = "picom";
+      description = ''
+        The compositor the theme starts. `ricom` is a young Rust port of picom,
+        built from source; `ricomctl` joins the system packages with it.
+      '';
+    };
   };
 
   config = lib.mkIf config.steelbore.desktops.leftwm.enable (
     let
+      cfg = config.steelbore.desktops.leftwm;
       # The drop-down terminal's command and height (lib/dropdown-terminal.nix).
       dropdown = import ../../lib/dropdown-terminal.nix;
       # The shared gap (lib/tiling.nix). LeftWM puts `margin` on every side
@@ -217,36 +229,85 @@
         shadow = false;
       '';
 
-      # Stops the picom the theme started and waits for it to exit: a new one
-      # refuses to start while the old one still owns the compositor selection.
-      # `up` and `down` both run it, so a theme reload applies a new config.
-      stopPicom = pkgs.writeShellScript "leftwm-steelbore-stop-picom" ''
-        picom_pidfile="''${XDG_RUNTIME_DIR:-/tmp}/steelbore-leftwm-picom.pid"
+      # ricom's equivalent of picomConfig. The canvas behind the windows is the
+      # `background` role, and inactive windows are dimmed to the same 95%.
+      ricomConfig = (pkgs.formats.toml { }).generate "leftwm-steelbore-ricom.toml" {
+        # Not "gl": that backend leaves Cyclorama's wallpaper black, and the
+        # whole screen black on an X server that cannot share pixmaps with the
+        # GPU (Xvfb). XRender only lacks effects that are off here anyway.
+        backend = "xrender";
+        background =
+          let
+            c = steelborePalette.convert.srgbaChannels steelborePalette.background;
+          in
+          map builtins.fromJSON [
+            c.red
+            c.green
+            c.blue
+          ];
+        anim = {
+          open = "fade";
+          close = "fade";
+          show = "fade";
+          hide = "fade";
+          move = "none";
+          duration = 0.17;
+        };
+        shadow.enabled = false;
+        blur.enabled = false;
+        dim = {
+          enabled = true;
+          strength = 0.05;
+          focus = "ewmh";
+        };
+        # No overlays, and none of the global Super+Shift keys the FPS display
+        # grabs by default.
+        fps.hotkey = "";
+        osd.enabled = false;
+        font.path = "";
+      };
+
+      ricom = (import ../../pkgs { inherit pkgs; }).ricom;
+      compositorCommand =
+        {
+          picom = "${pkgs.picom}/bin/picom --config ${picomConfig}";
+          ricom = "${ricom}/bin/ricom --config ${ricomConfig}";
+        }
+        .${cfg.compositor};
+
+      # Stops the compositor the theme started and waits for it to exit: a new
+      # one refuses to start while the old one still owns the compositor
+      # selection. `up` and `down` both run it, so a theme reload applies a new
+      # config. It matches either name, so a reload can also switch compositors.
+      # The PID file keeps its picom name for both, so a session started before
+      # ricom was an option can switch too.
+      stopCompositor = pkgs.writeShellScript "leftwm-steelbore-stop-compositor" ''
+        compositor_pidfile="''${XDG_RUNTIME_DIR:-/tmp}/steelbore-leftwm-picom.pid"
         # A stale PID can have been reused since the last session.
-        if [ -r "$picom_pidfile" ] &&
-          IFS= read -r picom_pid < "$picom_pidfile" &&
-          IFS= read -r picom_process < "/proc/$picom_pid/comm" &&
-          [ "$picom_process" = picom ]; then
-          kill "$picom_pid" 2>/dev/null || true
+        if [ -r "$compositor_pidfile" ] &&
+          IFS= read -r compositor_pid < "$compositor_pidfile" &&
+          IFS= read -r compositor_process < "/proc/$compositor_pid/comm" &&
+          { [ "$compositor_process" = picom ] || [ "$compositor_process" = ricom ]; }; then
+          kill "$compositor_pid" 2>/dev/null || true
           tries=0
-          while kill -0 "$picom_pid" 2>/dev/null && [ "$tries" -lt 20 ]; do
+          while kill -0 "$compositor_pid" 2>/dev/null && [ "$tries" -lt 20 ]; do
             ${pkgs.coreutils}/bin/sleep 0.1
             tries=$((tries + 1))
           done
         fi
-        rm -f "$picom_pidfile"
+        rm -f "$compositor_pidfile"
       '';
 
       steelboreTheme = pkgs.linkFarm "leftwm-steelbore-theme" [
         # up — runs after leftwm has initialised and is managing the
-        # display. Launches the Eww bar, dunst OSD, and picom compositor
+        # display. Launches the Eww bar, dunst OSD, and the compositor
         # here (rather than before `exec leftwm` in leftwm-session-inner)
         # so the GTK dock window registers with an active WM.
         {
           name = "up";
           path = pkgs.writeShellScript "leftwm-steelbore-up" ''
-            ${stopPicom}
-            ${pkgs.picom}/bin/picom --config ${picomConfig} &
+            ${stopCompositor}
+            ${compositorCommand} &
             echo $! > "''${XDG_RUNTIME_DIR:-/tmp}/steelbore-leftwm-picom.pid"
             ${pkgs.dunst}/bin/dunst &
             # Clipboard history (lib/clipboard-history.nix): the X11 watcher
@@ -303,7 +364,7 @@
         {
           name = "down";
           path = pkgs.writeShellScript "leftwm-steelbore-down" ''
-            ${stopPicom}
+            ${stopCompositor}
             # Ask the daemon to stop before killing it, under a timeout: the
             # client opens the daemon's FIFO with a blocking write, which never
             # returns if a stale FIFO outlived a dead daemon.
@@ -385,37 +446,42 @@
       security.pam.services.xsecurelock.enableGnomeKeyring = true;
 
       # LeftWM and companion packages
-      environment.systemPackages = with pkgs; [
-        leftwm
-        leftwm-theme
-        leftwm-config
+      environment.systemPackages =
+        with pkgs;
+        [
+          leftwm
+          leftwm-theme
+          leftwm-config
 
-        # Launcher (rlaunch — Rust, X11)
-        rlaunch
-        rofi # Fallback launcher (also useful in scripts)
-        dmenu # Minimal launcher
+          # Launcher (rlaunch — Rust, X11)
+          rlaunch
+          rofi # Fallback launcher (also useful in scripts)
+          dmenu # Minimal launcher
 
-        # Status bar — Eww (Rust, cross-platform; shared with Niri)
-        eww
+          # Status bar — Eww (Rust, cross-platform; shared with Niri)
+          eww
 
-        # Status bar — Polybar kept for transition; remove once Eww is stable
+          # Status bar — Polybar kept for transition; remove once Eww is stable
 
-        # Compositor: picom is deliberately absent. Its package ships an XDG
-        # autostart entry that every desktop runs without a config, and it
-        # fails there. The theme's `up` script starts it by store path.
+          # Compositor: picom is deliberately absent. Its package ships an XDG
+          # autostart entry that every desktop runs without a config, and it
+          # fails there. The theme's `up` script starts it by store path.
 
-        # Notifications + utilities (cross-platform with Niri where applicable)
-        dunst # Notification daemon (X11 + Wayland)
-        xss-lock # Idle/sleep lock trigger for xsecurelock (C; no Rust X11 locker in nixpkgs)
-        feh # Wallpaper / image viewer (X11)
-        xclip # Clipboard
-        xsel # Clipboard
-        maim # Screenshot
-        xdotool # X11 automation
-        skippy-xd # Exposé / desktop paging overview for the hot corner (C)
-        numlockx # NumLock control
-        xkb-switch # Query/cycle live XKB layout group (eww lang indicator)
-      ];
+          # Notifications + utilities (cross-platform with Niri where applicable)
+          dunst # Notification daemon (X11 + Wayland)
+          xss-lock # Idle/sleep lock trigger for xsecurelock (C; no Rust X11 locker in nixpkgs)
+          feh # Wallpaper / image viewer (X11)
+          xclip # Clipboard
+          xsel # Clipboard
+          maim # Screenshot
+          xdotool # X11 automation
+          skippy-xd # Exposé / desktop paging overview for the hot corner (C)
+          numlockx # NumLock control
+          xkb-switch # Query/cycle live XKB layout group (eww lang indicator)
+        ]
+        # ricomctl, to inspect and steer the running compositor. The package
+        # ships no autostart entry, so nothing starts ricom in other desktops.
+        ++ lib.optional (cfg.compositor == "ricom") ricom;
 
       # LeftWM configuration
       home-manager.users.${primaryUser}.xdg.configFile = {

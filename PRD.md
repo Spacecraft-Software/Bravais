@@ -1267,7 +1267,7 @@ Audio, mic, backlight and Caps/Num Lock come from one event-driven `deflisten` o
 
 ### 9.5 LeftWM (X11 -- Tiling WM)
 
-**Option:** `steelbore.desktops.leftwm.enable`
+**Options:** `steelbore.desktops.leftwm.enable`; `steelbore.desktops.leftwm.compositor` (`picom`, the default, or `ricom`)
 
 **Services:** `services.xserver.enable = true`, `services.xserver.displayManager.startx.enable = true`. LeftWM is intentionally **not** registered via `services.xserver.windowManager.leftwm.enable`: that xsession runs `leftwm` directly, and since greetd does not start Xorg, leftwm panics in a respawn loop. `modules/login/default.nix` registers its own xsession that wraps LeftWM in `startx`.
 
@@ -1294,13 +1294,15 @@ Key bindings:
 **Theme** (`~/.config/leftwm/themes/current` — one symlink to a store derivation, because leftwm intermittently fails to find `current/up` when `current` is a real directory):
 
 - `theme.ron`: border width 2, margin 8; only the focused window is framed, in the `focus` role; default and floating borders are the `background` canvas, as on Niri and Margo
-- `up`: starts picom, dunst and the eww bar (here, so the GTK dock registers with an active WM), plus the Escape Pod command when `mouseWorkspaceNav` is on, the skippy-xd daemon and the xdotool top-left corner watcher; `down` stops them
+- `up`: starts the compositor, dunst and the eww bar (here, so the GTK dock registers with an active WM), plus the Escape Pod command when `mouseWorkspaceNav` is on, the skippy-xd daemon and the xdotool top-left corner watcher; `down` stops them
 
 **Session bring-up** (`leftwm-session-inner`): numlockx, `gitway-add`, the polkit agent (not in `up`, which re-runs on every `LoadTheme` and would accumulate agents), a delayed keyring check, then an explicit `LoadTheme` (leftwm does not auto-load it and falls back to red) and a `background`-role root fill (leftwm clobbers the root to grey).
 
 **Status bar:** `eww open bar --config ~/.config/eww-leftwm` — a LeftWM-specific config (clickable workspace tags via `leftwm-state`, window title, the same indicators as the Niri bar, and a systray), kept under `eww-leftwm/` so it does not collide with `users/mj/eww.nix`.
 
 **Picom** (`picom.conf`, passed with `--config`; started by store path, not a system package, so its XDG autostart entry stays out of the other desktops): GLX backend, vsync, inactive opacity 0.95, fading (delta 5), no shadows, no rounded corners.
+
+**ricom** (`pkgs/ricom/`, built from source; runs in place of picom when `compositor = "ricom"`): XRender backend (its GL backend does not show the Cyclorama wallpaper) with the equivalent settings, plus fullscreen bypass. Its global FPS-display keys and on-screen messages are off. `ricomctl` is on PATH with it. `up` records the PID of either compositor and replaces it on a theme reload, so switching needs a rebuild and a reload, not a new session.
 
 ### 9.6 Shared bare-WM services (`modules/desktops/shared.nix`)
 
