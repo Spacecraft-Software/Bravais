@@ -1300,7 +1300,7 @@ Key bindings:
 
 **Status bar:** `eww open bar --config ~/.config/eww-leftwm` — a LeftWM-specific config (clickable workspace tags via `leftwm-state`, window title, the same indicators as the Niri bar, and a systray), kept under `eww-leftwm/` so it does not collide with `users/mj/eww.nix`.
 
-**Picom** (`picom.conf`; started by store path, not a system package, so its XDG autostart entry stays out of the other desktops): GLX backend, vsync, inactive opacity 0.95, fading (delta 5), no shadows, no rounded corners.
+**Picom** (`picom.conf`, passed with `--config`; started by store path, not a system package, so its XDG autostart entry stays out of the other desktops): GLX backend, vsync, inactive opacity 0.95, fading (delta 5), no shadows, no rounded corners.
 
 ### 9.6 Shared bare-WM services (`modules/desktops/shared.nix`)
 
