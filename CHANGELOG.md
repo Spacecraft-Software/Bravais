@@ -141,6 +141,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The workspace numbers in the LeftWM bar line up.** They sat 7 px above the
   rest of the bar, and left of center over the active underline.
+- **The emblem and "STEELBORE OS" line up in the eww bars.** They sat 1 px below
+  and 1 px above the center line in LeftWM, Niri and Margo.
 - **LeftWM has a compositor again.** Its theme started picom without the
   `picom.conf` beside it, and picom 13 exits when no backend is configured, so
   vsync, fading and inactive-window opacity did not apply. Unloading the

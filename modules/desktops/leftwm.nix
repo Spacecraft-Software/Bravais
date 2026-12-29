@@ -1146,10 +1146,12 @@
           }
 
           // margin, not window padding: GTK ignores padding on the toplevel.
-          .logo   { margin-left: 12px; }
+          // The 2 px margins move the emblem up and the banner down by 1 px each,
+          // onto the center line of the text beside them.
+          .logo   { margin-left: 12px; margin-bottom: 2px; }
           // The banner font (lib/banner-font.nix), at its one weight: bold here
           // would only smear it.
-          .title  { color: $foreground; font-family: "${bannerFont}"; font-weight: normal; }
+          .title  { color: $foreground; font-family: "${bannerFont}"; font-weight: normal; margin-top: 2px; }
           .power  { color: $foreground; font-size: 16px; min-width: 18px; }
           // Space after the monitors, before the tray, marking the group: with
           // the box's 10 px spacing it makes 18 px, as before the beacon group.

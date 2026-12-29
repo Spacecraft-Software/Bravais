@@ -337,10 +337,12 @@ in
 
       // margin, not window padding: GTK ignores padding on the toplevel,
       // which left the title flush against (and clipped by) the screen edge.
-      .logo   { margin-left: 12px; }
+      // The 2 px margins move the emblem up and the banner down by 1 px each,
+      // onto the center line of the text beside them.
+      .logo   { margin-left: 12px; margin-bottom: 2px; }
       // The banner font (lib/banner-font.nix), at its one weight: bold here
       // would only smear it.
-      .title  { color: $foreground; font-family: "${bannerFont}"; font-weight: normal; }
+      .title  { color: $foreground; font-family: "${bannerFont}"; font-weight: normal; margin-top: 2px; }
       .power  { color: $foreground; font-size: 16px; min-width: 18px; }
       .clock  { color: $info; }
       .metrics { padding-right: 12px; }
