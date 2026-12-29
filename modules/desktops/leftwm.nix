@@ -279,8 +279,10 @@
       # one refuses to start while the old one still owns the compositor
       # selection. `up` and `down` both run it, so a theme reload applies a new
       # config. It matches either name, so a reload can also switch compositors.
+      # The PID file keeps its picom name for both, so a session started before
+      # ricom was an option can switch too.
       stopCompositor = pkgs.writeShellScript "leftwm-steelbore-stop-compositor" ''
-        compositor_pidfile="''${XDG_RUNTIME_DIR:-/tmp}/steelbore-leftwm-compositor.pid"
+        compositor_pidfile="''${XDG_RUNTIME_DIR:-/tmp}/steelbore-leftwm-picom.pid"
         # A stale PID can have been reused since the last session.
         if [ -r "$compositor_pidfile" ] &&
           IFS= read -r compositor_pid < "$compositor_pidfile" &&
@@ -306,7 +308,7 @@
           path = pkgs.writeShellScript "leftwm-steelbore-up" ''
             ${stopCompositor}
             ${compositorCommand} &
-            echo $! > "''${XDG_RUNTIME_DIR:-/tmp}/steelbore-leftwm-compositor.pid"
+            echo $! > "''${XDG_RUNTIME_DIR:-/tmp}/steelbore-leftwm-picom.pid"
             ${pkgs.dunst}/bin/dunst &
             # Clipboard history (lib/clipboard-history.nix): the X11 watcher
             # feeds the Ringboard server. `up` re-runs on every LoadTheme,
