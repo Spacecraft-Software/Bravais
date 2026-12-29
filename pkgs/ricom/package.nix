@@ -21,11 +21,11 @@ rustPlatform.buildRustPackage (finalAttrs: {
   src = fetchFromGitHub {
     owner = "Spacecraft-Software";
     repo = "Ricom";
-    rev = "90a76782946a51a02eb4528e77674147c19d5214";
-    hash = "sha256-eH5PMEfolcFzbTSVnle/PXVJpGVsAP/lDofG+PdQEJI=";
+    rev = "7fa1ae064e9699f33600ccc3df77a54e73272ac1";
+    hash = "sha256-OSOFGryY3LaXsiWX8ZnYHQxFHkK9IQDLaKKyDRKe1ec=";
   };
 
-  cargoHash = "sha256-GRUWgGo5X8BUL1P4XdMIDvYtMSBzFU64Ppd6eSypjb0=";
+  cargoHash = "sha256-xEcfA2qUd4i5Ua32x6QChPgKKx/NH5f048nn6fazBkQ=";
 
   # The version stamp main.rs embeds. Upstream's ./stamp writes it from git and
   # the wall clock, neither of which belongs in a reproducible build.
