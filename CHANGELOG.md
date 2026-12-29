@@ -57,6 +57,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **LeftWM runs ricom instead of picom.** Set `compositor` back to `"picom"` in
+  `hosts/common.nix` to return.
 - **Flake inputs and vendored pins:** Construct, Claude Desktop, Codex Desktop,
   Grok Build, Obscura, rmpd and the Artcraft apps.
 - **Vendored pins:** BrowserOS.

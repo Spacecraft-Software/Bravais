@@ -1267,7 +1267,7 @@ Audio, mic, backlight and Caps/Num Lock come from one event-driven `deflisten` o
 
 ### 9.5 LeftWM (X11 -- Tiling WM)
 
-**Options:** `steelbore.desktops.leftwm.enable`; `steelbore.desktops.leftwm.compositor` (`picom`, the default, or `ricom`)
+**Options:** `steelbore.desktops.leftwm.enable`; `steelbore.desktops.leftwm.compositor` (`picom`, the default, or `ricom`, which `hosts/common.nix` selects)
 
 **Services:** `services.xserver.enable = true`, `services.xserver.displayManager.startx.enable = true`. LeftWM is intentionally **not** registered via `services.xserver.windowManager.leftwm.enable`: that xsession runs `leftwm` directly, and since greetd does not start Xorg, leftwm panics in a respawn loop. `modules/login/default.nix` registers its own xsession that wraps LeftWM in `startx`.
 
@@ -2222,7 +2222,7 @@ All five sessions are enabled together in `hosts/common.nix` (`steelbore.desktop
 
 Notes:
 
-- **Niri and LeftWM share a stack where it is cross-platform** — eww and dunst — and use Wayland-only tools (anyrun, gtklock, swayidle, swayosd, xwayland-satellite) where the X11 alternatives do not apply (`modules/desktops/niri.nix`). Niri starts the bar and notifier from `spawn-at-startup` in `users/mj/niri.nix` (`eww open bar`, `dunst`); LeftWM starts picom, dunst, the eww daemon and the bar (from `~/.config/eww-leftwm`) in its theme's `up` script (`modules/desktops/leftwm.nix`), which runs once LeftWM is managing the display. The session wrapper that launches LeftWM is `leftwm-session-inner` in `modules/login/default.nix`.
+- **Niri and LeftWM share a stack where it is cross-platform** — eww and dunst — and use Wayland-only tools (anyrun, gtklock, swayidle, swayosd, xwayland-satellite) where the X11 alternatives do not apply (`modules/desktops/niri.nix`). Niri starts the bar and notifier from `spawn-at-startup` in `users/mj/niri.nix` (`eww open bar`, `dunst`); LeftWM starts ricom, dunst, the eww daemon and the bar (from `~/.config/eww-leftwm`) in its theme's `up` script (`modules/desktops/leftwm.nix`), which runs once LeftWM is managing the display. The session wrapper that launches LeftWM is `leftwm-session-inner` in `modules/login/default.nix`.
 - **Two eww configs, kept in step:** Niri's lives in `users/mj/eww.nix` (`~/.config/eww`), LeftWM's under `~/.config/eww-leftwm` in `modules/desktops/leftwm.nix` so the two never collide. Both draw their hardware indicators from `steelbore-beacon` (CONSTRAINTS.md #25) and obey the `eww.scss` comment rule (CONSTRAINTS.md #26).
 - **WezTerm is the default terminal** (`Mod+Return`) across every Bravais desktop; LeftWM uses its X11 backend, while Rio renders blank under startx-spawned Xorg.
 - COSMIC, Plasma and GNOME keep their upstream shell components (panel, launcher, notifications, lock). Bravais adds explicit per-DE portal routing plus a package set per module: GNOME's extension set (incl. Pop Shell tiling) in `modules/desktops/gnome.nix`, and Plasma's Krohnkite tiling, KWallet tools and ksshaskpass in `modules/desktops/plasma.nix`.
@@ -2421,7 +2421,7 @@ A `--version` call proves only that a binary is on PATH, not that a session star
 | Plasma | `systemctl --user is-active plasma-core.target` | `active` |
 | COSMIC / GNOME / Plasma | `systemctl --user is-active escapepod-mouse-workspace-nav` | `active` |
 | COSMIC / GNOME / Plasma Wayland | `systemctl --user is-active steelbore-idle-saver` | `active`; `journalctl --user -u steelbore-idle-saver` names the idle source |
-| LeftWM | `pgrep -x eww`; `pgrep -x dunst`; `pgrep -x picom`; `pgrep -x skippy-xd` | a PID each (started by the theme's `up` script) |
+| LeftWM | `pgrep -x eww`; `pgrep -x dunst`; `pgrep -x ricom`; `pgrep -x skippy-xd` | a PID each (started by the theme's `up` script) |
 | LeftWM | `systemctl --user is-active graphical-session.target` | `inactive` — startx has no systemd graphical session, so no session-bound unit starts |
 | LeftWM | `pgrep -x escapepod` | a PID — side-button nav is started by `up` by hand, since its unit cannot fire |
 
