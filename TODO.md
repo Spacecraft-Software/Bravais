@@ -214,8 +214,9 @@ This document tracks the implementation status of the Bravais NixOS distribution
 - [✓] Write `/etc/xdg/dunst/dunstrc` with Steelbore theme (moved to `modules/desktops/shared.nix` in Phase B — shared with Niri)
 - [✓] Idle and sleep lock: xss-lock + xsecurelock with Gantry's screensaver inside it (i3lock until 2026-12-08; gtklock is Wayland-only, CONSTRAINTS.md #45); `steelbore-x-idle` arms the X timers (lock 300 s, panel off 360 s); Caffeine `Mod+Shift+C` clears them
 - [✓] Top-left hot corner: skippy-xd daemon + `xdotool behave_screen_edge` from the theme's `up`, stopped by `down`
-- [✓] Optional ricom compositor (`compositor = "ricom"`, `pkgs/ricom/`, bumped by hand); picom stays the default
-- [ ] Verify on hardware: picom vsync, then ricom in a real session (tearing, suspend/resume, second monitor)
+- [✓] Optional ricom compositor (`compositor = "ricom"`, `pkgs/ricom/`, bumped by hand), selected in `hosts/common.nix`; picom stays the module default
+- [✓] Verify ricom on hardware: wallpaper, video playback, suspend/resume (2026-12-29)
+- [ ] Verify on hardware: ricom with a second monitor
 - [ ] Verify on hardware: idle lock at 300 s, Ctrl+Alt+L, lock before suspend, Caffeine on/off
 - [ ] Verify on hardware: the top-left corner opens skippy-xd paging, other tags show thumbnails, clicking a tag switches to it
 
