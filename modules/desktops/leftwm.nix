@@ -192,13 +192,13 @@
         (box :orientation "h" :class "workspaces" :space-evenly true
         {% for tag in workspace.tags %}
         {% if tag.mine %}
-          (button :class "ws-button-mine" :onclick "leftwm-command 'SendWorkspaceToTag 0 {{tag.index}}'" " {{ tag.name }} ")
+          (button :class "ws-button-mine" :onclick "leftwm-command 'SendWorkspaceToTag 0 {{tag.index}}'" "{{ tag.name }}")
         {% elsif tag.visible %}
-          (button :class "ws-button-visible" :onclick "leftwm-command 'SendWorkspaceToTag 0 {{tag.index}}'" " {{ tag.name }} ")
+          (button :class "ws-button-visible" :onclick "leftwm-command 'SendWorkspaceToTag 0 {{tag.index}}'" "{{ tag.name }}")
         {% elsif tag.busy %}
-          (button :class "ws-button-busy" :onclick "leftwm-command 'SendWorkspaceToTag 0 {{tag.index}}'" " {{ tag.name }} ")
+          (button :class "ws-button-busy" :onclick "leftwm-command 'SendWorkspaceToTag 0 {{tag.index}}'" "{{ tag.name }}")
         {% else %}
-          (button :class "ws-button" :onclick "leftwm-command 'SendWorkspaceToTag 0 {{tag.index}}'" " {{ tag.name }} ")
+          (button :class "ws-button" :onclick "leftwm-command 'SendWorkspaceToTag 0 {{tag.index}}'" "{{ tag.name }}")
         {% endif %}
         {% endfor %}
         )
@@ -979,7 +979,9 @@
                   (box :orientation "h" :spacing 10 :space-evenly false
                     (image :class "logo" :path "${logoPng}" :image-width 18 :image-height 18)
                     (label :class "title" :text ${titleYuck})))
-                (literal :content leftwm-ws)
+                ;; eww packs a literal from the top of a vertical box; center it with
+                ;; the labels beside it.
+                (literal :content leftwm-ws :valign "center")
                 ;; :limit-width (characters, with an ellipsis) is the eww way to cap
                 ;; the title; GTK CSS has no max-width/text-overflow to do it. 45 keeps
                 ;; a gap before the centred clock after the brand and nine tags.
@@ -1223,6 +1225,8 @@
           // The tag underline is an inset box-shadow, not border-bottom: the user
           // gtk.css sets `border-color` on every button at USER priority, which
           // outranks this file and would recolour a border to the theme's.
+          // The space around a tag number is padding: eww trims a label's leading
+          // space but not its trailing one, which put the number off center.
           .workspaces {
               padding: 0 4px;
           }
@@ -1230,24 +1234,24 @@
           .ws-button-mine {
               color: $foreground;
               box-shadow: inset 0 -2px $foreground;
-              padding: 0 4px;
+              padding: 0 8px;
           }
 
           .ws-button-visible {
               color: $info;
               box-shadow: inset 0 -2px $info;
-              padding: 0 4px;
+              padding: 0 8px;
           }
 
           .ws-button-busy {
               color: $accent;
-              padding: 0 4px;
+              padding: 0 8px;
           }
 
           .ws-button {
               color: $accent;
               opacity: 0.5;
-              padding: 0 4px;
+              padding: 0 8px;
           }
 
           // ── Focused window title ──────────────────────────────────────────
