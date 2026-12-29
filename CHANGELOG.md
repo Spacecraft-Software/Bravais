@@ -62,7 +62,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **ricom comes from our fork, `Spacecraft-Software/Ricom`.** Transparent windows
   show what is below them, also at full screen. ricom exits when the X server
   does, instead of using a full CPU core and flooding the log, and a second copy
-  refuses to start.
+  refuses to start. `ricomctl` refuses out-of-range numbers and control
+  characters, and no longer prints those in window titles to the terminal.
 - **Flake inputs and vendored pins:** Construct, Claude Desktop, Codex Desktop,
   Grok Build, Obscura, rmpd and the Artcraft apps.
 - **Vendored pins:** BrowserOS.
