@@ -217,9 +217,9 @@ This document tracks the implementation status of the Bravais NixOS distribution
 - [✓] Optional ricom compositor (`compositor = "ricom"`, `pkgs/ricom/`, bumped by hand), selected in `hosts/common.nix`; picom stays the module default
 - [✓] Verify ricom on hardware: wallpaper, video playback, suspend/resume (2026-12-29)
 - [✓] Build ricom from our fork, `Spacecraft-Software/Ricom` (transparent windows, X server exit, second copy)
-- [ ] Verify on hardware: the fork's build (a transparent full-screen window such as a screenshot selector; logout leaves no ricom)
+- [✓] Verify on hardware: the fork's build (a transparent full-screen window such as a screenshot selector; logout leaves no ricom) (2026-12-30)
 - [✓] New `ricomctl` commands, with JSON in a pipe
-- [ ] Verify on hardware: the new `ricomctl` in a LeftWM session (`ricomctl compositor get`, `ricomctl window list`)
+- [✓] Verify on hardware: the new `ricomctl` in a LeftWM session (`ricomctl compositor get`, `ricomctl window list`) (2026-12-30)
 - [ ] Verify on hardware: ricom with a second monitor
 - [ ] Verify on hardware: idle lock at 300 s, Ctrl+Alt+L, lock before suspend, Caffeine on/off
 - [ ] Verify on hardware: the top-left corner opens skippy-xd paging, other tags show thumbnails, clicking a tag switches to it
