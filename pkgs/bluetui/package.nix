@@ -16,11 +16,11 @@
 
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "bluetui";
-  version = "0.9.0";
+  version = "0.9.1";
 
   src = fetchurl {
     url = "https://github.com/Spacecraft-Software/bluetui/releases/download/spacecraft-v${finalAttrs.version}/bluetui-${finalAttrs.version}.tar.gz";
-    hash = "sha256-2+qenv8v5JJrjsJZB+yASZJi2ujHVXXKuOPLsXmEESU=";
+    hash = "sha256-EdfYAeEY3m3VpWpMs9M3SJNAzHq+rWqIEWJysdSNbGM=";
   };
 
   # The release archive contains every dependency, so there is no cargoHash.
