@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A clipboard icon on the Niri, Margo and LeftWM bars.** Left click opens
+  `ringboard-tui` in WezTerm, right click opens Ringboard's window, as
+  Super+Ctrl+V does. The TTYs get nothing new.
 - **ricom as an optional LeftWM compositor.** Set
   `steelbore.desktops.leftwm.compositor = "ricom"` to run this young Rust port
   of picom instead, with matching settings. picom stays the default.

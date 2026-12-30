@@ -33,6 +33,8 @@ let
   netRate = import ../../lib/eww-net-rate.nix;
   # The monitor glyphs, shared with the other bars (lib/bar-glyphs.nix).
   barGlyphs = import ../../lib/bar-glyphs.nix;
+  # Ringboard's GUI command for this display server (lib/clipboard-history.nix).
+  clip = import ../../lib/clipboard-history.nix;
 
   # The emblem before the title, as the Plasma, GNOME and COSMIC panels show
   # it: the Branding repo's mark recoloured from the palette's `foreground`
@@ -107,6 +109,10 @@ in
         "if [ -e \"$XDG_RUNTIME_DIR/steelbore-caffeine.active\" ] || [ -e \"/tmp/steelbore-caffeine.active\" ]; then printf '\\xF3\\xB0\\x9B\\x8A'; else printf '\\xF3\\xB0\\xBE\\xAA'; fi")
       (defpoll caf_state :interval "3s"
         "if [ -e \"$XDG_RUNTIME_DIR/steelbore-caffeine.active\" ] || [ -e \"/tmp/steelbore-caffeine.active\" ]; then echo on; else echo off; fi")
+
+      ;; Clipboard history — nf-md-clipboard_text U+F014C. Static glyph: the
+      ;; icon opens Ringboard and shows no state.
+      (defpoll clip :interval "3600s" "printf '\\xF3\\xB0\\x85\\x8C'")
 
       ;; Keyboard language indicator — the active layout's short code ("us",
       ;; "ar") from the shared `steelbore-layout-state --code` helper
@@ -234,6 +240,12 @@ in
             ;; dispatcher.
             (eventbox :onrightclick "sh -c 'niri msg action switch-layout next 2>/dev/null || mctl dispatch cyclekblayout'"
               (label :class {lang == "ar" ? "lang-ar" : "lang-en"} :text lang))
+            ;; Clipboard history. Left click opens ringboard-tui in a
+            ;; terminal, right click opens Ringboard's window (the same one
+            ;; Mod+Ctrl+V toggles). Both under `setsid -f`, like the TUIs
+            ;; below.
+            (eventbox :onclick "setsid -f wezterm start -- ringboard-tui" :onrightclick "setsid -f ${clip.waylandGui} toggle"
+              (label :class "clip" :text clip))
             ;; Bluetooth — glyph from `bt`, color from bt_state (3-state:
             ;; off=red, on=dim steel blue, connected=green). Left click
             ;; opens bluetui (every TUI launch is `setsid -f`: eww kills a
@@ -375,8 +387,10 @@ in
       // min-width on an eventbox. The glyph centres in the box, so a swap (wifi/
       // ethernet, coffee/coffee-off) never moves its neighbours.
       .bt-off, .bt-on, .bt-connected,
+      .clip,
       .caf-on, .caf-off,
       .net-up, .net-down { min-width: 22px; }
+      .clip    { color: $accent; }
       .caf-on  { color: $success; }
       .caf-off { color: $info; }   // off is a state, not a fault
 
