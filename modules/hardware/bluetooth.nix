@@ -4,7 +4,8 @@
 # Enables the BlueZ stack (bluetoothd) and ships two memory-safe (Rust),
 # GPL-3.0 BlueZ clients per the Rust-first convention:
 #   • bluetui    — keyboard-driven TUI (scan → pair → connect), the default
-#                  manager for the Niri/TUI workflow.
+#                  manager for the Niri/TUI workflow. Built from our fork
+#                  (pkgs/bluetui), not nixpkgs.
 #   • overskride — GTK GUI client (DE/WM-agnostic) with OBEX file transfer.
 # Both are plain D-Bus clients of the same bluetoothd, so they coexist with
 # no package collision or runtime conflict. The Niri keybinds that launch
@@ -33,7 +34,8 @@
     };
 
     environment.systemPackages = [
-      pkgs.bluetui # Rust -- TUI BlueZ client (default manager)
+      # Rust -- TUI and CLI BlueZ client (default manager), our fork
+      (import ../../pkgs { inherit pkgs; }).bluetui
       pkgs.overskride # Rust -- GTK GUI BlueZ/OBEX client
     ];
   };
