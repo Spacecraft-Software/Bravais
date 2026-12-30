@@ -96,6 +96,7 @@ in
   crates-mcp = pkgs.callPackage ./crates-mcp/package.nix { };
   obscura = pkgs.callPackage ./obscura/package.nix { };
   bluetui = pkgs.callPackage ./bluetui/package.nix { };
+  wiremix = pkgs.callPackage ./wiremix/package.nix { };
   ricom = pkgs.callPackage ./ricom/package.nix { };
   rmpd = pkgs.callPackage ./rmpd/package.nix { };
   freemux = pkgs.callPackage ./freemux/package.nix { };

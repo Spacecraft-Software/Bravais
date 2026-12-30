@@ -1643,7 +1643,7 @@ Enabled by `steelbore.packages.multimedia.enable`.
 - **Image Viewers (Rust):** oculante (the active `imageViewer` role — §2.6), loupe, emulsion, LightningView (`pkgs/lightningview/`; video through FFmpeg, C), viu (CLI)
 - **Photo Managers:** Lap (`pkgs/lap/`; Rust with a Vue interface in WebKitGTK), PIC (`pkgs/pic/`; Rust, GTK 4)
 - **Audio Recognition:** mousai (Rust)
-- **Audio Mixers / Output Switchers:** wiremix (Rust TUI; `Mod+Ctrl+A` in every session, launched in WezTerm), pavucontrol (GTK GUI; `Mod+Shift+A` under Niri, LeftWM and Margo, where GNOME, Plasma and COSMIC open their own sound settings) — PipeWire sink/stream routing, since Niri has no audio applet. CLI equivalents `wpctl`/`pactl` ship with the PipeWire stack.
+- **Audio Mixers / Output Switchers:** wiremix (Rust TUI and CLI, also installed as `audio-mixer`; `pkgs/wiremix/`, built from our fork `Spacecraft-Software/wiremix`; `Mod+Ctrl+A` in every session, launched in WezTerm), pavucontrol (GTK GUI; `Mod+Shift+A` under Niri, LeftWM and Margo, where GNOME, Plasma and COSMIC open their own sound settings) — PipeWire sink/stream routing, since Niri has no audio applet. CLI equivalents `wpctl`/`pactl` ship with the PipeWire stack.
 - **Processing:** rav1e (Rust), gifski (Rust), oxipng (Rust), video-trimmer (Rust), ffmpeg, imagemagick (C), exiftool (Perl)
 - **Downloaders:** yt-dlp
 
