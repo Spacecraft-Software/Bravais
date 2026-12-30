@@ -64,6 +64,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   does, instead of using a full CPU core and flooding the log, and a second copy
   refuses to start. `ricomctl` refuses out-of-range numbers and control
   characters, and no longer prints those in window titles to the terminal.
+- **bluetui comes from our fork, `UnbreakableMJ/bluetui` 0.9.0**, in place of
+  0.8.3 from nixpkgs. It adds an interactive command line (`--interactive`),
+  commands for scripts, accessible mode, remappable keys and the Steelbore
+  themes. Pairing and unpairing questions start on "No".
 - **Flake inputs and vendored pins:** Construct, Claude Desktop, Codex Desktop,
   Grok Build, Obscura, rmpd and the Artcraft apps.
 - **Vendored pins:** BrowserOS.

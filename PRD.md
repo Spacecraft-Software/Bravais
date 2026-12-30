@@ -846,7 +846,7 @@ on NixOS and static-library LTO breaks without them.
 
 **Option:** `steelbore.hardware.bluetooth.enable`
 
-Enables BlueZ with `powerOnBoot` and `Experimental` (battery levels). Ships two memory-safe (Rust), GPL-3.0 BlueZ clients — **bluetui** (TUI, default;
+Enables BlueZ with `powerOnBoot` and `Experimental` (battery levels). Ships two memory-safe (Rust), GPL-3.0 BlueZ clients — **bluetui** (TUI and CLI, default; `pkgs/bluetui/`, built from our fork `UnbreakableMJ/bluetui`;
 `Mod+Ctrl+B` in every session) and **overskride** (GTK GUI + OBEX; `Mod+Shift+B` under the WMs) — which
 coexist as D-Bus clients of one `bluetoothd`. Niri has no Bluetooth applet; the
 `XF86Bluetooth` key (`steelbore-bt-toggle`) only toggles the radio via `rfkill`
