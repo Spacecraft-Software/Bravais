@@ -77,10 +77,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   commands for scripts, accessible mode, remappable keys and the Steelbore
   themes. Pairing and unpairing questions start on "No".
   Closing its window or ending it with a signal restores the terminal.
-- **wiremix comes from our fork, `Spacecraft-Software/wiremix` 0.12.0**, in place
-  of 0.11.0 from nixpkgs. It adds commands for scripts, a command prompt (`-i`),
+- **wiremix comes from our fork, `Spacecraft-Software/wiremix`**, in place of the
+  one from nixpkgs (version in `pkgs/wiremix/package.nix`). It adds commands for scripts, a command prompt (`-i`),
   accessible mode and the Steelbore themes, and also answers to `audio-mixer`.
-  `-v` now means `--verbose`; `--tab` picks the first tab.
+  `-v` now means `--verbose`; `--tab` picks the first tab. It restores the
+  terminal when it is killed or crashes, and shows a hand over what you can click
+  in terminals that support it (`--term-protocols=-all` turns that off).
 - **Flake inputs and vendored pins:** Construct, Claude Desktop, Codex Desktop,
   Grok Build, Obscura, rmpd and the Artcraft apps.
 - **Vendored pins:** BrowserOS.

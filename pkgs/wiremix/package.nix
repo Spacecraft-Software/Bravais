@@ -18,14 +18,14 @@
 
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "wiremix";
-  version = "0.12.0";
+  version = "0.12.1";
 
   src = fetchurl {
     url = "https://github.com/Spacecraft-Software/wiremix/releases/download/v${finalAttrs.version}/wiremix-${finalAttrs.version}.tar.gz";
-    hash = "sha256-qHifSZ+dw+5j0BBRe8/ZcaAav0nGIdeXfOFDQktOjdE=";
+    hash = "sha256-TXZdO9LwuRtapBQ4njZp1kb76MXvmFfXUAeQmeCNh7I=";
   };
 
-  cargoHash = "sha256-ver6PkNb24x2j+8YoXYcTq7/ytCoP7lwK03Swp0PB1U=";
+  cargoHash = "sha256-Pbt2Xo4l9aFrIThlF72KNFeiqgaGh0SbH+ZBzZ6ss70=";
 
   nativeBuildInputs = [
     pkg-config
