@@ -292,7 +292,7 @@ in
                   (label :class {beacon.muted ? "ind-muted ind-wide" : beacon.volume >= 66 ? "ind-live ind-wide" : "ind-live"}
                          :text {beacon.muted ? ico-vol-mute : beacon.volume >= 66 ? ico-vol-high : beacon.volume >= 33 ? ico-vol-med : ico-vol-low})
                   (label :class {beacon.muted ? "ind-muted" : "ind-live"} :text "''${beacon.volume}%")))
-              (eventbox :onclick "setsid -f wezterm start -- wiremix" :onrightclick "sh -c 'wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle && swayosd-client --input-volume mute-toggle'"
+              (eventbox :onclick "setsid -f wezterm start -- wiremix" :onrightclick "swayosd-client --input-volume mute-toggle"
                 (box :orientation "h" :spacing 3 :space-evenly false
                   (label :class {beacon.mic_muted ? "ind-muted ind-wide" : "ind-live"}
                          :text {beacon.mic_muted ? ico-mic-off : ico-mic-on})

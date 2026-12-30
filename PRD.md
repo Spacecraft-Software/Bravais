@@ -1257,7 +1257,7 @@ Key bindings (Mod = Super; primary binds carry `hotkey-overlay-title`, aliases a
 - **Mouse side buttons** (no Mod): back → column right, forward → column left, matching the other desktops' horizontal direction since Niri's workspaces stack vertically. Binding without Mod costs browser back/forward, because niri grabs the buttons compositor-wide.
 - **Resize / scale:** `Mod+R` preset, `Mod+Minus/Equal` ∓10%; `Mod+Shift+Minus/Equal` steps the output scale live via `steelbore-output-scale` (forgotten on config reload — the persistent value is the `output` block)
 - **Screenshots:** `Print`, `Mod+Print` window, `Shift+Print` whole screen
-- **XF86 keys** (hidden from the overlay; all but media `allow-when-locked`): brightness and volume via `swayosd-client` (volume capped at 100%); mic mute via `wpctl` then swayosd for the OSD only (swayosd's own mic toggle is a no-op here); media via `playerctl`; keyboard backlight via `steelbore-kbd-light-cycle` / `brightnessctl`; radios via `steelbore-bt-toggle` / `steelbore-airplane-toggle` (rootless rfkill, dunst feedback). The swayosd OSD is themed from role tokens in `users/mj/niri.nix`.
+- **XF86 keys** (hidden from the overlay; all but media `allow-when-locked`): brightness and volume via `swayosd-client` (volume capped at 100%); mic mute via `swayosd-client` alone (a second toggle from `wpctl` would cancel it); media via `playerctl`; keyboard backlight via `steelbore-kbd-light-cycle` / `brightnessctl`; radios via `steelbore-bt-toggle` / `steelbore-airplane-toggle` (rootless rfkill, dunst feedback). The swayosd OSD is themed from role tokens in `users/mj/niri.nix`.
 
 #### 9.4.1 Niri status bar (Eww, `users/mj/eww.nix`)
 

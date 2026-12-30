@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Mic mute works again on Niri and Margo.** The key, and a right click on the
+  bar's mic icon, muted the microphone with `wpctl` and then SwayOSD unmuted
+  it. Both now toggle once, through `swayosd-client`.
+
 ### Added
 
 - **A clipboard icon on the Niri, Margo and LeftWM bars.** Left click opens
