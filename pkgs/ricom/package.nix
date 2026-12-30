@@ -16,16 +16,16 @@
 
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "ricom";
-  version = "0.1.0-unstable-2026-12-29";
+  version = "0.1.0-unstable-2026-12-30";
 
   src = fetchFromGitHub {
     owner = "Spacecraft-Software";
     repo = "Ricom";
-    rev = "7fa1ae064e9699f33600ccc3df77a54e73272ac1";
-    hash = "sha256-OSOFGryY3LaXsiWX8ZnYHQxFHkK9IQDLaKKyDRKe1ec=";
+    rev = "f5313ba59faf78bddd537eb49f9726ca875fdfe3";
+    hash = "sha256-7IhSoo3N+lQuQGN1wAHdC5Hv+DVvs67ddNTGzxzSx/8=";
   };
 
-  cargoHash = "sha256-xEcfA2qUd4i5Ua32x6QChPgKKx/NH5f048nn6fazBkQ=";
+  cargoHash = "sha256-AuiSWPWbH7hqurs6ZvQ/Yn7ut4cBlBbmiZUCEVA2jSM=";
 
   # The version stamp main.rs embeds. Upstream's ./stamp writes it from git and
   # the wall clock, neither of which belongs in a reproducible build.
@@ -53,8 +53,11 @@ rustPlatform.buildRustPackage (finalAttrs: {
   meta = {
     description = "X11 compositor in Rust, a port of picom's core";
     homepage = "https://github.com/Spacecraft-Software/Ricom";
-    # Stated in the README only; the repository carries no license text.
-    license = lib.licenses.mpl20;
+    # Two crates mirror picom files under MIT; see the fork's REUSE.toml.
+    license = [
+      lib.licenses.mpl20
+      lib.licenses.mit
+    ];
     mainProgram = "ricom";
     platforms = lib.platforms.linux;
   };

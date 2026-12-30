@@ -1302,7 +1302,7 @@ Key bindings:
 
 **Picom** (`picom.conf`, passed with `--config`; started by store path, not a system package, so its XDG autostart entry stays out of the other desktops): GLX backend, vsync, inactive opacity 0.95, fading (delta 5), no shadows, no rounded corners.
 
-**ricom** (`pkgs/ricom/`, built from our fork `Spacecraft-Software/Ricom`; runs in place of picom when `compositor = "ricom"`): XRender backend (its GL backend does not show the Cyclorama wallpaper) with the equivalent settings, plus fullscreen bypass. Its global FPS-display keys and on-screen messages are off. `ricomctl` is on PATH with it. `up` records the PID of either compositor and replaces it on a theme reload, so switching needs a rebuild and a reload, not a new session.
+**ricom** (`pkgs/ricom/`, built from our fork `Spacecraft-Software/Ricom`; runs in place of picom when `compositor = "ricom"`): XRender backend (its GL backend does not show the Cyclorama wallpaper) with the equivalent settings, plus fullscreen bypass. Its global FPS-display keys and on-screen messages are off. `ricomctl` is on PATH with it: noun-verb commands, JSON in a pipe, and `ricomctl describe` for programs. `up` records the PID of either compositor and replaces it on a theme reload, so switching needs a rebuild and a reload, not a new session.
 
 ### 9.6 Shared bare-WM services (`modules/desktops/shared.nix`)
 

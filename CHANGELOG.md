@@ -64,6 +64,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   does, instead of using a full CPU core and flooding the log, and a second copy
   refuses to start. `ricomctl` refuses out-of-range numbers and control
   characters, and no longer prints those in window titles to the terminal.
+- **`ricomctl` has new commands, and prints JSON in a pipe.** Commands are now a
+  noun and a verb, such as `ricomctl window list`; the earlier words still work.
+  Scripts need two changes: piped output is JSON, with a new shape for `--json`,
+  and `ricomctl quit` needs `--yes`. For text in a pipe, add `--color always`;
+  that has no effect where `AI_AGENT`, `AGENT` or `CI` is set. New
+  are `--dry-run`, exit codes that name the problem, and `describe` and `schema`,
+  which tell programs what the tool can do. Log out and back in after the
+  update: the new `ricomctl` does not work with a ricom started before it.
 - **bluetui comes from our fork, `UnbreakableMJ/bluetui` 0.9.0**, in place of
   0.8.3 from nixpkgs. It adds an interactive command line (`--interactive`),
   commands for scripts, accessible mode, remappable keys and the Steelbore
