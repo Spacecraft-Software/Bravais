@@ -334,7 +334,7 @@ in
       bind = NONE,XF86AudioRaiseVolume,spawn,swayosd-client --output-volume raise
       bind = NONE,XF86AudioLowerVolume,spawn,swayosd-client --output-volume lower
       bind = NONE,XF86AudioMute,spawn,swayosd-client --output-volume mute-toggle
-      bind = NONE,XF86AudioMicMute,spawn,sh -c 'wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle && swayosd-client --input-volume mute-toggle'
+      bind = NONE,XF86AudioMicMute,spawn,swayosd-client --input-volume mute-toggle
       bind = NONE,XF86AudioPlay,spawn,playerctl play-pause
       bind = NONE,XF86AudioNext,spawn,playerctl next
       bind = NONE,XF86AudioPrev,spawn,playerctl previous

@@ -441,13 +441,11 @@ in
           XF86AudioRaiseVolume  allow-when-locked=true { spawn "swayosd-client" "--output-volume" "raise"; }
           XF86AudioLowerVolume  allow-when-locked=true { spawn "swayosd-client" "--output-volume" "lower"; }
           XF86AudioMute         allow-when-locked=true { spawn "swayosd-client" "--output-volume" "mute-toggle"; }
-          // Mic mute — wpctl performs the actual toggle. swayosd's
-          // --input-volume mute-toggle is a no-op on this PipeWire build
-          // (exits 0 without flipping source mute; verified 2026-07-07),
-          // so we still call it just to pop the OSD bar. The
-          // steelbore-audio-led daemon watches PipeWire mute state and
-          // lights platform::micmute automatically once wpctl flips it.
-          XF86AudioMicMute      allow-when-locked=true { spawn "sh" "-c" "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle && swayosd-client --input-volume mute-toggle"; }
+          // Mic mute — swayosd toggles the default source and draws the OSD.
+          // Never add a wpctl toggle beside it: two toggles cancel out. The
+          // steelbore-audio-led daemon lights platform::micmute from the
+          // PipeWire mute state.
+          XF86AudioMicMute      allow-when-locked=true { spawn "swayosd-client" "--input-volume" "mute-toggle"; }
           // Media (MPRIS) — playerctl, no OSD
           XF86AudioPlay { spawn "playerctl" "play-pause"; }
           XF86AudioNext { spawn "playerctl" "next"; }
