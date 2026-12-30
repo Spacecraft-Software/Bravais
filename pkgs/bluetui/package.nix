@@ -19,7 +19,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
   version = "0.9.0";
 
   src = fetchurl {
-    url = "https://github.com/UnbreakableMJ/bluetui/releases/download/spacecraft-v${finalAttrs.version}/bluetui-${finalAttrs.version}.tar.gz";
+    url = "https://github.com/Spacecraft-Software/bluetui/releases/download/spacecraft-v${finalAttrs.version}/bluetui-${finalAttrs.version}.tar.gz";
     hash = "sha256-2+qenv8v5JJrjsJZB+yASZJi2ujHVXXKuOPLsXmEESU=";
   };
 
@@ -44,7 +44,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
 
   meta = {
     description = "Bluetooth manager for the terminal, with a scriptable command line";
-    homepage = "https://github.com/UnbreakableMJ/bluetui";
+    homepage = "https://github.com/Spacecraft-Software/bluetui";
     license = lib.licenses.gpl3Only;
     mainProgram = "bluetui";
     platforms = lib.platforms.linux;
