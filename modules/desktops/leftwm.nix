@@ -899,6 +899,10 @@
           (defpoll caf_state :interval "3s"
             "if [ -e \"$XDG_RUNTIME_DIR/steelbore-caffeine.active\" ] || [ -e \"/tmp/steelbore-caffeine.active\" ]; then echo on; else echo off; fi")
 
+          ;; Clipboard history — nf-md-clipboard_text U+F014C. Static glyph:
+          ;; the icon opens Ringboard and shows no state.
+          (defpoll clip :interval "3600s" "printf '\\xF3\\xB0\\x85\\x8C'")
+
           ;; Keyboard language indicator — the active layout's short code ("us",
           ;; "ar") from the shared `steelbore-layout-state --code` helper
           ;; (modules/desktops/shared.nix), read live via xkb-switch on X11;
@@ -1027,6 +1031,11 @@
                 ;; ar = foreground). Right click cycles — matches the Ctrl+Space toggle.
                 (button :onrightclick "xkb-switch -n"
                   (label :class {lang == "ar" ? "lang-ar" : "lang-en"} :text lang))
+                ;; Clipboard history. Left click opens ringboard-tui in a
+                ;; terminal, right click opens Ringboard's window (X11 build),
+                ;; the one Mod+Ctrl+V toggles.
+                (button :onclick "setsid -f wezterm start -- ringboard-tui" :onrightclick "setsid -f ${clip.x11Gui} toggle"
+                  (label :class "clip" :text clip))
                 ;; Bluetooth — glyph from `bt`, color from bt_state (3-state:
                 ;; off=red, on=dim steel blue, connected=green). Left click
                 ;; opens bluetui; right click toggles the radio, like the
@@ -1184,8 +1193,10 @@
           // min-width on an eventbox. The glyph centres in the box, so a swap (wifi/
           // ethernet, coffee/coffee-off) never moves its neighbours.
           .bt-off, .bt-on, .bt-connected,
+          .clip,
           .caf-on, .caf-off,
           .net-up, .net-down { min-width: 22px; }
+          .clip    { color: $accent; }
           .caf-on  { color: $success; }
           .caf-off { color: $info; }   // off is a state, not a fault
 
