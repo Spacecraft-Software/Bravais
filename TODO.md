@@ -360,6 +360,8 @@ This document tracks the implementation status of the Bravais NixOS distribution
 - [ ] After the rebuild: open LightningView, Lap and PIC
 - [✓] Install mousai (audio recognition)
 - [✓] Install audio mixers / output switchers (wiremix TUI, pavucontrol GUI) — PipeWire sink/stream routing for Niri
+- [✓] Build wiremix from our fork, `Spacecraft-Software/wiremix` 0.12.0 (`pkgs/wiremix/`, bumped by hand)
+- [ ] Verify on hardware: wiremix 0.12.0 after a rebuild (Super+Ctrl+A, `audio-mixer` in a shell, change the volume)
 - [✓] Install processing tools (rav1e, gifski, oxipng, video-trimmer, ffmpeg, imagemagick, exiftool)
 - [✓] Install yt-dlp
 

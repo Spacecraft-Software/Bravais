@@ -50,7 +50,9 @@
       mousai # Rust — Song identification
 
       # Audio Mixers / Output Switchers (PipeWire; Niri has no audio applet)
-      wiremix # Rust — TUI PipeWire mixer (switch sinks, move streams)
+      # Rust — TUI and CLI PipeWire mixer (switch sinks, move streams), our fork;
+      # also installed as `audio-mixer`
+      (import ../../pkgs { inherit pkgs; }).wiremix
       pavucontrol # GTK — GUI volume / output-device control
 
       # Processing (Rust preferred)
