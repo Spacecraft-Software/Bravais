@@ -64,6 +64,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   does, instead of using a full CPU core and flooding the log, and a second copy
   refuses to start. `ricomctl` refuses out-of-range numbers and control
   characters, and no longer prints those in window titles to the terminal.
+- **`ricomctl` has new commands, and prints JSON in a pipe.** Commands are now a
+  noun and a verb, such as `ricomctl window list`; the earlier words still work.
+  Scripts need two changes: piped output is JSON unless `--color always` is
+  given, with a new shape for `--json`, and `ricomctl quit` needs `--yes`. New
+  are `--dry-run`, exit codes that name the problem, and `describe` and `schema`,
+  which tell programs what the tool can do. Log out and back in after the
+  update: the new `ricomctl` does not work with a ricom started before it.
 - **Flake inputs and vendored pins:** Construct, Claude Desktop, Codex Desktop,
   Grok Build, Obscura, rmpd and the Artcraft apps.
 - **Vendored pins:** BrowserOS.

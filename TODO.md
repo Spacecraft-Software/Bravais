@@ -218,6 +218,8 @@ This document tracks the implementation status of the Bravais NixOS distribution
 - [✓] Verify ricom on hardware: wallpaper, video playback, suspend/resume (2026-12-29)
 - [✓] Build ricom from our fork, `Spacecraft-Software/Ricom` (transparent windows, X server exit, second copy)
 - [ ] Verify on hardware: the fork's build (a transparent full-screen window such as a screenshot selector; logout leaves no ricom)
+- [✓] New `ricomctl` commands, with JSON in a pipe
+- [ ] Verify on hardware: the new `ricomctl` in a LeftWM session (`ricomctl compositor get`, `ricomctl window list`)
 - [ ] Verify on hardware: ricom with a second monitor
 - [ ] Verify on hardware: idle lock at 300 s, Ctrl+Alt+L, lock before suspend, Caffeine on/off
 - [ ] Verify on hardware: the top-left corner opens skippy-xd paging, other tags show thumbnails, clicking a tag switches to it
