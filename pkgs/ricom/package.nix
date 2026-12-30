@@ -54,9 +54,9 @@ rustPlatform.buildRustPackage (finalAttrs: {
     description = "X11 compositor in Rust, a port of picom's core";
     homepage = "https://github.com/Spacecraft-Software/Ricom";
     # Two crates mirror picom files under MIT; see the fork's REUSE.toml.
-    license = with lib.licenses; [
-      mpl20
-      mit
+    license = [
+      lib.licenses.mpl20
+      lib.licenses.mit
     ];
     mainProgram = "ricom";
     platforms = lib.platforms.linux;
