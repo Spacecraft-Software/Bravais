@@ -72,10 +72,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   are `--dry-run`, exit codes that name the problem, and `describe` and `schema`,
   which tell programs what the tool can do. Log out and back in after the
   update: the new `ricomctl` does not work with a ricom started before it.
-- **bluetui comes from our fork, `Spacecraft-Software/bluetui` 0.9.0**, in place of
+- **bluetui comes from our fork, `Spacecraft-Software/bluetui` 0.9.1**, in place of
   0.8.3 from nixpkgs. It adds an interactive command line (`--interactive`),
   commands for scripts, accessible mode, remappable keys and the Steelbore
   themes. Pairing and unpairing questions start on "No".
+  Closing its window or ending it with a signal restores the terminal.
 - **wiremix comes from our fork, `Spacecraft-Software/wiremix` 0.12.0**, in place
   of 0.11.0 from nixpkgs. It adds commands for scripts, a command prompt (`-i`),
   accessible mode and the Steelbore themes, and also answers to `audio-mixer`.
