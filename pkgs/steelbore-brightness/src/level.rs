@@ -64,7 +64,7 @@ pub fn target(light: &Backlight, level: Level, allow_off: bool) -> u64 {
         Level::To(0) if allow_off => return 0,
         // A zero step asks for no change; going through a percentage would
         // round the raw level. Below the floor it is still lifted.
-        Level::Up(0) | Level::Down(0) if now >= FLOOR => return light.raw,
+        Level::Up(0) | Level::Down(0) if light.raw >= to_raw(FLOOR, light.max) => return light.raw,
         Level::To(p) => p,
         Level::Up(step) => now.saturating_add(step),
         Level::Down(step) => now.saturating_sub(step),
@@ -119,6 +119,8 @@ mod tests {
         assert_eq!(target(&l, Level::Up(0), false), 501);
         assert_eq!(target(&l, Level::Down(0), false), 501);
         assert_eq!(target(&light(0, 1000), Level::Up(0), false), 10);
+        // Raw 5 of 1000 reads as 1 % but is still below the floor's raw level.
+        assert_eq!(target(&light(5, 1000), Level::Up(0), false), 10);
     }
 
     #[test]
