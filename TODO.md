@@ -1063,6 +1063,14 @@ path (disko reinstall or in-place) is still undecided.
 - [ ] Approve Muse's machine on the tailnet and register the bridge with a one-off auth key
 - [ ] Check from Muse: `hostname && whoami` answers `muse`, and `/home/mj` is refused
 
+## Brightness control (2026-12-31)
+
+- [✓] `steelbore-brightness` (Rust): CLI, terminal slider, popup control
+- [✓] Popup slider on the Niri, Margo and LeftWM eww bars
+- [✓] Tested on the ThinkPad by the user (2026-12-31)
+- [✓] Terminal protocols in the slider (`spacecraft-tui-protocols`): kitty keyboard
+- [ ] External monitors (DDC/CI) are not covered
+
 ## Known Issues & Notes
 
 1. **COSMIC packages**: Uses native nixpkgs module (no third-party flake). `useFetchCargoVendor` deprecation warnings come from upstream nixpkgs packages — harmless.

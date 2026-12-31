@@ -958,6 +958,9 @@ in
         kbdLightCycle
         outputScale
         osd
+        # Screen brightness: CLI, terminal slider and the eww bars' popup
+        # (Rust, pkgs/steelbore-brightness).
+        (import ../../pkgs { inherit pkgs; }).steelbore-brightness
         layoutState
         barWorkspaces
         powerMenu

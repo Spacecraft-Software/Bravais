@@ -62,6 +62,7 @@ in
   steelbore-plasma-radio-osd = pkgs.callPackage ./steelbore-plasma-radio-osd/package.nix { };
   steelbore-reticle = pkgs.callPackage ./steelbore-reticle/package.nix { };
   steelbore-touchpad-toggle = pkgs.callPackage ./steelbore-touchpad-toggle/package.nix { };
+  steelbore-brightness = pkgs.callPackage ./steelbore-brightness/package.nix { };
   steelbore-browser = pkgs.callPackage ./steelbore-browser/package.nix { };
   steelbore-niri-unmax = pkgs.callPackage ./steelbore-niri-unmax/package.nix { };
   steelbore-cosmic-unmax = pkgs.callPackage ./steelbore-cosmic-unmax/package.nix { };
