@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Foot starts without a config error.** Foot 1.28 no longer accepts the
+  `[colors]` section, so the theme now writes `[colors-dark]`.
 - **Mic mute works again on Niri and Margo.** The key, and a right click on the
   bar's mic icon, muted the microphone with `wpctl` and then SwayOSD unmuted
   it. Both now toggle once, through `swayosd-client`.
