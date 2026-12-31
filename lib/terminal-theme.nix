@@ -135,7 +135,7 @@ in
       shell=${shell}
       term=xterm-256color
 
-      [colors]
+      [colors-dark]
       background=${b theme.background}
       foreground=${b theme.foreground}
       regular0=${n 0}
