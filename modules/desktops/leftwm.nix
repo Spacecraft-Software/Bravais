@@ -1081,10 +1081,13 @@
                       (label :class {beacon.mic_muted ? "ind-muted ind-wide" : "ind-live"}
                              :text {beacon.mic_muted ? ico-mic-off : ico-mic-on})
                       (label :class {beacon.mic_muted ? "ind-muted" : "ind-live"} :text "''${beacon.mic}%")))
-                  ;; Display backlight.
-                  (box :orientation "h" :spacing 3 :space-evenly false
-                    (label :class "ind-bright ind-bright-icon" :text ico-bright)
-                    (label :class "ind-bright" :text "''${beacon.brightness}%")))
+                  ;; Display backlight. Left click opens the slider popup (window
+                  ;; `brightness` below), right click the terminal slider, the wheel
+                  ;; steps 5 %.
+                  (eventbox :onclick "setsid -f steelbore-brightness popup" :onrightclick "setsid -f wezterm start -- steelbore-brightness tui" :onscroll "steelbore-brightness {} -q"
+                    (box :orientation "h" :spacing 3 :space-evenly false
+                      (label :class "ind-bright ind-bright-icon" :text ico-bright)
+                      (label :class "ind-bright" :text "''${beacon.brightness}%"))))
                 ;; Battery, then power, as on every panel. Drains, so low is bad; "--"
                 ;; (no battery) stays neutral. Icon and value 3 px apart like
                 ;; the rest; md-battery's ink fits its advance (RSB +50).
@@ -1096,6 +1099,28 @@
                 ;; off, picked in rofi (steelbore-power-menu, modules/desktops/shared.nix).
                 (button :onclick "setsid -f steelbore-power-menu"
                   (label :class "power" :text power-icon)))))
+
+          ;; The brightness slider, a small window under the bar's right end,
+          ;; opened and closed by `steelbore-brightness popup`. The handle follows
+          ;; `beacon`, so the keys move it too. :max is 101 because eww's scale
+          ;; keeps a page of 1 below its upper bound.
+          (defwidget brightness-popup []
+            (box :class "brightness-popup" :orientation "h" :spacing 10 :space-evenly false
+              (label :class "ind-bright ind-bright-icon" :text ico-bright)
+              (scale :class "brightness-slider" :hexpand true :min 1 :max 101 :round-digits 0
+                     :value {beacon.brightness} :timeout "1s"
+                     :onchange "steelbore-brightness set {} -q")
+              (label :class "ind-bright" :text "''${beacon.brightness}%")
+              (eventbox :onclick "setsid -f steelbore-brightness popup close"
+                (label :class "brightness-close" :text "x"))))
+
+          (defwindow brightness
+            :monitor 0
+            :geometry (geometry :x "-8px" :y "38px" :width "320px" :height "40px" :anchor "top right")
+            :stacking "fg"
+            :windowtype "dialog"
+            :wm-ignore true
+            (brightness-popup))
 
           (defwindow bar
             :monitor 0
@@ -1226,6 +1251,13 @@
           // left (18 px with the box's spacing); the battery follows at the
           // plain 10 px.
           .beacon-group { margin-left: 8px; }
+
+          // The brightness popup and its slider (role tokens only).
+          .brightness-popup { padding: 4px 12px; border: 2px solid ${steelborePalette.structure}; }
+          .brightness-slider trough { min-width: 180px; min-height: 6px; background-image: none; background-color: $background; border: 1px solid ${steelborePalette.structure}; }
+          .brightness-slider trough highlight { background-image: none; background-color: $accent; border: none; }
+          .brightness-slider slider { min-width: 14px; min-height: 14px; margin: -5px 0; background-image: none; background-color: $foreground; border: 1px solid ${steelborePalette.structure}; }
+          .brightness-close { color: $foreground; min-width: 18px; }
 
           .lang-en { color: $accent; }
           .lang-ar { color: $foreground; }

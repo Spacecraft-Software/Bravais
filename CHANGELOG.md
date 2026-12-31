@@ -17,6 +17,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Screen brightness control** (`steelbore-brightness`, Rust): a command line
+  (`get`, `set`, `up`, `down`, `--json`), a terminal slider (`tui`), and a
+  small popup slider on the Niri, Margo and LeftWM bars. Left click the bar's
+  brightness reading for the popup, right click for the terminal slider, or
+  scroll over it.
 - **A clipboard icon on the Niri, Margo and LeftWM bars.** Left click opens
   `ringboard-tui` in WezTerm, right click opens Ringboard's window, as
   Super+Ctrl+V does. The TTYs get nothing new.
