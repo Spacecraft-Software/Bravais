@@ -149,7 +149,8 @@ pub fn screen() -> MutexGuard<'static, ()> {
 pub fn enter() -> io::Result<DefaultTerminal> {
     watch_signals()?;
     let _screen = screen();
-    let terminal = ratatui::try_init()?;
+    // `try_init` can fail with raw mode already on and does not undo it.
+    let terminal = ratatui::try_init().inspect_err(|_| ratatui::restore())?;
     ACTIVE.store(true, Ordering::Release);
     // Set after `try_init`, so it runs before ratatui's hook leaves the
     // alternate screen: that screen keeps its own stack of keyboard flags.

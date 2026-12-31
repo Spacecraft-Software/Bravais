@@ -105,22 +105,33 @@ fn draw(frame: &mut Frame, light: &Backlight, error: Option<&str>, theme: &Activ
     frame.render_widget(Paragraph::new(help), help_area);
 }
 
-/// Change the level and re-read it.
+/// Change the level and re-read it. The level is read first too: the keys may
+/// have moved it, and a step has to start from where the panel is now.
 fn apply(light: &mut Backlight, level: Level) -> io::Result<()> {
+    reread(light)?;
     light.write(target(light, level, false))?;
     refresh(light);
     Ok(())
 }
 
-fn refresh(light: &mut Backlight) {
-    if let Some(root) = light.dir.parent() {
-        if let Some(new) = crate::backlight::scan(root)
+fn reread(light: &mut Backlight) -> io::Result<()> {
+    let new = light.dir.parent().and_then(|root| {
+        crate::backlight::scan(root)
             .into_iter()
             .find(|b| b.name == light.name)
-        {
-            *light = new;
-        }
-    }
+    });
+    *light = new.ok_or_else(|| {
+        io::Error::new(
+            io::ErrorKind::NotFound,
+            format!("cannot read the backlight {}", light.name),
+        )
+    })?;
+    Ok(())
+}
+
+/// Re-read for the display; a failed read keeps the last level shown.
+fn refresh(light: &mut Backlight) {
+    let _ = reread(light);
 }
 
 /// Run the full-screen slider until the user quits. `closed` and `forced`
@@ -216,6 +227,21 @@ mod tests {
         assert_eq!(k(KeyCode::Char('3')), Some(Key::Set(Level::To(30))));
         assert_eq!(k(KeyCode::Esc), Some(Key::Quit));
         assert_eq!(k(KeyCode::Char('x')), None);
+    }
+
+    #[test]
+    fn a_step_starts_from_the_level_the_panel_has_now() {
+        let root = std::env::temp_dir().join(format!("steelbore-step-{}", std::process::id()));
+        let panel = root.join("intel_backlight");
+        std::fs::create_dir_all(&panel).expect("fake sysfs");
+        std::fs::write(panel.join("max_brightness"), "100").expect("max");
+        std::fs::write(panel.join("brightness"), "40").expect("level");
+        let mut light = crate::backlight::scan(&root).remove(0);
+        // The brightness keys move the panel while the slider waits.
+        std::fs::write(panel.join("brightness"), "70").expect("level");
+        apply(&mut light, Level::Up(5)).expect("apply");
+        assert_eq!(light.raw, 75);
+        std::fs::remove_dir_all(root).expect("clean up");
     }
 
     #[test]

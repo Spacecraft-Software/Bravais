@@ -72,14 +72,16 @@ fn eww(config: &std::path::Path) -> Command {
 
 /// The config directory whose daemon answers, if any.
 pub fn running_config(forced: Option<PathBuf>) -> Option<PathBuf> {
-    let home = std::env::var_os("XDG_CONFIG_HOME")
-        .map(PathBuf::from)
-        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))?;
-    let x11_only =
-        std::env::var_os("WAYLAND_DISPLAY").is_none() && std::env::var_os("DISPLAY").is_some();
-    let dirs = match forced {
-        Some(dir) => vec![dir],
-        None => candidates(&home, x11_only).to_vec(),
+    // A directory given with `--config` needs no home to be found.
+    let dirs = if let Some(dir) = forced {
+        vec![dir]
+    } else {
+        let home = std::env::var_os("XDG_CONFIG_HOME")
+            .map(PathBuf::from)
+            .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))?;
+        let x11_only =
+            std::env::var_os("WAYLAND_DISPLAY").is_none() && std::env::var_os("DISPLAY").is_some();
+        candidates(&home, x11_only).to_vec()
     };
     dirs.into_iter()
         .find(|dir| dir.is_dir() && eww(dir).arg("ping").status().is_ok_and(|s| s.success()))

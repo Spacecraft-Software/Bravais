@@ -223,7 +223,11 @@ fn usage_error(e: &clap::Error) -> std::process::ExitCode {
         let _ = e.print();
         return std::process::ExitCode::from(if e.use_stderr() { 2 } else { 0 });
     }
-    let asked_json = std::env::args().any(|a| a == "--json" || a == "--format=json");
+    let args: Vec<String> = std::env::args().collect();
+    let asked_json = args.iter().any(|a| a == "--json" || a == "--format=json")
+        || args
+            .windows(2)
+            .any(|w| w[0] == "--format" && w[1] == "json");
     let out = Out::resolve(
         asked_json.then_some(Format::Json),
         ColorWhen::Auto,
@@ -327,6 +331,8 @@ fn pick(device: Option<&str>, command: &str) -> Result<Backlight> {
 }
 
 fn change(cli: &Cli, out: Out, command: &str, level: Change) -> Result<()> {
+    // Before any write: a rejected argument must leave the backlight alone.
+    check_fields(cli, command)?;
     let light = pick(cli.device.as_deref(), command)?;
     let raw = level::target(&light, level, cli.force);
     let changed = raw != light.raw;
@@ -364,7 +370,8 @@ fn write_error(light: &Backlight, e: &std::io::Error, command: &str) -> Box<AppE
     ))
 }
 
-fn report(cli: &Cli, out: Out, command: &str, light: &Backlight, changed: bool) -> Result<()> {
+/// Reject a `--fields` name that no record has.
+fn check_fields(cli: &Cli, command: &str) -> Result<()> {
     if let Some(bad) = cli.fields.iter().find(|f| !FIELDS.contains(&f.as_str())) {
         return Err(Box::new(AppError::new(
             "USAGE",
@@ -374,6 +381,11 @@ fn report(cli: &Cli, out: Out, command: &str, light: &Backlight, changed: bool) 
             command,
         )));
     }
+    Ok(())
+}
+
+fn report(cli: &Cli, out: Out, command: &str, light: &Backlight, changed: bool) -> Result<()> {
+    check_fields(cli, command)?;
     let full = json!({
         "device": light.name,
         "percent": light.percent(),
