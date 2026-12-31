@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Steelbore Bravais — Ratspace, a terminal-first Wayland desktop (Rust)
 #
-# Packaged from the `ratspace` flake input. Upstream ships no session file, so
+# The package is in-tree (pkgs/ratspace). Upstream ships no session file, so
 # the greeter entry and `start-ratspace` are made here. The settings go to
 # /etc/xdg/ratspace/ratspace.toml; a user's ~/.config/ratspace/ratspace.toml
 # replaces that file as a whole.
@@ -12,7 +12,7 @@
   config,
   lib,
   pkgs,
-  ratspace,
+  fenix,
   steelborePalette,
   ...
 }:
@@ -21,17 +21,11 @@ let
   # Two clipboard history tests write one database from several threads and
   # give up after a 1 s lock wait. They fail in every build here (the builder's
   # TMPDIR is a loop image, constraint #28), so they are skipped; the rest run.
-  # crane writes the test command into checkPhase, so the skips go there.
-  skips = lib.concatStringsSep " " [
-    "--skip=clipboard_history::tests::instances_record_to_the_same_list"
-    "--skip=clipboard_history::tests::instances_starting_together_all_open_the_file"
-  ];
-  package = ratspace.packages.${pkgs.stdenv.hostPlatform.system}.ratspace.overrideAttrs (old: {
-    checkPhase =
-      assert lib.assertMsg (lib.hasInfix "--features tty " old.checkPhase)
-        "ratspace: the test command changed; revisit the skipped tests";
-      lib.replaceStrings [ "--features tty " ] [ "--features tty -- ${skips} " ] old.checkPhase;
-  });
+  package =
+    (import ../../pkgs {
+      inherit pkgs;
+      rustToolchain = fenix.packages.${pkgs.stdenv.hostPlatform.system}.stable.minimalToolchain;
+    }).ratspace;
   p = steelborePalette;
 
   # A key on the Super leader.
@@ -155,10 +149,16 @@ let
 
   settings = (pkgs.formats.toml { }).generate "ratspace.toml" {
     font.family = "${(import ../../lib/terminal-theme.nix p).theme.font} Mono";
-    # us/ara on Super+Space or Ctrl+Space, as in the other sessions.
+    # The host's layouts (hosts/common.nix), switched on Super+Space as well
+    # as on the host's own key.
     keyboard = {
-      layout = "us,ara";
-      options = "grp:win_space_toggle,grp:ctrl_space_toggle";
+      inherit (config.services.xserver.xkb) layout;
+      options = lib.concatStringsSep "," (
+        lib.filter (o: o != "") [
+          config.services.xserver.xkb.options
+          "grp:win_space_toggle"
+        ]
+      );
     };
     bar.command = [
       (lib.getExe pkgs.i3status)

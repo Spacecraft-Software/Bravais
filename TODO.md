@@ -228,7 +228,7 @@ This document tracks the implementation status of the Bravais NixOS distribution
 
 ### Ratspace (`ratspace.nix`)
 
-- [✓] Define `steelbore.desktops.ratspace` option; package from the pinned `ratspace` flake input
+- [✓] Define `steelbore.desktops.ratspace` option; in-tree package (`pkgs/ratspace`)
 - [✓] Greeter session, assertion, palette, font, shared keys, portals, xwayland-satellite
 - [ ] Verify on hardware: log in, keys, X11 app, screen sharing, detach and log in again, us/ara switch
 - [ ] Screen lock: Ratspace has none

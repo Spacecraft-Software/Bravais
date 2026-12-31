@@ -12,7 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **Ratspace** (Rust), a terminal-first Wayland desktop, as a greeter session
-  (`steelbore.desktops.ratspace`), from our fork pinned to a commit, with the
+  (`steelbore.desktops.ratspace`), packaged from our fork at a pinned commit
+  (`pkgs/ratspace`, built with a `fenix` stable toolchain), with the
   Bravais palette, font and shared keys. It has no screen locker: nothing
   locks it on idle, on suspend or with Super+L.
 

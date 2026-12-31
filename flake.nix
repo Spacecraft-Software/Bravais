@@ -229,13 +229,10 @@
     calinator.url = "github:smanookian/calinator";
     calinator.inputs.nixpkgs.follows = "nixpkgs-unstable";
 
-    # ratspace — a terminal-first Wayland desktop (Rust), our fork of
-    # orhun/ratspace, packaged as third-party software (MIT OR Apache-2.0).
-    # Pinned to a commit: move it here to update. It needs Rust 1.101, newer
-    # than either channel, so it keeps its own fenix toolchain. It follows the
-    # stable nixpkgs so its graphics libraries match the host's drivers.
-    ratspace.url = "github:Spacecraft-Software/ratspace/d8a62c6c9f464114a1bc768957b9fa317350162e";
-    ratspace.inputs.nixpkgs.follows = "nixpkgs";
+    # fenix — Rust toolchains. Only for pkgs/ratspace, which needs Rust 1.101,
+    # newer than either nixpkgs channel; it takes the STABLE toolchain.
+    fenix.url = "github:nix-community/fenix";
+    fenix.inputs.nixpkgs.follows = "nixpkgs";
   };
 
   outputs =
@@ -267,7 +264,7 @@
       pathfinder,
       fairing,
       calinator,
-      ratspace,
+      fenix,
       ...
     }@inputs:
     let
@@ -613,7 +610,7 @@
               mcp-servers
               pathfinder
               calinator
-              ratspace
+              fenix
               sonora
               rendezvous
               ;
@@ -675,6 +672,7 @@
                   engram
                   pathfinder
                   calinator
+                  fenix
                   rendezvous
                   ;
                 brandingSrc = branding;
@@ -740,6 +738,7 @@
             config.allowUnfree = true;
           };
           inherit branding rqbit paperwm;
+          rustToolchain = fenix.packages.${system}.stable.minimalToolchain;
           resource-monitor = resource-monitor;
           steelboreToml = (mkPalette defaultPalette).tomlFile;
           adguard = {

@@ -205,6 +205,10 @@ Super+Ctrl+B, Super+Ctrl+T. Super+Shift+E detaches to the greeter and keeps
 programs running. It has no lock, drop-down terminal, media or brightness
 keys, screenshot key or cheat-sheet.
 
+Two shared keys act differently there: Super+Return opens a terminal pane
+inside Ratspace, not WezTerm, and Super+Q closes the active pane with the
+apps in it. Super+Shift+Q closes only the focused app window.
+
 ## Known gaps
 
 - COSMIC's drop-down terminal does not drop down from the top edge: COSMIC

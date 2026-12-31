@@ -11,7 +11,8 @@
 # AdGuard source inputs) and `rqbit` (the rqbit source) are optional the
 # same way: only the packages built from them read them. `steelboreToml` (the
 # palette contract, `steelborePalette.tomlFile`) is optional the same way;
-# only cyclorama embeds it.
+# only cyclorama embeds it. `rustToolchain` (a fenix stable toolchain) is
+# optional the same way: only ratspace, which needs a newer Rust, reads it.
 {
   pkgs,
   branding ? null,
@@ -20,6 +21,7 @@
   paperwm ? null,
   resource-monitor ? null,
   steelboreToml ? null,
+  rustToolchain ? null,
 }:
 let
   # AdGuard CLI's input is a release tarball; its version is the one in the
@@ -114,4 +116,5 @@ in
   steelbore-vpn = pkgs.callPackage ./steelbore-vpn/package.nix { };
   browser-cap = pkgs.callPackage ./browser-cap/package.nix { };
   margo = pkgs.callPackage ./margo/package.nix { };
+  ratspace = pkgs.callPackage ./ratspace/package.nix { inherit rustToolchain; };
 }
