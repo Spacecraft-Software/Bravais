@@ -69,6 +69,7 @@ bravais/
 │   │   ├── cosmic.nix             # COSMIC DE on Wayland
 │   │   ├── niri.nix               # Niri + Ironbar (The Steelbore Standard)
 │   │   ├── margo.nix              # Margo (Rust port of mango) on Wayland
+│   │   ├── ratspace.nix           # Ratspace terminal-first desktop on Wayland
 │   │   ├── plasma.nix             # KDE Plasma on Wayland/X11
 │   │   └── leftwm.nix             # LeftWM + Polybar on X11
 │   ├── login/                     # Display/login managers
@@ -185,6 +186,7 @@ Bravais officially provisions definitions for four primary desktop targets:
 | **GNOME** | Wayland | GNOME Shell | GNOME | De-bloated GNOME with curated extensions |
 | **LeftWM** | X11 | Polybar | rlaunch/rofi | High-performance Rust tiling fallback |
 | **Margo** | Wayland | Eww | anyrun | Rust/Smithay port of mango: tags, layouts and mango's animations |
+| **Ratspace** | Wayland | i3status | component picker | Third-party terminal-first desktop (Rust); no screen lock |
 
 ## Terminal Emulators
 

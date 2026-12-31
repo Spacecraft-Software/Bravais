@@ -77,6 +77,7 @@
     desktops.niri.enable = true;
     desktops.niriUnmax.enable = true; # revert Chrome-style post-open self-maximize
     desktops.margo.enable = true; # mango-style tags + fluid animations, Rust/Smithay (pkgs/margo)
+    desktops.ratspace.enable = true; # terminal-first compositor; no screen locker (modules/desktops/ratspace.nix)
     desktops.leftwm.enable = true;
     desktops.leftwm.compositor = "ricom"; # or "picom", the module default
     desktops.mouseWorkspaceNav.enable = true; # side buttons to workspace left/right (see modules/desktops/mouse-workspace-nav.nix)

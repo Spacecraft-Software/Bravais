@@ -128,6 +128,7 @@ let
     "wayland-sessions/ion-shell.desktop"
     "wayland-sessions/margo.desktop"
     "wayland-sessions/niri.desktop"
+    "wayland-sessions/ratspace.desktop"
     "xsessions/leftwm.desktop"
     "wayland-sessions/cosmic.desktop"
     "wayland-sessions/gnome.desktop"
@@ -509,6 +510,7 @@ in
   environment.etc."greetd/environments".text = ''
     start-niri
     ${lib.optionalString config.steelbore.desktops.margo.enable "start-margo"}
+    ${lib.optionalString config.steelbore.desktops.ratspace.enable "start-ratspace"}
     start-cosmic
     start-plasma
     start-gnome

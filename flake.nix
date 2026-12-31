@@ -228,6 +228,14 @@
     # main, bumped by `nix flake update` like every other input.
     calinator.url = "github:smanookian/calinator";
     calinator.inputs.nixpkgs.follows = "nixpkgs-unstable";
+
+    # ratspace — a terminal-first Wayland desktop (Rust), our fork of
+    # orhun/ratspace, packaged as third-party software (MIT OR Apache-2.0).
+    # Pinned to a commit: move it here to update. It needs Rust 1.101, newer
+    # than either channel, so it keeps its own fenix toolchain. It follows the
+    # stable nixpkgs so its graphics libraries match the host's drivers.
+    ratspace.url = "github:Spacecraft-Software/ratspace/d8a62c6c9f464114a1bc768957b9fa317350162e";
+    ratspace.inputs.nixpkgs.follows = "nixpkgs";
   };
 
   outputs =
@@ -259,6 +267,7 @@
       pathfinder,
       fairing,
       calinator,
+      ratspace,
       ...
     }@inputs:
     let
@@ -604,6 +613,7 @@
               mcp-servers
               pathfinder
               calinator
+              ratspace
               sonora
               rendezvous
               ;

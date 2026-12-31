@@ -193,6 +193,18 @@ These are kept as they are; they do not collide with the shared keys.
   move, Super+Ctrl+Shift+H/J/K/L resize, Super+Ctrl+R reload, Super+F10
   monitors off, Super+wheel tags.
 
+## Ratspace
+
+Ratspace is not one of the five sessions above. Its list in
+`modules/desktops/ratspace.nix` follows the shared keys where Ratspace has the
+action: Super+D and Super+A (component picker), Super+Return, Super+Q,
+Super+F, Super+V, Super+1…9 (tabs), Super+Shift+1…9, Super+Ctrl+←/→,
+Super+arrows and Super+Alt+H/J/K/L, Super+W (its Space overview), Super+Space
+and Ctrl+Space (layout), Super+Ctrl+Space (next tiling layout), Super+Ctrl+A,
+Super+Ctrl+B, Super+Ctrl+T. Super+Shift+E detaches to the greeter and keeps
+programs running. It has no lock, drop-down terminal, media or brightness
+keys, screenshot key or cheat-sheet.
+
 ## Known gaps
 
 - COSMIC's drop-down terminal does not drop down from the top edge: COSMIC

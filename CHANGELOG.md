@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Ratspace** (Rust), a terminal-first Wayland desktop, as a greeter session
+  (`steelbore.desktops.ratspace`), from our fork pinned to a commit, with the
+  Bravais palette, font and shared keys. It has no screen locker: nothing
+  locks it on idle, on suspend or with Super+L.
+
 ### Fixed
 
 - **Mic mute works again on Niri and Margo.** The key, and a right click on the
