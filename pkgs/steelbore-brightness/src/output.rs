@@ -342,7 +342,7 @@ fn csv(value: &Value) -> String {
     format!("{}\n{}\n", head.join(","), row.join(","))
 }
 
-fn is_agent_env() -> bool {
+pub fn is_agent_env() -> bool {
     for v in ["AI_AGENT", "AGENT"] {
         if std::env::var_os(v).is_some_and(|val| !val.is_empty()) {
             return true;

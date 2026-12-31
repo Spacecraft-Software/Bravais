@@ -1067,7 +1067,8 @@ path (disko reinstall or in-place) is still undecided.
 
 - [✓] `steelbore-brightness` (Rust): CLI, terminal slider, popup control
 - [✓] Popup slider on the Niri, Margo and LeftWM eww bars
-- [ ] Check on the ThinkPad: popup position and drag on Niri, Margo and LeftWM; write access as `mj`
+- [✓] Tested on the ThinkPad by the user (2026-12-31)
+- [✓] Terminal protocols in the slider (`spacecraft-tui-protocols`): kitty keyboard
 - [ ] External monitors (DDC/CI) are not covered
 
 ## Known Issues & Notes

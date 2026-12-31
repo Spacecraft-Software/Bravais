@@ -14,10 +14,11 @@ use ratatui::layout::{Constraint, Layout};
 use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::Line;
 use ratatui::widgets::{Block, Gauge, Paragraph};
-use ratatui::Frame;
+use ratatui::{DefaultTerminal, Frame};
 
 use crate::backlight::Backlight;
 use crate::level::{target, Level};
+use crate::term;
 use crate::theme::{nearest_256, Active, Depth, Role};
 
 /// How often the level is re-read, so the keys and the bar show here too.
@@ -122,34 +123,60 @@ fn refresh(light: &mut Backlight) {
     }
 }
 
-/// Run the full-screen slider until the user quits.
-pub fn run(mut light: Backlight, step: u8, theme: &Active) -> io::Result<()> {
-    let mut terminal = ratatui::try_init()?;
+/// Run the full-screen slider until the user quits. `closed` and `forced`
+/// decide the keyboard protocol (term.rs); what was decided is returned.
+pub fn run(
+    mut light: Backlight,
+    step: u8,
+    theme: &Active,
+    closed: Option<&'static str>,
+    forced: Option<bool>,
+) -> io::Result<term::State> {
+    let mut terminal = term::enter()?;
+    // Asked once, with the terminal already raw, so no reply is echoed.
+    let keyboard = term::keyboard(closed, forced, term::probe);
+    let result = session(&mut terminal, &mut light, step, theme, keyboard);
+    {
+        let _screen = term::screen();
+        term::restore();
+    }
+    result.map(|()| keyboard)
+}
+
+/// Draw and read keys until a quit key or an error.
+fn session(
+    terminal: &mut DefaultTerminal,
+    light: &mut Backlight,
+    step: u8,
+    theme: &Active,
+    keyboard: term::State,
+) -> io::Result<()> {
+    if keyboard.enabled {
+        term::push_keyboard()?;
+    }
     let mut error: Option<String> = None;
-    let result = loop {
-        if let Err(e) = terminal.draw(|f| draw(f, &light, error.as_deref(), theme)) {
-            break Err(e);
+    loop {
+        {
+            let _screen = term::screen();
+            terminal.draw(|f| draw(f, light, error.as_deref(), theme))?;
         }
-        match event::poll(REFRESH) {
-            Ok(false) => refresh(&mut light),
-            Ok(true) => match event::read() {
-                Ok(Event::Key(k)) if k.kind != KeyEventKind::Release => {
-                    match key(k.code, k.modifiers, step) {
-                        Some(Key::Quit) => break Ok(()),
-                        Some(Key::Set(level)) => {
-                            error = apply(&mut light, level).err().map(|e| e.to_string());
-                        }
-                        None => {}
+        if !event::poll(REFRESH)? {
+            refresh(light);
+            continue;
+        }
+        match event::read()? {
+            Event::Key(k) if k.kind != KeyEventKind::Release => {
+                match key(k.code, k.modifiers, step) {
+                    Some(Key::Quit) => return Ok(()),
+                    Some(Key::Set(level)) => {
+                        error = apply(light, level).err().map(|e| e.to_string());
                     }
+                    None => {}
                 }
-                Ok(_) => {}
-                Err(e) => break Err(e),
-            },
-            Err(e) => break Err(e),
+            }
+            _ => {}
         }
-    };
-    ratatui::restore();
-    result
+    }
 }
 
 /// Accessible mode: announce the level, read `+`, `-`, a number or `q`.

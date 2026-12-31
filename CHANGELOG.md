@@ -21,7 +21,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`get`, `set`, `up`, `down`, `--json`), a terminal slider (`tui`), and a
   small popup slider on the Niri, Margo and LeftWM bars. Left click the bar's
   brightness reading for the popup, right click for the terminal slider, or
-  scroll over it.
+  scroll over it. The terminal slider uses the kitty keyboard protocol where
+  the terminal has it (`--term-protocols` or `SPACECRAFT_TERM_PROTOCOLS`
+  overrides).
 - **A clipboard icon on the Niri, Margo and LeftWM bars.** Left click opens
   `ringboard-tui` in WezTerm, right click opens Ringboard's window, as
   Super+Ctrl+V does. The TTYs get nothing new.

@@ -12,7 +12,8 @@
 // covered.
 //
 // Standard §3.1: no `unwrap`/`expect` on a fallible runtime path, no `unsafe`.
-// Standard §3.2: single-threaded; the work is a few small file reads.
+// Standard §3.2: serial work, a few small file reads. The slider adds one
+// thread, which only waits for a signal so that it can restore the terminal.
 //
 // Rust guideline compliant 2026-05-18
 
@@ -20,6 +21,7 @@ mod backlight;
 mod level;
 mod output;
 mod popup;
+mod term;
 mod theme;
 mod tui;
 
@@ -98,6 +100,17 @@ struct Cli {
     /// Restrict the record to these fields (comma-separated)
     #[arg(long, global = true, value_delimiter = ',')]
     fields: Vec<String>,
+
+    /// Force terminal protocols on or off, such as `-keyboard` (also
+    /// `SPACECRAFT_TERM_PROTOCOLS`; the flag wins)
+    #[arg(
+        long,
+        global = true,
+        value_name = "LIST",
+        allow_hyphen_values = true,
+        value_parser = term::Request::parse
+    )]
+    term_protocols: Option<term::Request>,
 
     /// Steelbore theme slug; the machine's declared theme by default
     #[arg(long, global = true)]
@@ -260,10 +273,29 @@ fn run(cli: &Cli, out: Out) -> Result<()> {
             Ok(())
         }
         Cmd::Describe => {
-            emit_document(out, &command("describe"), &describe());
+            let cmd = command("describe");
+            let forced = protocols(cli, &cmd)?.keyboard;
+            emit_document(out, &cmd, &describe(forced));
             Ok(())
         }
     }
+}
+
+/// The `--term-protocols` list laid over the variable's.
+fn protocols(cli: &Cli, command: &str) -> Result<term::Request> {
+    let env = match std::env::var(term::ENV) {
+        Ok(list) => term::Request::parse(&list).map_err(|e| {
+            Box::new(AppError::new(
+                "USAGE",
+                Exit::Usage,
+                format!("{}: {e}", term::ENV),
+                format!("env -u {} {command}", term::ENV),
+                command,
+            ))
+        })?,
+        Err(_) => term::Request::default(),
+    };
+    Ok(cli.term_protocols.unwrap_or_default().over(env))
 }
 
 fn sysfs_root() -> PathBuf {
@@ -389,6 +421,7 @@ fn slider(cli: &Cli, out: Out, step: u8, accessible: bool) -> Result<()> {
             &command,
         )));
     }
+    let forced = protocols(cli, &command)?.keyboard;
     let mut inputs = theme::Inputs::from_env(cli.theme.clone(), linear);
     inputs.no_color |= cli.no_color || cli.color == ColorWhen::Never;
     let theme = theme::Active::resolve(&inputs);
@@ -397,9 +430,20 @@ fn slider(cli: &Cli, out: Out, step: u8, accessible: bool) -> Result<()> {
         &format!("theme {} ({})", theme.slug, theme.source),
     );
     let result = if linear {
+        // Line in, line out: nothing is probed and no sequence is sent.
         tui::run_linear(light, step)
     } else {
-        tui::run(light, step, &theme)
+        let closed = term::gate(
+            output::is_agent_env(),
+            std::env::var("TERM").ok().as_deref(),
+        );
+        tui::run(light, step, &theme, closed, forced).map(|keyboard| {
+            let state = if keyboard.enabled { "on" } else { "off" };
+            out.say(
+                Level::Info,
+                &format!("terminal protocol keyboard: {state} ({})", keyboard.reason),
+            );
+        })
     };
     result.map_err(|e| {
         Box::new(AppError::new(
@@ -483,8 +527,11 @@ fn schema() -> Value {
             "steelbore-brightness schema": { "description": "This document" },
             "steelbore-brightness describe": { "description": "Capability manifest" }
         },
-        "global_flags": ["--device", "--dry-run", "--theme", "--json", "--format human|json|jsonl|yaml|csv|explore", "--fields", "--color", "--no-color", "--verbose", "--quiet", "--print0", "--force|--yes", "--absolute-time"],
-        "environment": { "STEELBORE_BRIGHTNESS_SYSFS": "directory to scan instead of /sys/class/backlight (tests)" },
+        "global_flags": ["--device", "--dry-run", "--term-protocols", "--theme", "--json", "--format human|json|jsonl|yaml|csv|explore", "--fields", "--color", "--no-color", "--verbose", "--quiet", "--print0", "--force|--yes", "--absolute-time"],
+        "environment": {
+            "STEELBORE_BRIGHTNESS_SYSFS": "directory to scan instead of /sys/class/backlight (tests)",
+            "SPACECRAFT_TERM_PROTOCOLS": "as --term-protocols, which wins over it"
+        },
         "exit_codes": {
             "0": "success",
             "1": "general failure",
@@ -495,7 +542,12 @@ fn schema() -> Value {
     })
 }
 
-fn describe() -> Value {
+fn describe(keyboard: Option<bool>) -> Value {
+    let keyboard = match keyboard {
+        Some(true) => "forced on",
+        Some(false) => "forced off",
+        None => "probed when the slider starts",
+    };
     json!({
         "tool": NAME,
         "version": env!("CARGO_PKG_VERSION"),
@@ -506,6 +558,13 @@ fn describe() -> Value {
         "reads": [backlight::DEFAULT_ROOT],
         "writes": ["/sys/class/backlight/<device>/brightness"],
         "privileges": "none as root; brightnessctl's udev rule gives the video group write access",
+        "term_protocols": {
+            "flag": "--term-protocols",
+            "environment": term::ENV,
+            "names": term::NAMES,
+            "keyboard": keyboard,
+            "not_used": &term::NAMES[1..],
+        },
     })
 }
 

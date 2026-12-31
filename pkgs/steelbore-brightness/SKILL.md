@@ -17,5 +17,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 - The floor is 1 %. `set 0` needs `--force` and turns the panel black.
 - `popup` toggles the slider window on the Niri, Margo and LeftWM bars.
 - `tui` needs a terminal. Do not run it from an agent.
+- `--term-protocols=-keyboard` turns off the slider's kitty keyboard protocol;
+  `SPACECRAFT_TERM_PROTOCOLS` does the same, and the flag wins.
 - Exit codes: 0 ok, 2 usage, 3 no backlight or no bar, 4 permission.
 - External monitors are not covered.
