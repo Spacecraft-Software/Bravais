@@ -27,11 +27,13 @@
   libgbm,
   libinput,
   libxkbcommon,
+  pam,
   pixman,
   seatd,
   udev,
   wayland,
   libglvnd,
+  vulkan-loader,
   libx11,
   libxcb,
   libxcursor,
@@ -47,6 +49,7 @@ let
   # Libraries the binary opens at run time.
   dlopenPath = lib.makeLibraryPath [
     libglvnd
+    vulkan-loader # the lock screen's shaders
     libx11
     libxcb
     libxcursor
@@ -58,19 +61,19 @@ let
 in
 rustPlatform.buildRustPackage {
   pname = "ratspace";
-  version = "0.5.0-unstable-2026-12-29";
+  version = "0.6.0";
 
   src = fetchFromGitHub {
     owner = "Spacecraft-Software";
     repo = "ratspace";
-    rev = "d8a62c6c9f464114a1bc768957b9fa317350162e";
-    hash = "sha256-7SQx2TVGT64A9WM5YI9osVKnrY8z/R8MDG2tSKaqVdw=";
+    rev = "47558810cb7945c4ac6c7d48e7200012be56d224";
+    hash = "sha256-w591xwmfUI8I+9Tn+u8qmv1+iL45KE60OwWWi83ugn0=";
   };
 
-  cargoHash = "sha256-EB9C6lSsFqHGaOj9YcUAMl8ODWUNwmtj4dEchSeRB3I=";
+  cargoHash = "sha256-uxnZAU5iNYL75v+hCK5DwO8Yh0LH1lMWab7pZUWKQAk=";
 
-  # The release binary supports direct TTY output beside the nested and
-  # headless modes.
+  # Direct TTY output beside the nested and headless modes. The default
+  # features add remotes and the screen locker.
   buildFeatures = [ "tty" ];
 
   nativeBuildInputs = [
@@ -83,6 +86,7 @@ rustPlatform.buildRustPackage {
     libgbm
     libinput
     libxkbcommon
+    pam
     pixman
     seatd
     udev
@@ -101,6 +105,20 @@ rustPlatform.buildRustPackage {
       --replace-fail '#!/bin/sh' '#!${runtimeShell}'
     substituteInPlace crates/ratspace/tests/{headless,sessions}.rs \
       --replace-fail '"/bin/sh"' '"${runtimeShell}"'
+    # The tests below name tools under /usr/bin, which the builder lacks. The
+    # costs test links /bin/sh as "codex", and the builder's shell is busybox,
+    # which refuses that name.
+    substituteInPlace crates/ratspace/tests/sessions/sources.rs \
+      --replace-fail '"/usr/bin/cat"' '"${coreutils}/bin/cat"' \
+      --replace-fail '"/usr/bin/sh"' '"${runtimeShell}"'
+    substituteInPlace crates/ratspace/tests/sessions/streams.rs \
+      --replace-fail '"/bin/sh"' '"${runtimeShell}"'
+    substituteInPlace crates/ratspace/tests/sessions/ports.rs \
+      --replace-fail ':/usr/bin:/bin"' ':${coreutils}/bin:/bin"'
+    # A race: the shell prompt can reach the screen before the notification
+    # reads its line, and becomes part of the text. Hold the prompt back.
+    substituteInPlace crates/ratspace/tests/sessions/viewer/notifications.rs \
+      --replace-fail "printf '{events}'" "printf '{events}'; sleep 2"
   '';
 
   # nixpkgs' cargo hook points these crates at system libraries, even where

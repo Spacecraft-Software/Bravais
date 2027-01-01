@@ -1309,9 +1309,11 @@ Key bindings:
 
 **Option:** `steelbore.desktops.ratspace.enable` (`modules/desktops/ratspace.nix`)
 
-Third-party (MIT OR Apache-2.0) Rust/Smithay compositor with a built-in terminal multiplexer, packaged in-tree (`pkgs/ratspace`) from our fork's source at a pinned commit, and built with the stable toolchain of the `fenix` input (it needs Rust 1.101, newer than either channel). The greeter entry runs `start-ratspace`, which creates the `steelbore` desktop or reattaches to it. `/etc/xdg/ratspace/ratspace.toml` carries the palette roles, the terminal font, the us/ara layouts, an i3status bar with an ISO 8601 clock and the shared keys; a user's `~/.config/ratspace/ratspace.toml` replaces it as a whole. X11 apps run through xwayland-satellite, screen sharing through xdg-desktop-portal-wlr. It is not part of `modules/desktops/shared.nix`.
+Third-party (MIT OR Apache-2.0) Rust/Smithay compositor with a built-in terminal multiplexer, packaged in-tree (`pkgs/ratspace`) from our fork's source at a pinned commit, and built with the stable toolchain of the `fenix` input (it needs Rust 1.101, newer than either channel). The greeter entry runs `start-ratspace`, which creates the `steelbore` desktop or reattaches to it. `/etc/xdg/ratspace/ratspace.toml` carries the palette roles, the terminal font, the us/ara layouts, Ratspace's own bar with an ISO 8601 clock, the media and brightness keys (SwayOSD) and the shared keys; a user's `~/.config/ratspace/ratspace.toml` replaces it as a whole. X11 apps run through xwayland-satellite, screen sharing through xdg-desktop-portal-wlr. It is not part of `modules/desktops/shared.nix`.
 
-**Known gaps:** no screen lock or idle handling (Ratspace does not implement ext-session-lock), no drop-down terminal, no media or brightness keys, no screenshot key (`ratspace screenshot` works), no launcher beyond its component picker.
+The built-in locker (spacelock, PAM service `spacelock`, password only) locks on Super+L, after five minutes idle, and on Super+Shift+S before suspending.
+
+**Known gaps:** no lock on a lid close or on any suspend Ratspace did not start, no fingerprint unlock, no drop-down terminal, no launcher beyond its component picker.
 
 ### 9.6 Shared bare-WM services (`modules/desktops/shared.nix`)
 

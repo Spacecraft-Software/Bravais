@@ -186,7 +186,7 @@ Bravais officially provisions definitions for four primary desktop targets:
 | **GNOME** | Wayland | GNOME Shell | GNOME | De-bloated GNOME with curated extensions |
 | **LeftWM** | X11 | Polybar | rlaunch/rofi | High-performance Rust tiling fallback |
 | **Margo** | Wayland | Eww | anyrun | Rust/Smithay port of mango: tags, layouts and mango's animations |
-| **Ratspace** | Wayland | i3status | component picker | Third-party terminal-first desktop (Rust); no screen lock |
+| **Ratspace** | Wayland | built-in | component picker | Third-party terminal-first desktop (Rust); no lock on lid close |
 
 ## Terminal Emulators
 

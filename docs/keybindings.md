@@ -53,7 +53,7 @@ WezTerm).
 | Keyring unlock (rescue) | Super+Shift+U | Every session |
 | Keyboard settings | F11 (the keyboard key, `XF86KbdLightOnOff`) | GNOME: Settings › Keyboard. Plasma: System Settings › Keyboard (`kcm_keyboard`). COSMIC: Settings › Keyboard. Niri, Margo and LeftWM have no settings app, so the key does nothing there, by choice. GNOME's and Plasma's stock keyboard-backlight toggle gives the key up; the backlight is Fn+Space, handled by the firmware |
 | Browser | F12 (the star key, `XF86Favorites`) · Shift+F12 = choose | Every session runs `steelbore-browser open`, which starts the saved browser, or the system default when none is saved. Shift+F12 runs `steelbore-browser pick`: a rofi list of every installed browser (any desktop entry with the `WebBrowser` category or an `https` handler, Flatpak ones included, so BrowserOS neo and Opera appear), "System default" first; the choice is saved to `~/.config/steelbore/browser` at once, with no rebuild, and opens. `steelbore-browser set <name>` and `list --json` do the same from a shell. Plain F12 (with Fn) stays the application's: developer tools, Yakuake on Plasma |
-| Cheat-sheet | Super+Shift+/ | WMs. GNOME, Plasma and COSMIC open their keyboard-shortcut settings instead |
+| Cheat-sheet | Super+Shift+/ | WMs and Ratspace. GNOME, Plasma and COSMIC open their keyboard-shortcut settings instead |
 | Screenshot | Print = region or the screenshot UI · Super+Print = focused window · Shift+Print = whole screen | Margo has no window capture yet (no `mscreenshot` in the package) |
 
 ## Drop-down terminal
@@ -197,17 +197,105 @@ These are kept as they are; they do not collide with the shared keys.
 
 Ratspace is not one of the five sessions above. Its list in
 `modules/desktops/ratspace.nix` follows the shared keys where Ratspace has the
-action: Super+D and Super+A (component picker), Super+Return, Super+Q,
-Super+F, Super+V, Super+1…9 (tabs), Super+Shift+1…9, Super+Ctrl+←/→,
-Super+arrows and Super+Alt+H/J/K/L, Super+W (its Space overview), Super+Space
-and Ctrl+Space (layout), Super+Ctrl+Space (next tiling layout), Super+Ctrl+A,
-Super+Ctrl+B, Super+Ctrl+T. Super+Shift+E detaches to the greeter and keeps
-programs running. It has no lock, drop-down terminal, media or brightness
-keys, screenshot key or cheat-sheet.
+action. **Super+Shift+/** shows the list in a floating pane; it is generated
+from the bindings, so change those and it follows.
 
-Two shared keys act differently there: Super+Return opens a terminal pane
-inside Ratspace, not WezTerm, and Super+Q closes the active pane with the
-apps in it. Super+Shift+Q closes only the focused app window.
+Some shared keys act differently there:
+
+- Super+Return opens a terminal pane inside Ratspace, not WezTerm.
+- Super+Q closes the active pane with the apps in it (Super+Shift+Q closes only
+  the focused app window).
+- Super+` is a floating shell that the same key hides, not a WezTerm window
+  that slides from the top.
+- Super+Shift+F is fullscreen, as Ratspace has no maximize.
+
+It has no caffeine key, and the mouse thumb buttons are not bound.
+
+The tables compare upstream's defaults (v0.6.0) with ours. Keys need Super
+unless shown otherwise; "-" means not bound. Update them when a binding or the
+pinned Ratspace version changes.
+
+### Panes and windows
+
+| Action | Upstream | Ours |
+|---|---|---|
+| New pane / in home | N / Shift+N | same |
+| New remote pane / in home | Ctrl+N / Ctrl+Shift+N | same |
+| New terminal | Enter | same |
+| Toggle terminal focus | Shift+Enter | same |
+| Close app window | W | Shift+Q |
+| Close pane | Q, Shift+Q | Q |
+| Previous / next pane | H / L | - (L locks) |
+| Focus left, right, up, down | arrows | arrows, Alt+H/L/K/J |
+| Overview (Space) | Space | W (Super+Space switches us/ara) |
+| Next tiling layout | \\ | Ctrl+Space |
+| Floating pane | F | V |
+| Fullscreen | Z | F, Z, Shift+F |
+| Move pane | in move mode | Shift+arrows, Shift+H/J/K/L |
+| Drop-down shell | - | ` |
+| Pin | P | same |
+| Move mode / resize mode | M / R | same |
+
+### Components and activity
+
+| Action | Upstream | Ours |
+|---|---|---|
+| Component picker | C | C, D, A, Shift+D |
+| Clipboard / emoji | Y / . | Y or Ctrl+V / . |
+| Edit scrollback | E | same |
+| Dictate | V | Shift+V |
+| Show status bar | Shift | same |
+| Next running task | I | same |
+| Next alert / return | A / Shift+A | G / Shift+G |
+| Wi-Fi popup | Shift+W | - (click the bar) |
+| Bluetooth popup | Shift+B | Ctrl+B |
+| Volume popup | Shift+V | Ctrl+A |
+| Audio / Bluetooth settings (GUI) | - | Shift+A / Shift+B |
+| Keyring unlock | - | Shift+U |
+| Touchpad off / on | - | Ctrl+T |
+| Cheat sheet | - | Shift+/ |
+
+### Tabs and font size
+
+| Action | Upstream | Ours |
+|---|---|---|
+| New tab / in home / close | T / Shift+T / X | same |
+| Previous / next tab | [ / ] | [ / ], Ctrl+Left/Right |
+| Tabs 1-9, move pane there | 1-9, Shift+1-9 | same |
+| Tab 10, move pane there | 0, Shift+0 | - |
+| Tabs 11-20 | Ctrl+1-0 | - |
+| Pane font bigger, smaller, reset | =, -, Home | =, -, 0 |
+| All fonts bigger, smaller, reset | Shift with those | Shift with ours |
+
+### Session, screenshots, hardware keys
+
+| Action | Upstream | Ours |
+|---|---|---|
+| Lock | Shift+L | L |
+| Lock and suspend | Shift+S | same |
+| Detach | Shift+D | Shift+E |
+| Reconnect remote | Shift+R | same |
+| Screenshot, whole screen | Print (no Super) | Shift+Print (no Super) |
+| Screenshot, region | Shift+Print (no Super) | Print (no Super) |
+| Screenshot, pane | Super+Print | same |
+| Volume, mute, mic keys | `wpctl` | same keys, SwayOSD popup |
+| Brightness keys | `light` | same keys, SwayOSD popup |
+| Play, next, previous, stop | - | `playerctl` |
+| Star key, Shift+star (no Super) | - | browser: open, choose |
+| Bluetooth, airplane, keyboard light keys | - | as on Niri |
+
+### Unchanged from upstream
+
+| Mode | Keys |
+|---|---|
+| Terminal (no Super) | Ctrl+Alt+C copy, Ctrl+Alt+V paste, Ctrl+Shift+Space Vi mode |
+| Overview (Space) | arrows pan; Ctrl+= / Ctrl+- zoom; Ctrl+Home reset; Shift+F fit; O arrange; Shift+H/K/J/Right move pane; Shift+C connect; S snapshot |
+| Move and resize modes | H/J/K/L or arrows; Enter or Esc leaves |
+
+In the overview its keys win, so the arrows pan instead of moving focus.
+
+Dictation needs a speech model: the first time, download it from the Voice
+pane.
 
 ## Known gaps
 

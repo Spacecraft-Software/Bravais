@@ -231,7 +231,8 @@ This document tracks the implementation status of the Bravais NixOS distribution
 - [✓] Define `steelbore.desktops.ratspace` option; in-tree package (`pkgs/ratspace`)
 - [✓] Greeter session, assertion, palette, font, shared keys, portals, xwayland-satellite
 - [ ] Verify on hardware: log in, keys, X11 app, screen sharing, detach and log in again, us/ara switch
-- [ ] Screen lock: Ratspace has none
+- [✓] Screen lock and idle lock (built into 0.6.0), media keys, screenshot keys
+- [ ] Lock on lid close and on other suspends (not in upstream)
 
 ---
 

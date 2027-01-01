@@ -6,8 +6,9 @@
 # /etc/xdg/ratspace/ratspace.toml; a user's ~/.config/ratspace/ratspace.toml
 # replaces that file as a whole.
 #
-# Ratspace has no screen locker: it does not implement ext-session-lock, so
-# nothing locks this session on idle, on suspend or with Super+L.
+# The screen locker (spacelock) is built in: Super+L, five minutes idle, or
+# Super+Shift+S to lock and suspend. It does NOT lock on a lid close or any
+# other suspend it did not start.
 {
   config,
   lib,
@@ -18,9 +19,6 @@
 }:
 
 let
-  # Two clipboard history tests write one database from several threads and
-  # give up after a 1 s lock wait. They fail in every build here (the builder's
-  # TMPDIR is a loop image, constraint #28), so they are skipped; the rest run.
   package =
     (import ../../pkgs {
       inherit pkgs;
@@ -48,6 +46,7 @@ let
   keys = [
     (key "Shift" "ShowBar")
     (picker "d")
+    (chord "shift" "d" "ToggleComponent" // { component = "picker"; })
     (picker "a")
     (picker "c")
     (key "y" "ToggleComponent" // { component = "clipboard"; })
@@ -56,6 +55,27 @@ let
     (chord "shift" "e" "Detach") # back to the greeter; programs keep running
     (key "q" "ClosePane")
     (chord "shift" "q" "CloseWindow")
+    (key "l" "LockScreen")
+    (key "i" "NextActivity")
+    (
+      key "." "ToggleComponent"
+      // {
+        component = "emoji";
+        popup = true;
+      }
+    )
+    (chord "ctrl" "n" "NewRemotePane")
+    (chord "ctrl|shift" "n" "NewRemotePaneHome")
+    (chord "shift" "r" "ReconnectRemote")
+    (chord "shift" "v" "Dictate") # plain V is floating, as everywhere else
+    (popup "shift" "/" [
+      (lib.getExe pkgs.less)
+      "/etc/xdg/ratspace/keys.txt"
+    ])
+    # Screenshots, on the shared keys: region, whole screen, focused pane.
+    (key "Print" "ScreenshotRegion" // { leader = false; })
+    (chord "shift" "Print" "Screenshot" // { leader = false; })
+    (key "Print" "ScreenshotPane")
     (key "f" "TogglePaneFullscreen")
     (key "z" "TogglePaneFullscreen")
     (key "v" "ToggleFloatingPane")
@@ -92,6 +112,31 @@ let
     (chord "shift" "0" "ResetFontSize")
     (popup "ctrl" "a" [ "wiremix" ])
     (popup "ctrl" "b" [ "bluetui" ])
+    (chord "shift" "a" "Exec" // { command = [ "pavucontrol" ]; })
+    (chord "shift" "b" "Exec" // { command = [ "overskride" ]; })
+    (chord "shift" "u" "Exec" // { command = [ "steelbore-keyring-unlock" ]; })
+    (chord "ctrl" "v" "ToggleComponent" // { component = "clipboard"; })
+    (chord "shift" "f" "TogglePaneFullscreen") # maximize, elsewhere
+    # The drop-down terminal: a floating shell that the same key hides.
+    (
+      key "`" "ExecPopup"
+      // {
+        command = [
+          "sh"
+          "-c"
+          "exec \"$SHELL\""
+        ];
+      }
+    )
+    # Move the focused pane.
+    (chord "shift" "Left" "MoveLeft")
+    (chord "shift" "Right" "MoveRight")
+    (chord "shift" "Up" "MoveUp")
+    (chord "shift" "Down" "MoveDown")
+    (chord "shift" "h" "MoveLeft")
+    (chord "shift" "l" "MoveRight")
+    (chord "shift" "k" "MoveUp")
+    (chord "shift" "j" "MoveDown")
     (
       chord "ctrl" "t" "Exec"
       // {
@@ -104,25 +149,141 @@ let
   ]
   ++ tabs;
 
-  # The bar reads the i3bar protocol; the clock is ISO 8601 (Standard §14).
-  barConfig = pkgs.writeText "ratspace-i3status.conf" ''
-    general {
-      output_format = "i3bar"
-      colors = false
-      interval = 5
+  # Keys that act on this machine, even from a remote session. The list
+  # replaces Ratspace's own; SwayOSD draws the level popups, as on Niri.
+  swayosd = key: kind: value: {
+    inherit key;
+    leader = false;
+    repeat = value == "raise" || value == "lower";
+    command = [
+      "swayosd-client"
+      "--${kind}"
+      value
+    ];
+  };
+  media = key: verb: {
+    inherit key;
+    leader = false;
+    command = [
+      "playerctl"
+      verb
+    ];
+  };
+  # A hardware key that runs a command.
+  hw = k: command: {
+    key = k;
+    leader = false;
+    inherit command;
+  };
+  systemKeys = [
+    {
+      key = "s";
+      "with" = "shift";
+      lock = true; # suspends only once the lock screen is up
+      command = [
+        "systemctl"
+        "suspend"
+      ];
     }
-    order += "cpu_usage"
-    order += "memory"
-    order += "battery all"
-    order += "tztime local"
-    cpu_usage { format = "cpu %usage" }
-    memory { format = "ram %percentage_used" }
-    battery all {
-      format = "bat %percentage"
-      format_down = ""
-    }
-    tztime local { format = "%Y-%m-%d %H:%M:%S %z" }
-  '';
+    (swayosd "XF86AudioRaiseVolume" "output-volume" "raise")
+    (swayosd "XF86AudioLowerVolume" "output-volume" "lower")
+    (swayosd "XF86AudioMute" "output-volume" "mute-toggle")
+    (swayosd "XF86AudioMicMute" "input-volume" "mute-toggle")
+    (swayosd "XF86MonBrightnessUp" "brightness" "raise")
+    (swayosd "XF86MonBrightnessDown" "brightness" "lower")
+    (media "XF86AudioPlay" "play-pause")
+    (media "XF86AudioNext" "next")
+    (media "XF86AudioPrev" "previous")
+    (media "XF86AudioStop" "stop")
+    # The star key (F12 without Fn) and the ThinkPad's radio and backlight keys.
+    (hw "XF86Favorites" [
+      "steelbore-browser"
+      "open"
+    ])
+    (
+      hw "XF86Favorites" [
+        "steelbore-browser"
+        "pick"
+      ]
+      // {
+        "with" = "shift";
+      }
+    )
+    (hw "XF86Bluetooth" [ "steelbore-bt-toggle" ])
+    (hw "XF86RFKill" [ "steelbore-airplane-toggle" ])
+    (hw "XF86KbdBrightnessUp" [
+      "brightnessctl"
+      "--device=tpacpi::kbd_backlight"
+      "set"
+      "+1"
+    ])
+    (hw "XF86KbdBrightnessDown" [
+      "brightnessctl"
+      "--device=tpacpi::kbd_backlight"
+      "set"
+      "1-"
+    ])
+  ];
+
+  # The Super+Shift+/ cheat sheet, made from the two lists above so that it
+  # cannot drift from the bindings.
+  sheet =
+    let
+      # "MovePaneToTab1" -> "Move pane to tab 1"
+      words =
+        action:
+        let
+          spaced = lib.concatMapStrings (
+            c: if builtins.match "[A-Z0-9]" c != null then " ${lib.toLower c}" else c
+          ) (lib.stringToCharacters action);
+          text = lib.removePrefix " " spaced;
+        in
+        lib.toUpper (lib.substring 0 1 text) + lib.substring 1 (-1) text;
+      title = s: lib.toUpper (lib.substring 0 1 s) + lib.substring 1 (-1) s;
+      name =
+        b:
+        lib.concatStringsSep "+" (
+          lib.optional (b.leader or true) "Super"
+          ++ map title (lib.filter (m: m != "") (lib.splitString "|" (b."with" or "")))
+          ++ [ (title b.key) ]
+        );
+      what =
+        b:
+        if b.key == "/" then
+          "This cheat sheet"
+        else if b.key == "`" then
+          "Drop-down terminal"
+        else if b ? component then
+          "Open ${b.component}"
+        else if b ? command then
+          "Run ${lib.concatStringsSep " " ([ (baseNameOf (lib.head b.command)) ] ++ lib.tail b.command)}"
+        else
+          words b.action;
+      pad = s: s + lib.fixedWidthString (lib.max 1 (28 - lib.stringLength s)) " " "";
+      line = b: pad (name b) + what b;
+    in
+    pkgs.writeText "ratspace-keys.txt" ''
+      Ratspace keys  (q closes)
+
+      ${lib.concatMapStringsSep "\n" line keys}
+
+      This machine
+      ${lib.concatMapStringsSep "\n" line systemKeys}
+
+      In the overview (Super+W), these come first
+      Super+arrows                Pan
+      Super+Ctrl+= / Ctrl+-       Zoom
+      Super+Ctrl+Home             Reset the view
+      Super+O                     Arrange panes
+      Super+S                     Draw a snapshot
+      Super+Shift+C               Connect panes
+      Super+Shift+F               Fit a workflow
+      Super+Shift+H/K/J/Right     Move a pane
+
+      In a terminal pane
+      Ctrl+Alt+C / Ctrl+Alt+V     Copy / paste
+      Ctrl+Shift+Space            Vi mode
+    '';
 
   chrome = {
     text = p.foreground;
@@ -160,15 +321,40 @@ let
         ]
       );
     };
-    bar.command = [
-      (lib.getExe pkgs.i3status)
-      "-c"
-      "${barConfig}"
+    autostart.commands = [ [ "swayosd-server" ] ];
+    spacelock.idle_seconds = 300;
+    # Dictation (Super+Shift+V): the languages offered. The model is downloaded
+    # from the Voice pane the first time.
+    voice.languages = [
+      "auto"
+      "en"
+      "ar"
     ];
+    # Ratspace's own bar. Its date order and colors are set here.
+    spacebar = {
+      clock.format = "%Y-%m-%d %H:%M:%S %z";
+      on_click = {
+        network = [ "nmtui" ]; # upstream opens impala, which needs iwd
+        bluetooth = [ "bluetui" ];
+        cpu = [ "btop" ];
+        volume = [ "wiremix" ];
+      };
+      theme = {
+        inherit (p)
+          background
+          foreground
+          accent
+          success
+          warning
+          ;
+        muted = p.structure;
+      };
+    };
     bindings.multiplexer = {
       leader = "super";
       inherit keys;
     };
+    bindings.system.keys = systemKeys;
     compositor.style = {
       active_border_color = p.focus;
       inactive_border_color = p.border;
@@ -224,11 +410,18 @@ in
       start
     ]
     ++ (with pkgs; [
-      i3status # Status bar feed (C)
+      btop # Bar: CPU click (C++)
+      bluetui # Bar: Bluetooth click (Rust)
+      wiremix # Bar: volume click (Rust)
+      swayosd # Volume and brightness popups (Rust)
+      playerctl # Media keys (C)
+      whisper-cpp # Dictation (C++)
+      less # Cheat sheet (C)
       xwayland-satellite # X11 apps (Rust); Ratspace starts it on demand
     ]);
 
     environment.etc."xdg/ratspace/ratspace.toml".source = settings;
+    environment.etc."xdg/ratspace/keys.txt".source = sheet;
 
     services.displayManager.sessionPackages = [ session ];
 
@@ -245,6 +438,10 @@ in
         "org.freedesktop.impl.portal.Secret" = [ "gnome-keyring" ];
       };
     };
+
+    # The locker accepts only a typed password: a fingerprint success would be
+    # refused, so keep pam_fprintd out of its stack.
+    security.pam.services.spacelock.fprintAuth = false;
 
     security.polkit.enable = lib.mkDefault true;
   };
