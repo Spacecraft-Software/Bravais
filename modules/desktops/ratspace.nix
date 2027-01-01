@@ -151,7 +151,7 @@ let
 
   # Keys that act on this machine, even from a remote session. The list
   # replaces Ratspace's own; SwayOSD draws the level popups, as on Niri.
-  swayosd = key: kind: value: {
+  osd = key: kind: value: {
     inherit key;
     leader = false;
     repeat = value == "raise" || value == "lower";
@@ -185,12 +185,12 @@ let
         "suspend"
       ];
     }
-    (swayosd "XF86AudioRaiseVolume" "output-volume" "raise")
-    (swayosd "XF86AudioLowerVolume" "output-volume" "lower")
-    (swayosd "XF86AudioMute" "output-volume" "mute-toggle")
-    (swayosd "XF86AudioMicMute" "input-volume" "mute-toggle")
-    (swayosd "XF86MonBrightnessUp" "brightness" "raise")
-    (swayosd "XF86MonBrightnessDown" "brightness" "lower")
+    (osd "XF86AudioRaiseVolume" "output-volume" "raise")
+    (osd "XF86AudioLowerVolume" "output-volume" "lower")
+    (osd "XF86AudioMute" "output-volume" "mute-toggle")
+    (osd "XF86AudioMicMute" "input-volume" "mute-toggle")
+    (osd "XF86MonBrightnessUp" "brightness" "raise")
+    (osd "XF86MonBrightnessDown" "brightness" "lower")
     (media "XF86AudioPlay" "play-pause")
     (media "XF86AudioNext" "next")
     (media "XF86AudioPrev" "previous")
