@@ -39,6 +39,15 @@ let
       --fill ${steelborePalette.convert.bareHex steelborePalette.background} \
       ${lib.escapeShellArg "${config.home.homeDirectory}/${wallpaper.file}"}
   '';
+  # Margo starts no XDG autostart, so Bitwarden's own "start at login" entry
+  # is never read. Start it here only while that entry exists, so the in-app
+  # setting still decides. The entry's Exec is a store path that may be stale,
+  # so run the one on PATH. The wait lets eww's tray come up first.
+  bitwardenLogin = pkgs.writeShellScript "bitwarden-login" ''
+    [ -f ${lib.escapeShellArg "${config.xdg.configHome}/autostart/bitwarden.desktop"} ] || exit 0
+    sleep 3
+    exec bitwarden --autostart
+  '';
   # margo colors are 0xRRGGBBAA.
   rgba = hex: alpha: "0x${steelborePalette.convert.bareHex hex}${alpha}";
   wallpaperPkg = pkgs.awww or pkgs.swww;
@@ -181,6 +190,8 @@ in
       # how Niri gets it; --indicator makes it a StatusNotifierItem for
       # eww's systray (modules/desktops/shared.nix).
       exec-once = ${pkgs.networkmanagerapplet}/bin/nm-applet --indicator
+      # Bitwarden in the tray, if its in-app "start at login" is on.
+      exec-once = ${bitwardenLogin}
       exec-once = swayosd-server
       # Clipboard history (lib/clipboard-history.nix): the watcher feeds the
       # Ringboard server; Super+Ctrl+V opens the history, floating.
