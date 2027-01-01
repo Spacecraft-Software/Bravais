@@ -27,6 +27,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Mic mute works again on Niri and Margo.** The key, and a right click on the
   bar's mic icon, muted the microphone with `wpctl` and then SwayOSD unmuted
   it. Both now toggle once, through `swayosd-client`.
+- **Bitwarden starts with Margo** when its "start at login" setting is on, as
+  it does in the desktops that run XDG autostart.
 
 ### Added
 
