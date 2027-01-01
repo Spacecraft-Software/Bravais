@@ -889,6 +889,17 @@ in
         };
       }
     )
+    # Ratspace binds the radio, keyring and keyboard-backlight keys too, without
+    # taking the rest of the bare WMs' stack.
+    (lib.mkIf (config.steelbore.desktops.ratspace.enable && !bareWm) {
+      environment.systemPackages = [
+        btToggle
+        airplaneToggle
+        keyringUnlock
+        pkgs.brightnessctl
+      ];
+      services.udev.packages = [ pkgs.brightnessctl ];
+    })
     (lib.mkIf bareWm {
       # Dunst notification configuration
       # dunst reads $XDG_CONFIG_DIRS/dunst/dunstrc (built with SYSCONFDIR

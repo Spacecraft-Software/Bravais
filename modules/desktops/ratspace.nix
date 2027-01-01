@@ -32,6 +32,18 @@ let
     "drun"
   ];
 
+  # Ratspace starts system-key commands without its Wayland display, so the
+  # browser and its picker would have nowhere to open. Take the display Ratspace
+  # publishes to the user's service manager.
+  browser = pkgs.writeShellScriptBin "ratspace-browser" ''
+    while IFS= read -r line; do
+      case $line in
+        WAYLAND_DISPLAY=* | DISPLAY=* | XDG_CURRENT_DESKTOP=*) export "''${line?}" ;;
+      esac
+    done < <(systemctl --user show-environment)
+    exec steelbore-browser "$@"
+  '';
+
   # A key on the Super leader.
   key = key: action: { inherit key action; };
   chord =
@@ -230,12 +242,12 @@ let
     (media "XF86AudioStop" "stop")
     # The star key (F12 without Fn) and the ThinkPad's radio and backlight keys.
     (hw "XF86Favorites" [
-      "steelbore-browser"
+      "${browser}/bin/ratspace-browser"
       "open"
     ])
     (
       hw "XF86Favorites" [
-        "steelbore-browser"
+        "${browser}/bin/ratspace-browser"
         "pick"
       ]
       // {
