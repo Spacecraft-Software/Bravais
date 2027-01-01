@@ -228,6 +228,11 @@
     # main, bumped by `nix flake update` like every other input.
     calinator.url = "github:smanookian/calinator";
     calinator.inputs.nixpkgs.follows = "nixpkgs-unstable";
+
+    # fenix — Rust toolchains. Only for pkgs/ratspace, which needs Rust 1.101,
+    # newer than either nixpkgs channel; it takes the STABLE toolchain.
+    fenix.url = "github:nix-community/fenix";
+    fenix.inputs.nixpkgs.follows = "nixpkgs";
   };
 
   outputs =
@@ -259,6 +264,7 @@
       pathfinder,
       fairing,
       calinator,
+      fenix,
       ...
     }@inputs:
     let
@@ -604,6 +610,7 @@
               mcp-servers
               pathfinder
               calinator
+              fenix
               sonora
               rendezvous
               ;
@@ -665,6 +672,7 @@
                   engram
                   pathfinder
                   calinator
+                  fenix
                   rendezvous
                   ;
                 brandingSrc = branding;
@@ -730,6 +738,7 @@
             config.allowUnfree = true;
           };
           inherit branding rqbit paperwm;
+          rustToolchain = fenix.packages.${system}.stable.minimalToolchain;
           resource-monitor = resource-monitor;
           steelboreToml = (mkPalette defaultPalette).tomlFile;
           adguard = {

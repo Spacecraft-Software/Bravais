@@ -247,6 +247,50 @@ One rule per trap. The full entry — the evidence, how it fails, how it was dia
 68. **`steelbore-menu` hides entries by overriding them, so its files in `~/.local/share/applications` (`X-Steelbore-Menu=`) are never edited or deleted by hand** — use `steelbore-menu entry restore`; a shared name alone must never hide anything, and an entry is hidden only while the one kept instead still works.
 69. **A file or link type nobody declares is opened by whichever claimant sorts first by name in COSMIC Files** — that is how PDF files opened in Brave. Find such types with `steelbore-defaults audit` and give them a role in `lib/default-apps.nix`; `~/.config/<desktop>-mimeapps.list` holds the user's live choices (`steelbore-defaults`, `app now`, COSMIC Files) and is never declared in Nix or deleted.
 
+## Temporary: Ratspace crate downloads
+
+**Remove this section when a Ratspace rebuild from an empty store succeeds
+without it.** On this network, `fetchCargoVendor`'s downloads from
+`static.crates.io` can time out while building `pkgs/ratspace`. Garbage
+collection (`preflight` runs one) deletes the hand-added copy described below,
+so a later rebuild can fail again. The error names
+`ratspace-<version>-vendor-staging`.
+
+1. Retry the build first. A retry has been enough before.
+2. If it still fails, save the script below as `stage.py` outside the
+   repository. Run it on the `Cargo.lock` of the pinned Ratspace revision:
+   `python3 stage.py <Cargo.lock> <new-empty-dir>`. It downloads with `curl`
+   and checks each crate against the lockfile checksum.
+3. Compare `nix hash path <dir>` with `cargoHash` in
+   `pkgs/ratspace/package.nix`. They must match, unless `Cargo.lock` changed;
+   then the new value is the new `cargoHash`.
+4. `nix store add --name ratspace-<version>-vendor-staging <dir>`, then build.
+
+```python
+import hashlib, pathlib, shutil, subprocess, sys, tomllib, concurrent.futures as cf
+lock, out = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+(out / "tarballs").mkdir(parents=True, exist_ok=True)
+shutil.copy(lock, out / "Cargo.lock")
+pk = [p for p in tomllib.loads(lock.read_text())["package"] if p.get("source", "").startswith("registry+")]
+def get(p):
+    f = out / "tarballs" / f"{p['name']}-{p['version']}.tar.gz"
+    for _ in range(8):
+        if f.exists() and hashlib.sha256(f.read_bytes()).hexdigest() == p["checksum"]:
+            return None
+        subprocess.run(["curl", "-sSfL", "--connect-timeout", "20", "--max-time", "600", "--speed-time", "60", "--speed-limit", "200",
+                        "-o", str(f), f"https://static.crates.io/crates/{p['name']}/{p['version']}/download"], check=False)
+    return f.name
+with cf.ThreadPoolExecutor(6) as ex:
+    bad = [b for b in ex.map(get, pk) if b]
+print(len(pk), "crates,", len(bad), "failed", bad[:10])
+sys.exit(bool(bad))
+```
+
+**Still open: find a better fix.** Untested ideas: `cargoLock.lockFile`
+(`importCargoLock`) fetches and caches each crate separately, so one timeout
+costs one crate; a binary cache that keeps the built package; a GC root on the
+vendor directory.
+
 ## Delegating to OpenCode Go
 
 Claude Code plans and reviews; OpenCode Go models write the code. `lib/opencode-go.nix` is the registry (model id, monthly allowance, Contributor flag, what it is for) and `users/mj/ai-delegation.nix` renders one Claude Code subagent per entry into `~/.claude/agents/oc-<slug>.md`, plus the read-only reviewers `oc-glm-review` (general) and `oc-glm-security` (security only). **Change routing in the registry, never in a rendered agent file.** Contributor models train on prompts: public repos only. The order of a change is delegate → `oc-glm-review` (and `oc-glm-security` when it touches PAM, sudo, units, secrets, network services or downloads) → `coderabbit review` → PR → `@coderabbitai review` on GitHub (`.coderabbit.yaml` carries the review rules). The Go key, `~/.config/opencode/opencode.json` and both CodeRabbit sign-ins stay out of Nix. Long form: **`docs/ai-delegation.md`**.

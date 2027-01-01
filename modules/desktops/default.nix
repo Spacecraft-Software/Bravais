@@ -13,6 +13,7 @@
     ./niri.nix
     ./niri-unmax.nix
     ./margo.nix
+    ./ratspace.nix
     ./mouse-workspace-nav.nix
     ./leftwm.nix
     ./assertions.nix

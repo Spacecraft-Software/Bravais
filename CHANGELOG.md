@@ -9,6 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Ratspace** (Rust), a terminal-first Wayland desktop, as a greeter session
+  (`steelbore.desktops.ratspace`), packaged from our fork at a pinned commit
+  (`pkgs/ratspace`, built with a `fenix` stable toolchain), with the
+  Bravais palette, font and shared keys. Its built-in locker takes Super+L
+  and locks after five minutes idle; a lid close does not lock it.
+  Super+Shift+V dictates (whisper.cpp), and Super+Shift+/ shows a cheat sheet
+  generated from the bindings. It follows the shared Bravais keys, including
+  move and resize pane, anyrun and rofi, drop-down shell, browser and radio
+  keys. Super+Q closes the app first, then the pane (our fork's one change).
+
 ### Fixed
 
 - **Foot starts without a config error.** Foot 1.28 no longer accepts the

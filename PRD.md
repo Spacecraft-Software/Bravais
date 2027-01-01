@@ -9,7 +9,7 @@
 
 ## 1. Executive Summary
 
-Bravais is a flake-based NixOS configuration implementing the Spacecraft Software Standard. It delivers a complete, reproducible system with a modular, opt-in architecture supporting six desktop environments: GNOME (Wayland), COSMIC (Wayland), KDE Plasma 6 (Wayland), Niri (Wayland), Margo (Wayland), and LeftWM (X11). All six are enabled together on purpose; `modules/desktops/assertions.nix` guards only the genuine invariants, not mutual exclusivity.
+Bravais is a flake-based NixOS configuration implementing the Spacecraft Software Standard. It delivers a complete, reproducible system with a modular, opt-in architecture supporting six desktop environments: GNOME (Wayland), COSMIC (Wayland), KDE Plasma 6 (Wayland), Niri (Wayland), Margo (Wayland), and LeftWM (X11). All six are enabled together on purpose; `modules/desktops/assertions.nix` guards only the genuine invariants, not mutual exclusivity. Ratspace, a third-party terminal-first Wayland desktop, is installed beside them (§9.5a).
 
 **Core Principles:**
 
@@ -1048,7 +1048,7 @@ Shell sessions are built by a `mkShellSession` helper: a `pkgs.runCommand` that 
 | Brush Shell  | `brush`     | `brush` | Drop to Brush shell  |
 | Ion Shell    | `ion-shell` | `ion`   | Drop to Ion shell    |
 
-**Greeter order:** MJSH Shell, Nu Shell, Brush Shell, Ion Shell, Margo, Niri, LeftWM, COSMIC, GNOME, Plasma (Wayland). `sessionOrder` in `modules/login/default.nix` gives each session a directory of its own, because Gantry sorts by file name within a directory.
+**Greeter order:** MJSH Shell, Nu Shell, Brush Shell, Ion Shell, Margo, Niri, Ratspace, LeftWM, COSMIC, GNOME, Plasma (Wayland). `sessionOrder` in `modules/login/default.nix` gives each session a directory of its own, because Gantry sorts by file name within a directory.
 
 mjsh is out-of-band (`~/.local/bin/mjsh`, not a Nix package), so its entry reads the path back from `users.users.<primaryUser>.shell` (set in `users/mj/default.nix`) instead of restating it, and `/etc/greetd/environments` lists it by that full path — greetd's `PATH` does not include `~/.local/bin`.
 
@@ -1304,6 +1304,16 @@ Key bindings:
 **Picom** (`picom.conf`, passed with `--config`; started by store path, not a system package, so its XDG autostart entry stays out of the other desktops): GLX backend, vsync, inactive opacity 0.95, fading (delta 5), no shadows, no rounded corners.
 
 **ricom** (`pkgs/ricom/`, built from our fork `Spacecraft-Software/Ricom`; runs in place of picom when `compositor = "ricom"`): XRender backend (its GL backend does not show the Cyclorama wallpaper) with the equivalent settings, plus fullscreen bypass. Its global FPS-display keys and on-screen messages are off. `ricomctl` is on PATH with it: noun-verb commands, JSON in a pipe, and `ricomctl describe` for programs. `up` records the PID of either compositor and replaces it on a theme reload, so switching needs a rebuild and a reload, not a new session.
+
+### 9.5a Ratspace (Wayland -- Terminal-First Desktop)
+
+**Option:** `steelbore.desktops.ratspace.enable` (`modules/desktops/ratspace.nix`)
+
+Third-party (MIT OR Apache-2.0) Rust/Smithay compositor with a built-in terminal multiplexer, packaged in-tree (`pkgs/ratspace`) from our fork's source at a pinned commit, and built with the stable toolchain of the `fenix` input (it needs Rust 1.101, newer than either channel). The greeter entry runs `start-ratspace`, which creates the `steelbore` desktop or reattaches to it. `/etc/xdg/ratspace/ratspace.toml` carries the palette roles, the terminal font, the us/ara layouts, Ratspace's own bar with an ISO 8601 clock, the media and brightness keys (SwayOSD) and the shared keys; a user's `~/.config/ratspace/ratspace.toml` replaces it as a whole. X11 apps run through xwayland-satellite, screen sharing through xdg-desktop-portal-wlr. It is not part of `modules/desktops/shared.nix`.
+
+The built-in locker (spacelock, PAM service `spacelock`, password only) locks on Super+L, after five minutes idle, and on Super+Shift+S before suspending.
+
+**Known gaps:** no lock on a lid close or on any suspend Ratspace did not start, no fingerprint unlock, no drop-down terminal, no launcher beyond its component picker.
 
 ### 9.6 Shared bare-WM services (`modules/desktops/shared.nix`)
 

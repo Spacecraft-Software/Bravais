@@ -34,6 +34,13 @@
       '';
     }
     {
+      assertion = config.steelbore.desktops.ratspace.enable -> config.services.greetd.enable;
+      message = ''
+        steelbore.desktops.ratspace requires services.greetd.enable = true —
+        the Ratspace session is only reachable via greetd (modules/login).
+      '';
+    }
+    {
       assertion = config.steelbore.desktops.cosmic.enable -> config.services.greetd.enable;
       message = ''
         steelbore.desktops.cosmic requires services.greetd.enable = true —
