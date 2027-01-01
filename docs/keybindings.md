@@ -203,8 +203,8 @@ from the bindings, so change those and it follows.
 Some shared keys act differently there:
 
 - Super+Return opens a terminal pane inside Ratspace, not WezTerm.
-- Super+Q closes the active pane with the apps in it (Super+Shift+Q closes only
-  the focused app window).
+- Super+Q closes the app window in the pane first, and the pane on the next
+  press. Super+Shift+Q closes the pane and its apps at once.
 - Super+` is a floating shell that the same key hides, not a WezTerm window
   that slides from the top.
 - Super+Shift+F is fullscreen, as Ratspace has no maximize.
@@ -225,8 +225,8 @@ pinned Ratspace version changes.
 | New remote pane / in home | Ctrl+N / Ctrl+Shift+N | same |
 | New terminal | Enter | same |
 | Toggle terminal focus | Shift+Enter | same |
-| Close app window | W | Shift+Q |
-| Close pane | Q, Shift+Q | Q |
+| Close app window | W | Q |
+| Close pane | Q, Shift+Q | Q (after the app), Shift+Q |
 | Focus left, right, up, down | arrows | arrows, Alt+H/L/K/J |
 | Overview (Space) | Space | W (Super+Space switches us/ara) |
 | Next tiling layout | \\ | Ctrl+Space |

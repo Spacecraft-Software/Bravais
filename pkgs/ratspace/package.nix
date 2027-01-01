@@ -8,6 +8,9 @@
 # It needs Rust 1.101, newer than either nixpkgs channel, so the caller passes
 # a toolchain (stable, from the `fenix` input).
 #
+# `rev` is upstream v0.6.0 plus one change of ours on the fork: the
+# CloseWindowOrPane action (Spacecraft-Software/ratspace#1).
+#
 # Bumped by hand: change `rev` and `version`, then `hash` and `cargoHash`.
 {
   lib,
@@ -66,8 +69,8 @@ rustPlatform.buildRustPackage {
   src = fetchFromGitHub {
     owner = "Spacecraft-Software";
     repo = "ratspace";
-    rev = "47558810cb7945c4ac6c7d48e7200012be56d224";
-    hash = "sha256-w591xwmfUI8I+9Tn+u8qmv1+iL45KE60OwWWi83ugn0=";
+    rev = "a6e6ad60b1a7c725ab065d15b1f11550f6901b4e";
+    hash = "sha256-IDmtOs4L4/ipluTVTz+GYAnmSanKfwdKkQtvVdXs1Tg=";
   };
 
   cargoHash = "sha256-uxnZAU5iNYL75v+hCK5DwO8Yh0LH1lMWab7pZUWKQAk=";

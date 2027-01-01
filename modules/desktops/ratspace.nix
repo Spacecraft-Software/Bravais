@@ -60,8 +60,8 @@ let
     (key "Enter" "SpawnTerminal")
     (chord "shift" "Enter" "ToggleTerminalFocus")
     (chord "shift" "e" "Detach") # back to the greeter; programs keep running
-    (key "q" "ClosePane")
-    (chord "shift" "q" "CloseWindow")
+    (key "q" "CloseWindowOrPane") # the app first, then the pane
+    (chord "shift" "q" "ClosePane") # both at once
     (key "l" "LockScreen")
     (key "i" "NextActivity")
     (

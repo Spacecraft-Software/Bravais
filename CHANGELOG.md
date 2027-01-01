@@ -19,7 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Super+Shift+V dictates (whisper.cpp), and Super+Shift+/ shows a cheat sheet
   generated from the bindings. It follows the shared Bravais keys, including
   move and resize pane, anyrun and rofi, drop-down shell, browser and radio
-  keys.
+  keys. Super+Q closes the app first, then the pane (our fork's one change).
 
 ### Fixed
 
