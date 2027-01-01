@@ -209,7 +209,9 @@ Some shared keys act differently there:
   that slides from the top.
 - Super+Shift+F is fullscreen, as Ratspace has no maximize.
 
-It has no caffeine key, and the mouse thumb buttons are not bound.
+It has no caffeine key (its idle lock takes no inhibitor), no layout keys
+beyond the next-layout one, and the mouse thumb buttons are not bound. Its
+panes are its own terminal; WezTerm runs in it only as an app.
 
 The tables compare upstream's defaults (v0.6.0) with ours. Keys need Super
 unless shown otherwise; "-" means not bound. Update them when a binding or the
@@ -225,7 +227,6 @@ pinned Ratspace version changes.
 | Toggle terminal focus | Shift+Enter | same |
 | Close app window | W | Shift+Q |
 | Close pane | Q, Shift+Q | Q |
-| Previous / next pane | H / L | - (L locks) |
 | Focus left, right, up, down | arrows | arrows, Alt+H/L/K/J |
 | Overview (Space) | Space | W (Super+Space switches us/ara) |
 | Next tiling layout | \\ | Ctrl+Space |
@@ -233,14 +234,19 @@ pinned Ratspace version changes.
 | Fullscreen | Z | F, Z, Shift+F |
 | Move pane | in move mode | Shift+arrows, Shift+H/J/K/L |
 | Drop-down shell | - | ` |
-| Pin | P | same |
+| Pin | P | P, Ctrl+S |
+| Resize pane | in resize mode | -, =, Ctrl+Shift+H/J/K/L |
+| Next / previous pane | H / L | Tab / Shift+Tab, Alt+Tab (no Super) |
+| Reload settings | - | Ctrl+R |
 | Move mode / resize mode | M / R | same |
 
 ### Components and activity
 
 | Action | Upstream | Ours |
 |---|---|---|
-| Component picker | C | C, D, A, Shift+D |
+| Component picker | C | C |
+| Launcher (anyrun) | - | D |
+| App menu (rofi) | - | A, Shift+D |
 | Clipboard / emoji | Y / . | Y or Ctrl+V / . |
 | Edit scrollback | E | same |
 | Dictate | V | Shift+V |
@@ -260,11 +266,11 @@ pinned Ratspace version changes.
 | Action | Upstream | Ours |
 |---|---|---|
 | New tab / in home / close | T / Shift+T / X | same |
-| Previous / next tab | [ / ] | [ / ], Ctrl+Left/Right |
+| Previous / next tab | [ / ] | [ / ], Ctrl+Left/Right, PageUp/Down |
 | Tabs 1-9, move pane there | 1-9, Shift+1-9 | same |
 | Tab 10, move pane there | 0, Shift+0 | - |
 | Tabs 11-20 | Ctrl+1-0 | - |
-| Pane font bigger, smaller, reset | =, -, Home | =, -, 0 |
+| Pane font bigger, smaller, reset | =, -, Home | Ctrl+=, Ctrl+-, Ctrl+0 |
 | All fonts bigger, smaller, reset | Shift with those | Shift with ours |
 
 ### Session, screenshots, hardware keys

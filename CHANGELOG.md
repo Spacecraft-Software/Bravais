@@ -18,7 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and locks after five minutes idle; a lid close does not lock it.
   Super+Shift+V dictates (whisper.cpp), and Super+Shift+/ shows a cheat sheet
   generated from the bindings. It follows the shared Bravais keys, including
-  move pane, drop-down shell, browser and radio keys.
+  move and resize pane, anyrun and rofi, drop-down shell, browser and radio
+  keys.
 
 ### Fixed
 

@@ -26,6 +26,12 @@ let
     }).ratspace;
   p = steelborePalette;
 
+  drun = [
+    "rofi"
+    "-show"
+    "drun"
+  ];
+
   # A key on the Super leader.
   key = key: action: { inherit key action; };
   chord =
@@ -45,9 +51,10 @@ let
   # Ratspace's whole default list, so every action it keeps is stated here.
   keys = [
     (key "Shift" "ShowBar")
-    (picker "d")
-    (chord "shift" "d" "ToggleComponent" // { component = "picker"; })
-    (picker "a")
+    # The launchers of the other window managers; the picker is on C alone.
+    (key "d" "Exec" // { command = [ "anyrun" ]; })
+    (chord "shift" "d" "Exec" // { command = drun; })
+    (key "a" "Exec" // { command = drun; })
     (picker "c")
     (key "y" "ToggleComponent" // { component = "clipboard"; })
     (key "Enter" "SpawnTerminal")
@@ -104,9 +111,35 @@ let
     (chord "shift" "g" "ReturnFromAttention")
     (key "r" "ResizeMode")
     (key "m" "MoveMode")
-    (key "=" "IncreasePaneFontSize")
-    (key "-" "DecreasePaneFontSize")
-    (key "0" "ResetPaneFontSize")
+    # - and = size the window, as on Niri and LeftWM; fonts move to Ctrl.
+    (key "=" "ResizeRight")
+    (key "-" "ResizeLeft")
+    (chord "ctrl|shift" "h" "ResizeLeft")
+    (chord "ctrl|shift" "l" "ResizeRight")
+    (chord "ctrl|shift" "k" "ResizeUp")
+    (chord "ctrl|shift" "j" "ResizeDown")
+    (chord "ctrl" "=" "IncreasePaneFontSize")
+    (chord "ctrl" "-" "DecreasePaneFontSize")
+    (chord "ctrl" "0" "ResetPaneFontSize")
+    # Margo's cycling, sticky and reload keys.
+    (key "Tab" "FocusNextPane")
+    (chord "shift" "Tab" "FocusPreviousPane")
+    (chord "alt" "Tab" "FocusNextPane" // { leader = false; })
+    (chord "alt|shift" "Tab" "FocusPreviousPane" // { leader = false; })
+    (key "PageUp" "PreviousTab")
+    (key "PageDown" "NextTab")
+    (chord "ctrl" "s" "TogglePin")
+    (
+      chord "ctrl" "r" "Exec"
+      // {
+        command = [
+          "ratspace"
+          "-s"
+          "steelbore"
+          "reload"
+        ];
+      }
+    )
     (chord "shift" "=" "IncreaseFontSize")
     (chord "shift" "-" "DecreaseFontSize")
     (chord "shift" "0" "ResetFontSize")
@@ -416,6 +449,8 @@ in
       swayosd # Volume and brightness popups (Rust)
       playerctl # Media keys (C)
       whisper-cpp # Dictation (C++)
+      anyrun # Super+D launcher (Rust)
+      rofi # Super+A app menu (C)
       less # Cheat sheet (C)
       xwayland-satellite # X11 apps (Rust); Ratspace starts it on demand
     ]);
