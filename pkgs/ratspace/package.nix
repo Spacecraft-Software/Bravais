@@ -69,7 +69,7 @@ rustPlatform.buildRustPackage {
   src = fetchFromGitHub {
     owner = "Spacecraft-Software";
     repo = "ratspace";
-    rev = "a6e6ad60b1a7c725ab065d15b1f11550f6901b4e";
+    rev = "273267d1af1a957325de13f8bc8ceb2f8419116e";
     hash = "sha256-IDmtOs4L4/ipluTVTz+GYAnmSanKfwdKkQtvVdXs1Tg=";
   };
 
