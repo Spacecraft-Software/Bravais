@@ -21,6 +21,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **MolmoWeb2 agent server** (`steelbore.services.molmoweb`, Python): the
+  bridge between the MolmoWeb browser extension and the local Ollama model
+  `molmoweb2:9b`. It listens on `127.0.0.1:8001` only. Load the extension from
+  `/etc/molmoweb/extension` with "Load unpacked".
 - **Screen brightness control** (`steelbore-brightness`, Rust): a command line
   (`get`, `set`, `up`, `down`, `--json`), a terminal slider (`tui`), and a
   small popup slider on the Niri, Margo and LeftWM bars. Left click the bar's

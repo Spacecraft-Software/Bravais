@@ -206,6 +206,7 @@
     services.podman.enable = true;
     services.museBridge.enable = true; # first registration in the module header
     services.ollama.enable = true; # local LLM server (official prebuilt, CPU-only — version pinned in pkgs/ollama/)
+    services.molmoweb.enable = true; # MolmoWeb2 browser agent server on 127.0.0.1:8001 (uses Ollama)
 
     # Compatibility layers
     compat.appimage.enable = true;

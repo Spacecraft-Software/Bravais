@@ -84,6 +84,7 @@ in
   claude-desktop = pkgs.callPackage ./claude-desktop/package.nix { };
   chrome-remote-desktop = pkgs.callPackage ./chrome-remote-desktop/package.nix { };
   ollama = pkgs.callPackage ./ollama/package.nix { };
+  molmoweb = pkgs.callPackage ./molmoweb/package.nix { };
   github-copilot-app = pkgs.callPackage ./github-copilot-app/package.nix { };
   grok-bot = pkgs.callPackage ./grok-bot/package.nix { };
   bravais-mcp = pkgs.callPackage ./bravais-mcp/package.nix { };

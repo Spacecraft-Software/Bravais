@@ -136,7 +136,7 @@ bravais/
 |   |                              #   shared (bare-WM services),
 |   |                              #   mouse-workspace-nav (Escape Pod), assertions
 |   +-- login/default.nix          # greetd + Gantry + shell sessions
-|   +-- services/                  # adguardvpn, chrome-remote-desktop, guix, muse-bridge, ollama, podman, waydroid
+|   +-- services/                  # adguardvpn, chrome-remote-desktop, guix, molmoweb, muse-bridge, ollama, podman, waydroid
 |   +-- compat/appimage.nix        # AppImage auto-run via binfmt
 |   +-- packages/                  # Opt-in bundles: browsers, terminals, editors, development, security,
 |                                  #   networking, multimedia, productivity, system, ai, games, orca,
@@ -947,7 +947,7 @@ identical call would evaluate the whole system again. **Adding a machine** means
 - **Root shell and login shells:** see §7.2
 - **Desktop toggles:** `steelbore.desktops.{gnome,cosmic,cosmicUnmax,plasma,niri,niriUnmax,leftwm,mouseWorkspaceNav}.enable`
 - **Package toggles:** `steelbore.packages.{browsers,terminals,editors,development,security,networking,multimedia,productivity,system,ai,games,orca,flatpak,homebrew}.enable`, plus `packages.games.steam.enable = true` and `packages.games.dosGames` (one entry per DOS title, each generating a `play-<slug>` command). `packages.games.wine.enable` is explicitly `false`. It is written out rather than omitted so the option is easy to find: Wine + Lutris measured 665 MiB to download and 2.8 GiB unpacked
-- **Service toggles:** `steelbore.services.adguardvpn` (with `routeScript.enable`), `services.podman.enable`, `services.museBridge.enable`, `services.ollama.enable` (version pinned in `pkgs/ollama/`)
+- **Service toggles:** `steelbore.services.adguardvpn` (with `routeScript.enable`), `services.podman.enable`, `services.museBridge.enable`, `services.ollama.enable` (version pinned in `pkgs/ollama/`), `services.molmoweb.enable` (browser agent server, uses Ollama)
 - **Compatibility:** `steelbore.compat.appimage.enable`
 - **State version:** `system.stateVersion = "26.05"` (§7.4)
 
@@ -1924,6 +1924,7 @@ are set in `hosts/common.nix`; the ThinkPad-only ones in `hosts/thinkpad/default
 |--------|--------|------------|
 | `steelbore.services.podman.enable` | `modules/services/podman.nix` | `hosts/common.nix` |
 | `steelbore.services.ollama.enable` | `modules/services/ollama.nix` | `hosts/common.nix` |
+| `steelbore.services.molmoweb.enable` | `modules/services/molmoweb.nix` | `hosts/common.nix` |
 | `steelbore.services.adguardvpn.{enable,routeScript.enable}` | `modules/services/adguardvpn.nix` | `hosts/common.nix` |
 | `steelbore.services.museBridge.enable` | `modules/services/muse-bridge.nix` | `hosts/common.nix` |
 | `steelbore.compat.appimage.enable` | `modules/compat/appimage.nix` | `hosts/common.nix` |
@@ -2034,6 +2035,15 @@ so it cannot read the primary user's home or act on their desktop. The bridge ru
 as a system service with a dynamic user, so `muse` cannot read its tailnet keys.
 First registration uses a one-off auth key, never kept in Nix (module header).
 What Muse's machine may reach on the tailnet is set by the tailnet policy.
+
+### 12.10 MolmoWeb (`modules/services/molmoweb.nix`)
+
+The agent server of Ai2's MolmoWeb browser agent, run against the local Ollama model
+`molmoweb2:9b` (pulled by hand). `pkgs/molmoweb/` pins an upstream commit, since there
+are no releases, so bump `rev` and `hash` by hand. The service runs as a dynamic user,
+cannot read `/home`, may only talk to localhost, and listens on `127.0.0.1:8001`. It has
+no authentication and answers any browser origin, so it must stay on localhost. The
+browser extension is at `/etc/molmoweb/extension` and is added with "Load unpacked".
 
 ---
 
