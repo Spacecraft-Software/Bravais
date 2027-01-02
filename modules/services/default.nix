@@ -5,6 +5,7 @@
     ./adguardvpn.nix
     ./chrome-remote-desktop.nix
     ./guix.nix
+    ./molmoweb.nix
     ./muse-bridge.nix
     ./ollama.nix
     ./podman.nix
